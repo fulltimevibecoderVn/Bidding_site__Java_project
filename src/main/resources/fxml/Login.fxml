@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+<?import javafx.scene.shape.*?>
+
+<HBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.bidvault.controller.LoginController"
+      styleClass="root-container"
+      stylesheets="@../css/login.css"
+      prefWidth="900" prefHeight="580">
+
+    <!-- ═══════════════════════════════════════════════
+         LEFT PANEL — Branding
+    ═══════════════════════════════════════════════ -->
+    <VBox styleClass="left-panel" prefWidth="360">
+
+        <!-- Logo + Brand name -->
+        <VBox styleClass="brand-block">
+            <HBox styleClass="logo-box" alignment="CENTER">
+                <Label text="⌂" styleClass="logo-icon"/>
+            </HBox>
+            <Label text="BidVault" styleClass="brand-name"/>
+            <Label text="Auction" styleClass="brand-name"/>
+            <Label text="PREMIUM ONLINE AUCTIONS" styleClass="brand-sub"/>
+        </VBox>
+
+        <Region VBox.vgrow="ALWAYS"/>
+
+        <!-- Tagline -->
+        <VBox styleClass="tagline-block">
+            <Label text="Nơi mọi sản phẩm" styleClass="tagline"/>
+            <Label text="tìm được chủ nhân" styleClass="tagline"/>
+            <Label text="xứng đáng." styleClass="tagline-accent"/>
+        </VBox>
+
+        <Region VBox.vgrow="ALWAYS"/>
+
+        <!-- Stats -->
+        <HBox styleClass="stats-row" spacing="28">
+            <VBox styleClass="stat-item">
+                <Label text="2.400" styleClass="stat-num"/>
+                <Label text="PHIÊN / THÁNG" styleClass="stat-lbl"/>
+            </VBox>
+            <VBox styleClass="stat-item">
+                <Label text="18.000" styleClass="stat-num"/>
+                <Label text="NGƯỜI DÙNG" styleClass="stat-lbl"/>
+            </VBox>
+        </HBox>
+
+    </VBox>
+
+    <!-- ═══════════════════════════════════════════════
+         RIGHT PANEL — Login Form
+    ═══════════════════════════════════════════════ -->
+    <VBox styleClass="right-panel" HBox.hgrow="ALWAYS"
+          alignment="CENTER">
+
+        <VBox styleClass="form-card" maxWidth="360">
+
+            <!-- Header -->
+            <VBox styleClass="form-header">
+                <Label text="Chào mừng trở lại" styleClass="form-title"/>
+                <Label text="Đăng nhập để tiếp tục đấu giá" styleClass="form-sub"/>
+            </VBox>
+
+            <!-- Role selector -->
+            <VBox styleClass="field-group">
+                <Label text="ĐĂNG NHẬP VỚI VAI TRÒ" styleClass="field-label"/>
+                <HBox styleClass="role-btns" spacing="8">
+                    <ToggleButton fx:id="btnBidder" text="Bidder"
+                                  styleClass="role-btn,role-btn-active"
+                                  onAction="#handleRoleSelect"
+                                  HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    <ToggleButton fx:id="btnSeller" text="Seller"
+                                  styleClass="role-btn"
+                                  onAction="#handleRoleSelect"
+                                  HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    <ToggleButton fx:id="btnAdmin" text="Admin"
+                                  styleClass="role-btn"
+                                  onAction="#handleRoleSelect"
+                                  HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                </HBox>
+            </VBox>
+
+            <!-- Username field -->
+            <VBox styleClass="field-group">
+                <Label text="TÊN ĐĂNG NHẬP" styleClass="field-label"/>
+                <TextField fx:id="txtUsername"
+                           promptText="Nhập username..."
+                           styleClass="text-field"
+                           maxWidth="Infinity"/>
+                <Label fx:id="lblUsernameError"
+                       text="Tài khoản không tồn tại"
+                       styleClass="error-label"
+                       visible="false" managed="false"/>
+            </VBox>
+
+            <!-- Password field -->
+            <VBox styleClass="field-group">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="MẬT KHẨU" styleClass="field-label"
+                           HBox.hgrow="ALWAYS"/>
+                    <Hyperlink text="Quên mật khẩu?"
+                               styleClass="forgot-link"
+                               onAction="#handleForgotPassword"/>
+                </HBox>
+                <PasswordField fx:id="txtPassword"
+                               promptText="Nhập mật khẩu..."
+                               styleClass="text-field"
+                               maxWidth="Infinity"/>
+                <Label fx:id="lblPasswordError"
+                       text="Mật khẩu không chính xác"
+                       styleClass="error-label"
+                       visible="false" managed="false"/>
+            </VBox>
+
+            <!-- Error banner -->
+            <HBox fx:id="errorBanner" styleClass="error-banner"
+                  visible="false" managed="false" alignment="CENTER_LEFT"
+                  spacing="8">
+                <Label text="⚠" styleClass="error-icon"/>
+                <Label fx:id="lblGlobalError" text=""
+                       styleClass="error-text" wrapText="true"
+                       HBox.hgrow="ALWAYS"/>
+            </HBox>
+
+            <!-- Login button -->
+            <Button fx:id="btnLogin"
+                    text="Đăng nhập"
+                    styleClass="btn-login"
+                    maxWidth="Infinity"
+                    defaultButton="true"
+                    onAction="#handleLogin"/>
+
+            <!-- Register link -->
+            <HBox alignment="CENTER" styleClass="register-row">
+                <Label text="Chưa có tài khoản? "
+                       styleClass="register-label"/>
+                <Hyperlink text="Đăng ký ngay"
+                           styleClass="register-link"
+                           onAction="#handleRegister"/>
+            </HBox>
+
+        </VBox>
+    </VBox>
+
+</HBox>
