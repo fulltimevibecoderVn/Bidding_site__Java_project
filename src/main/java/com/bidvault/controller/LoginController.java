@@ -27,7 +27,7 @@ import javafx.util.Duration;
  */
 public class LoginController {
 
-    /* ── FXML bindings ──────────────────────────── */
+
     @FXML private ToggleButton btnBidder;
     @FXML private ToggleButton btnSeller;
     @FXML private ToggleButton btnAdmin;
@@ -42,13 +42,10 @@ public class LoginController {
 
     @FXML private Button btnLogin;
 
-    /* ── State ──────────────────────────────────── */
     private Role selectedRole = Role.BIDDER;
     private final AuthService authService = AuthService.getInstance();
 
-    /* ══════════════════════════════════════════════
-       initialize()  — gọi tự động sau khi FXML load
-    ══════════════════════════════════════════════ */
+
     @FXML
     public void initialize() {
         btnBidder.setSelected(true);
@@ -62,9 +59,7 @@ public class LoginController {
         txtPassword.textProperty().addListener((o, old, nv) -> clearFieldError(txtPassword, lblPasswordError));
     }
 
-    /* ══════════════════════════════════════════════
-       Xử lý chọn vai trò
-    ══════════════════════════════════════════════ */
+
     @FXML
     private void handleRoleSelect(javafx.event.ActionEvent e) {
         ToggleButton clicked = (ToggleButton) e.getSource();
@@ -82,10 +77,6 @@ public class LoginController {
         else if (clicked == btnSeller) selectedRole = Role.SELLER;
         else selectedRole = Role.ADMIN;
     }
-
-    /* ══════════════════════════════════════════════
-       Xử lý đăng nhập
-    ══════════════════════════════════════════════ */
     @FXML
     private void handleLogin() {
         if (!validateInputs()) return;
@@ -116,10 +107,6 @@ public class LoginController {
 
         new Thread(loginTask, "login-thread").start();
     }
-
-    /* ══════════════════════════════════════════════
-       Validate đầu vào
-    ══════════════════════════════════════════════ */
     private boolean validateInputs() {
         boolean valid = true;
 
@@ -137,10 +124,6 @@ public class LoginController {
 
         return valid;
     }
-
-    /* ══════════════════════════════════════════════
-       Hiển thị / ẩn lỗi
-    ══════════════════════════════════════════════ */
     private void showFieldError(TextField field, Label errorLabel, String msg) {
         field.getStyleClass().add("error");
         errorLabel.setText(msg);
@@ -169,10 +152,6 @@ public class LoginController {
         errorBanner.setVisible(false);
         errorBanner.setManaged(false);
     }
-
-    /* ══════════════════════════════════════════════
-       Trạng thái loading
-    ══════════════════════════════════════════════ */
     private void setLoadingState(boolean loading) {
         Platform.runLater(() -> {
             btnLogin.setDisable(loading);
@@ -181,10 +160,6 @@ public class LoginController {
             txtPassword.setDisable(loading);
         });
     }
-
-    /* ══════════════════════════════════════════════
-       Điều hướng sau khi đăng nhập thành công
-    ══════════════════════════════════════════════ */
     private void navigateToDashboard(User user) {
         Platform.runLater(() -> {
             try {
@@ -211,10 +186,6 @@ public class LoginController {
             }
         });
     }
-
-    /* ══════════════════════════════════════════════
-       Điều hướng sang màn hình đăng ký
-    ══════════════════════════════════════════════ */
     @FXML
     private void handleRegister() {
         try {
@@ -225,10 +196,6 @@ public class LoginController {
             showGlobalError("Không thể mở trang đăng ký.");
         }
     }
-
-    /* ══════════════════════════════════════════════
-       Quên mật khẩu
-    ══════════════════════════════════════════════ */
     @FXML
     private void handleForgotPassword() {
         try {

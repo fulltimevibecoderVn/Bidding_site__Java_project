@@ -13,9 +13,7 @@
       stylesheets="@../css/login.css"
       prefWidth="900" prefHeight="580">
 
-    <!-- ═══════════════════════════════════════════════
-         LEFT PANEL — Branding
-    ═══════════════════════════════════════════════ -->
+
     <VBox styleClass="left-panel" prefWidth="360">
 
         <!-- Logo + Brand name -->
@@ -53,9 +51,7 @@
 
     </VBox>
 
-    <!-- ═══════════════════════════════════════════════
-         RIGHT PANEL — Login Form
-    ═══════════════════════════════════════════════ -->
+
     <VBox styleClass="right-panel" HBox.hgrow="ALWAYS"
           alignment="CENTER">
 

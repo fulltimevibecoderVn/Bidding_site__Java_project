@@ -1,14 +1,11 @@
-/* ═══════════════════════════════════════════════════
-   login.css — BidVault Auction System
-   Palette: Charcoal #111118 | Gold #EF9F27 | Surface #16161F
-═══════════════════════════════════════════════════ */
 
-/* ── Root ───────────────────────────────────────── */
+
+
 .root-container {
     -fx-background-color: #111118;
 }
 
-/* ── Left panel ─────────────────────────────────── */
+
 .left-panel {
     -fx-background-color: #0d0d14;
     -fx-padding: 44 36 40 36;
@@ -94,7 +91,7 @@
     -fx-letter-spacing: 0.8;
 }
 
-/* ── Right panel ─────────────────────────────────── */
+
 .right-panel {
     -fx-background-color: #16161f;
     -fx-padding: 0 48 0 48;
@@ -121,7 +118,7 @@
     -fx-font-size: 13px;
 }
 
-/* ── Fields ──────────────────────────────────────── */
+
 .field-group {
     -fx-spacing: 7;
     -fx-padding: 0 0 16 0;
@@ -161,7 +158,7 @@
     -fx-padding: 2 0 0 0;
 }
 
-/* ── Error banner ────────────────────────────────── */
+
 .error-banner {
     -fx-background-color: #2a1212;
     -fx-border-color: #E24B4A;
@@ -182,7 +179,7 @@
     -fx-font-size: 12px;
 }
 
-/* ── Role toggle buttons ─────────────────────────── */
+
 .role-btns {
     -fx-padding: 0;
 }
@@ -212,7 +209,7 @@
     -fx-border-width: 1.5;
 }
 
-/* ── Forgot link ─────────────────────────────────── */
+
 .forgot-link {
     -fx-text-fill: #EF9F27;
     -fx-font-size: 11px;
@@ -225,7 +222,7 @@
     -fx-underline: true;
 }
 
-/* ── Login button ────────────────────────────────── */
+
 .btn-login {
     -fx-background-color: #EF9F27;
     -fx-text-fill: #1a0e00;
@@ -252,7 +249,7 @@
     -fx-opacity: 0.65;
 }
 
-/* ── Register row ────────────────────────────────── */
+
 .register-row {
     -fx-padding: 18 0 0 0;
 }

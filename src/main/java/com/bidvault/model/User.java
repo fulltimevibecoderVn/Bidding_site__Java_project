@@ -12,8 +12,6 @@ public class User {
         this.email = email;
         this.role = role;
     }
-
-    // ── Getters ──────────────────────────────────────────
     public String getId()       { return id; }
     public String getUsername() { return username; }
     public String getEmail()    { return email; }
