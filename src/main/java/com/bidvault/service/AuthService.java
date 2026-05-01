@@ -38,4 +38,32 @@ public class AuthService {
         // Sai thông tin
         throw new Exception("Sai tên đăng nhập hoặc mật khẩu. Vui lòng thử lại.");
     }
+    public void register(String firstName,
+                         String lastName,
+                         String email,
+                         String username,
+                         String password,
+                         Role role,
+                         String phone,
+                         String city) throws Exception {
+
+        // kiểm tra dữ liệu mẫu
+        if (username.equalsIgnoreCase("admin") ||
+                username.equalsIgnoreCase("bidder1") ||
+                username.equalsIgnoreCase("seller1")) {
+
+            throw new Exception("Tên đăng nhập đã tồn tại.");
+        }
+
+        if (email.equalsIgnoreCase("admin@bidvault.com")) {
+            throw new Exception("Email đã được sử dụng.");
+        }
+
+        // Giả lập đăng ký thành công
+        System.out.println("Đăng ký thành công:");
+        System.out.println(firstName + " " + lastName);
+        System.out.println(email);
+        System.out.println(username);
+        System.out.println(role);
+    }
 }

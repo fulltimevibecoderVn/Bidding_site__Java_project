@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/17"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.bidvault.controller.LoginController"
+           stylesheets="@../css/login-mobile.css"
+           styleClass="root-stack">
+
+    <!-- Nền chính -->
+    <VBox styleClass="screen-bg" alignment="TOP_CENTER">
+
+        <!-- STATUS BAR -->
+        <HBox styleClass="status-bar" alignment="CENTER_LEFT">
+            <Label fx:id="lblClock" text="9:41" styleClass="status-time"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <!-- Signal + Battery icons (placeholder rectangles) -->
+            <HBox spacing="5" alignment="CENTER">
+                <Rectangle width="12" height="8" styleClass="icon-rect"/>
+                <Rectangle width="14" height="8" styleClass="icon-rect"/>
+                <Rectangle width="20" height="8" styleClass="battery-rect"/>
+            </HBox>
+        </HBox>
+
+        <!-- HERO AREA -->
+        <VBox styleClass="hero-area" alignment="CENTER">
+            <StackPane styleClass="logo-box">
+                <Label text="⌂" styleClass="logo-glyph"/>
+            </StackPane>
+            <Label text="BidVault" styleClass="app-name"/>
+            <Label text="AUCTION PLATFORM" styleClass="app-tag"/>
+        </VBox>
+
+        <!-- SCROLL CONTENT -->
+        <ScrollPane styleClass="scroll-pane" VBox.vgrow="ALWAYS"
+                    fitToWidth="true" pannable="false"
+                    hbarPolicy="NEVER" vbarPolicy="NEVER">
+            <VBox styleClass="form-area">
+
+                <!-- Greeting -->
+                <VBox styleClass="greeting" alignment="CENTER">
+                    <HBox alignment="CENTER" styleClass="live-badge">
+                        <Circle radius="4" styleClass="dot-live"/>
+                        <Label text=" 2.400 phiên đang mở" styleClass="badge-txt"/>
+                    </HBox>
+                    <Label text="Chào mừng trở lại" styleClass="greeting-title"/>
+                    <Label text="Đăng nhập để tiếp tục đấu giá" styleClass="greeting-sub"/>
+                </VBox>
+
+                <!-- ROLE SELECTOR -->
+                <VBox styleClass="field-group">
+                    <Label text="VAI TRÒ" styleClass="field-label"/>
+                    <HBox styleClass="role-row" spacing="6">
+                        <ToggleButton fx:id="btnBidder" text="Bidder"
+                                      styleClass="role-tab,role-tab-on"
+                                      onAction="#onRoleSelect"
+                                      HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <ToggleButton fx:id="btnSeller" text="Seller"
+                                      styleClass="role-tab"
+                                      onAction="#onRoleSelect"
+                                      HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <ToggleButton fx:id="btnAdmin"  text="Admin"
+                                      styleClass="role-tab"
+                                      onAction="#onRoleSelect"
+                                      HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    </HBox>
+                </VBox>
+
+                <!-- USERNAME -->
+                <VBox styleClass="field-group">
+                    <Label text="TÊN ĐĂNG NHẬP" styleClass="field-label"/>
+                    <TextField fx:id="txtUsername"
+                               promptText="Nhập username..."
+                               styleClass="text-input"/>
+                    <Label fx:id="lblUserErr"
+                           text="Vui lòng nhập tên đăng nhập"
+                           styleClass="inline-err"
+                           visible="false" managed="false"/>
+                </VBox>
+
+                <!-- PASSWORD -->
+                <VBox styleClass="field-group">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="MẬT KHẨU" styleClass="field-label" HBox.hgrow="ALWAYS"/>
+                        <Hyperlink text="Quên mật khẩu?"
+                                   styleClass="forgot-link"
+                                   onAction="#onForgot"/>
+                    </HBox>
+                    <StackPane>
+                        <PasswordField fx:id="txtPassword"
+                                       promptText="Nhập mật khẩu..."
+                                       styleClass="text-input"/>
+                        <TextField fx:id="txtPasswordVisible"
+                                   promptText="Nhập mật khẩu..."
+                                   styleClass="text-input"
+                                   visible="false" managed="false"/>
+                        <Button fx:id="btnEye"
+                                text="◎"
+                                styleClass="eye-btn"
+                                onAction="#onToggleEye"
+                                StackPane.alignment="CENTER_RIGHT"/>
+                    </StackPane>
+                    <Label fx:id="lblPassErr"
+                           text="Mật khẩu không chính xác"
+                           styleClass="inline-err"
+                           visible="false" managed="false"/>
+                </VBox>
+
+                <!-- ERROR BANNER -->
+                <HBox fx:id="errBanner" styleClass="err-banner"
+                      visible="false" managed="false" spacing="8" alignment="CENTER_LEFT">
+                    <Label text="⚠" styleClass="err-banner-icon"/>
+                    <Label fx:id="lblErrMsg" text="" styleClass="err-banner-txt"
+                           wrapText="true" HBox.hgrow="ALWAYS"/>
+                </HBox>
+
+                <!-- LOGIN BUTTON -->
+                <Button fx:id="btnLogin"
+                        text="Đăng nhập"
+                        styleClass="btn-primary"
+                        maxWidth="Infinity"
+                        defaultButton="true"
+                        onAction="#onLogin"/>
+
+                <!-- DIVIDER -->
+                <HBox styleClass="divider-row" alignment="CENTER">
+                    <Separator HBox.hgrow="ALWAYS"/>
+                    <Label text="  hoặc  " styleClass="divider-txt"/>
+                    <Separator HBox.hgrow="ALWAYS"/>
+                </HBox>
+
+                <!-- REGISTER LINK -->
+                <HBox alignment="CENTER">
+                    <Label text="Chưa có tài khoản? " styleClass="reg-label"/>
+                    <Hyperlink text="Đăng ký ngay"
+                               styleClass="reg-link"
+                               onAction="#onRegister"/>
+                </HBox>
+
+            </VBox>
+        </ScrollPane>
+
+        <!-- HOME INDICATOR -->
+        <HBox alignment="CENTER" styleClass="home-bar">
+            <Rectangle width="60" height="3" styleClass="home-pill"/>
+        </HBox>
+
+    </VBox>
+</StackPane>

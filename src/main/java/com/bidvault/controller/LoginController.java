@@ -15,151 +15,203 @@ import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+
 /**
- * Controller cho màn hình đăng nhập.
+ * Controller cho màn hình đăng nhập dạng mobile app.
  *
- * Luồng xử lý:
- *   1. Người dùng chọn vai trò (Bidder / Seller / Admin)
- *   2. Nhập username + password → nhấn Đăng nhập
- *   3. Gọi AuthService.login() trên background thread
- *   4a. Thành công → chuyển sang Dashboard tương ứng
- *   4b. Thất bại  → hiển thị thông báo lỗi cụ thể
+ * Stage size nên đặt 390 × 844 (iPhone 14 ratio)
+ * hoặc 360 × 780 (Android standard)
  */
 public class LoginController {
 
+    /* ── FXML bindings ──────────────────────────── */
+    @FXML private Label         lblClock;
 
-    @FXML private ToggleButton btnBidder;
-    @FXML private ToggleButton btnSeller;
-    @FXML private ToggleButton btnAdmin;
+    @FXML private ToggleButton  btnBidder;
+    @FXML private ToggleButton  btnSeller;
+    @FXML private ToggleButton  btnAdmin;
 
     @FXML private TextField     txtUsername;
     @FXML private PasswordField txtPassword;
+    @FXML private TextField     txtPasswordVisible;  // dùng khi toggle eye
 
-    @FXML private Label  lblUsernameError;
-    @FXML private Label  lblPasswordError;
-    @FXML private HBox   errorBanner;
-    @FXML private Label  lblGlobalError;
+    @FXML private Label  lblUserErr;
+    @FXML private Label  lblPassErr;
+    @FXML private HBox   errBanner;
+    @FXML private Label  lblErrMsg;
 
     @FXML private Button btnLogin;
+    @FXML private Button btnEye;
 
-    private Role selectedRole = Role.BIDDER;
+    /* ── State ──────────────────────────────────── */
+    private Role    selectedRole = Role.BIDDER;
+    private boolean eyeOpen      = false;
+    private PauseTransition bannerTimer;
     private final AuthService authService = AuthService.getInstance();
 
-
+    /* ══════════════════════════════════════════════
+       initialize()
+    ══════════════════════════════════════════════ */
     @FXML
     public void initialize() {
         btnBidder.setSelected(true);
+        applyRoleStyle(btnBidder);
 
-        // Cho phép Enter kích hoạt đăng nhập
-        txtPassword.setOnAction(e -> handleLogin());
+        updateClock();
+
+        txtPassword.setOnAction(e -> onLogin());
+        txtPasswordVisible.setOnAction(e -> onLogin());
         txtUsername.setOnAction(e -> txtPassword.requestFocus());
 
-        // Xoá lỗi khi người dùng gõ lại
-        txtUsername.textProperty().addListener((o, old, nv) -> clearFieldError(txtUsername, lblUsernameError));
-        txtPassword.textProperty().addListener((o, old, nv) -> clearFieldError(txtPassword, lblPasswordError));
+        txtUsername.textProperty().addListener((o, ov, nv) -> clearFieldErr(txtUsername, lblUserErr));
+        txtPassword.textProperty().addListener((o, ov, nv) -> clearFieldErr(txtPassword, lblPassErr));
+
+        bannerTimer = new PauseTransition(Duration.seconds(4));
+        bannerTimer.setOnFinished(e -> hideBanner());
     }
 
+    /* ── Đồng hồ ───────────────────────────────── */
+    private void updateClock() {
+        String time = LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm"));
+        if (lblClock != null) lblClock.setText(time);
+    }
 
+    /* ══════════════════════════════════════════════
+       Role selector
+    ══════════════════════════════════════════════ */
     @FXML
-    private void handleRoleSelect(javafx.event.ActionEvent e) {
+    private void onRoleSelect(javafx.event.ActionEvent e) {
         ToggleButton clicked = (ToggleButton) e.getSource();
 
-        // Bỏ chọn các nút khác
         for (ToggleButton tb : new ToggleButton[]{btnBidder, btnSeller, btnAdmin}) {
             tb.setSelected(false);
-            tb.getStyleClass().remove("role-btn-active");
+            tb.getStyleClass().removeAll("role-tab-on");
         }
-
         clicked.setSelected(true);
-        clicked.getStyleClass().add("role-btn-active");
+        applyRoleStyle(clicked);
 
-        if (clicked == btnBidder) selectedRole = Role.BIDDER;
+        if      (clicked == btnBidder) selectedRole = Role.BIDDER;
         else if (clicked == btnSeller) selectedRole = Role.SELLER;
-        else selectedRole = Role.ADMIN;
+        else                           selectedRole = Role.ADMIN;
     }
+
+    private void applyRoleStyle(ToggleButton btn) {
+        if (!btn.getStyleClass().contains("role-tab-on"))
+            btn.getStyleClass().add("role-tab-on");
+    }
+
+    /* ══════════════════════════════════════════════
+       Eye toggle (show/hide password)
+    ══════════════════════════════════════════════ */
     @FXML
-    private void handleLogin() {
-        if (!validateInputs()) return;
+    private void onToggleEye() {
+        eyeOpen = !eyeOpen;
+
+        if (eyeOpen) {
+            txtPasswordVisible.setText(txtPassword.getText());
+            txtPassword.setVisible(false);    txtPassword.setManaged(false);
+            txtPasswordVisible.setVisible(true); txtPasswordVisible.setManaged(true);
+            txtPasswordVisible.requestFocus();
+            btnEye.setText("◉");
+        } else {
+            txtPassword.setText(txtPasswordVisible.getText());
+            txtPasswordVisible.setVisible(false); txtPasswordVisible.setManaged(false);
+            txtPassword.setVisible(true);    txtPassword.setManaged(true);
+            txtPassword.requestFocus();
+            btnEye.setText("◎");
+        }
+    }
+
+    /* ══════════════════════════════════════════════
+       Login
+    ══════════════════════════════════════════════ */
+    @FXML
+    private void onLogin() {
+        if (!validate()) return;
 
         String username = txtUsername.getText().trim();
-        String password = txtPassword.getText();
+        String password = eyeOpen
+                ? txtPasswordVisible.getText()
+                : txtPassword.getText();
 
-        setLoadingState(true);
+        setLoading(true);
 
-        // Gọi API trên background thread để không block UI
-        Task<User> loginTask = new Task<>() {
-            @Override
-            protected User call() throws Exception {
+        Task<User> task = new Task<>() {
+            @Override protected User call() throws Exception {
                 return authService.login(username, password, selectedRole);
             }
         };
 
-        loginTask.setOnSucceeded(e -> {
-            setLoadingState(false);
-            navigateToDashboard(loginTask.getValue());
+        task.setOnSucceeded(e -> {
+            setLoading(false);
+            navigateToDashboard(task.getValue());
+        });
+        task.setOnFailed(e -> {
+            setLoading(false);
+            showBanner(task.getException().getMessage());
         });
 
-        loginTask.setOnFailed(e -> {
-            setLoadingState(false);
-            Throwable ex = loginTask.getException();
-            showGlobalError(ex.getMessage());
-        });
-
-        new Thread(loginTask, "login-thread").start();
+        new Thread(task, "login-thread").start();
     }
-    private boolean validateInputs() {
-        boolean valid = true;
 
-        hideGlobalError();
+    /* ── Validate ──────────────────────────────── */
+    private boolean validate() {
+        hideBanner();
+        boolean ok = true;
 
         if (txtUsername.getText().isBlank()) {
-            showFieldError(txtUsername, lblUsernameError, "Vui lòng nhập tên đăng nhập");
-            valid = false;
+            showFieldErr(txtUsername, lblUserErr, "Vui lòng nhập tên đăng nhập");
+            ok = false;
         }
 
-        if (txtPassword.getText().isBlank()) {
-            showFieldError(txtPassword, lblPasswordError, "Vui lòng nhập mật khẩu");
-            valid = false;
+        String pw = eyeOpen ? txtPasswordVisible.getText() : txtPassword.getText();
+        if (pw.isBlank()) {
+            showFieldErr(eyeOpen ? txtPasswordVisible : txtPassword,
+                         lblPassErr, "Vui lòng nhập mật khẩu");
+            ok = false;
         }
-
-        return valid;
-    }
-    private void showFieldError(TextField field, Label errorLabel, String msg) {
-        field.getStyleClass().add("error");
-        errorLabel.setText(msg);
-        errorLabel.setVisible(true);
-        errorLabel.setManaged(true);
+        return ok;
     }
 
-    private void clearFieldError(TextField field, Label errorLabel) {
-        field.getStyleClass().remove("error");
-        errorLabel.setVisible(false);
-        errorLabel.setManaged(false);
+    /* ── Field error helpers ───────────────────── */
+    private void showFieldErr(TextField f, Label lbl, String msg) {
+        f.getStyleClass().add("input-error");
+        lbl.setText(msg); lbl.setVisible(true); lbl.setManaged(true);
     }
 
-    private void showGlobalError(String msg) {
-        lblGlobalError.setText(msg != null ? msg : "Đã xảy ra lỗi. Vui lòng thử lại.");
-        errorBanner.setVisible(true);
-        errorBanner.setManaged(true);
-
-        // Tự ẩn sau 5 giây
-        PauseTransition pause = new PauseTransition(Duration.seconds(5));
-        pause.setOnFinished(e -> hideGlobalError());
-        pause.play();
+    private void clearFieldErr(TextField f, Label lbl) {
+        f.getStyleClass().remove("input-error");
+        lbl.setVisible(false); lbl.setManaged(false);
     }
 
-    private void hideGlobalError() {
-        errorBanner.setVisible(false);
-        errorBanner.setManaged(false);
-    }
-    private void setLoadingState(boolean loading) {
+    /* ── Banner error ──────────────────────────── */
+    private void showBanner(String msg) {
         Platform.runLater(() -> {
-            btnLogin.setDisable(loading);
-            btnLogin.setText(loading ? "Đang xác thực..." : "Đăng nhập");
-            txtUsername.setDisable(loading);
-            txtPassword.setDisable(loading);
+            lblErrMsg.setText(msg != null ? msg : "Đã xảy ra lỗi. Vui lòng thử lại.");
+            errBanner.setVisible(true); errBanner.setManaged(true);
+            bannerTimer.playFromStart();
         });
     }
+
+    private void hideBanner() {
+        errBanner.setVisible(false); errBanner.setManaged(false);
+    }
+
+    /* ── Loading state ─────────────────────────── */
+    private void setLoading(boolean on) {
+        Platform.runLater(() -> {
+            btnLogin.setDisable(on);
+            btnLogin.setText(on ? "Đang xác thực..." : "Đăng nhập");
+            txtUsername.setDisable(on);
+            txtPassword.setDisable(on);
+        });
+    }
+
+    /* ══════════════════════════════════════════════
+       Navigation
+    ══════════════════════════════════════════════ */
     private void navigateToDashboard(User user) {
         Platform.runLater(() -> {
             try {
@@ -168,42 +220,38 @@ public class LoginController {
                     case SELLER -> "/fxml/SellerDashboard.fxml";
                     case ADMIN  -> "/fxml/AdminDashboard.fxml";
                 };
-
                 FXMLLoader loader = new FXMLLoader(getClass().getResource(fxml));
                 Parent root = loader.load();
 
-                // Truyền user sang controller tiếp theo
-                DashboardController dashCtrl = loader.getController();
-                dashCtrl.setCurrentUser(user);
+                DashboardController ctrl = loader.getController();
+                ctrl.setCurrentUser(user);
 
                 Stage stage = (Stage) btnLogin.getScene().getWindow();
-                stage.setScene(new Scene(root, 1280, 800));
-                stage.setTitle("BidVault — " + user.getUsername());
+                stage.setScene(new Scene(root, 390, 844));
                 stage.centerOnScreen();
 
             } catch (Exception ex) {
-                showGlobalError("Không thể mở dashboard: " + ex.getMessage());
+                showBanner("Không thể mở dashboard: " + ex.getMessage());
             }
         });
     }
+
+    @FXML private void onForgot()   { /* TODO: ForgotPassword screen */ }
+
     @FXML
-    private void handleRegister() {
+    private void onRegister() {
+        System.out.println("Bấm nút đăng ký");
+
         try {
-            Parent root = FXMLLoader.load(getClass().getResource("/fxml/Register.fxml"));
+            Parent root = FXMLLoader.load(
+                    getClass().getResource("/fxml/RegisterMobile.fxml")
+            );
+
             Stage stage = (Stage) btnLogin.getScene().getWindow();
-            stage.setScene(new Scene(root, 900, 580));
+            stage.setScene(new Scene(root, 390, 844));
+
         } catch (Exception ex) {
-            showGlobalError("Không thể mở trang đăng ký.");
-        }
-    }
-    @FXML
-    private void handleForgotPassword() {
-        try {
-            Parent root = FXMLLoader.load(getClass().getResource("/fxml/ForgotPassword.fxml"));
-            Stage stage = (Stage) btnLogin.getScene().getWindow();
-            stage.setScene(new Scene(root, 520, 380));
-        } catch (Exception ex) {
-            showGlobalError("Không thể mở trang quên mật khẩu.");
+            ex.printStackTrace();
         }
     }
 }
