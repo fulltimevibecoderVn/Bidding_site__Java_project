@@ -215,22 +215,23 @@ public class LoginController {
     private void navigateToDashboard(User user) {
         Platform.runLater(() -> {
             try {
-                String fxml = switch (user.getRole()) {
-                    case BIDDER -> "/fxml/BidderDashboard.fxml";
-                    case SELLER -> "/fxml/SellerDashboard.fxml";
-                    case ADMIN  -> "/fxml/AdminDashboard.fxml";
-                };
-                FXMLLoader loader = new FXMLLoader(getClass().getResource(fxml));
+                String fxml = "/fxml/Dashboard.fxml";
+
+                FXMLLoader loader = new FXMLLoader(
+                        getClass().getResource(fxml));
+
                 Parent root = loader.load();
 
                 DashboardController ctrl = loader.getController();
-                ctrl.setCurrentUser(user);
+                ctrl.setCurrentUser(user); // truyền user sang Dashboard
 
                 Stage stage = (Stage) btnLogin.getScene().getWindow();
                 stage.setScene(new Scene(root, 390, 844));
                 stage.centerOnScreen();
+                stage.show();
 
             } catch (Exception ex) {
+                ex.printStackTrace();
                 showBanner("Không thể mở dashboard: " + ex.getMessage());
             }
         });
