@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/17"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.bidvault.controller.ManageItemsController"
+           stylesheets="@../css/manage-items.css"
+           styleClass="root-stack">
+
+    <VBox styleClass="screen-bg">
+
+        <!-- ══ STATUS BAR ══════════════════════════ -->
+        <HBox styleClass="status-bar">
+            <Label fx:id="lblClock" text="9:41" styleClass="status-time"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Rectangle width="20" height="8" styleClass="battery-rect"/>
+        </HBox>
+
+        <!-- ══ TOP NAV ══════════════════════════════ -->
+        <VBox styleClass="top-nav">
+
+            <!-- Title + Add button -->
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <Label text="Sản phẩm của tôi" styleClass="screen-title"
+                       HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnAdd" text="+ Thêm mới"
+                        styleClass="btn-add" onAction="#onAddItem"/>
+            </HBox>
+
+            <!-- Stats row -->
+            <HBox styleClass="stats-row" spacing="6">
+                <VBox styleClass="stat-card" HBox.hgrow="ALWAYS">
+                    <Label fx:id="lblTotal"   text="0"  styleClass="stat-num"/>
+                    <Label text="Tổng SP"           styleClass="stat-lbl"/>
+                </VBox>
+                <VBox styleClass="stat-card" HBox.hgrow="ALWAYS">
+                    <Label fx:id="lblLiveCount" text="0" styleClass="stat-num stat-amber"/>
+                    <Label text="Đang live"           styleClass="stat-lbl"/>
+                    <Label fx:id="lblRevenue" text=""   styleClass="stat-sub-amber"/>
+                </VBox>
+                <VBox styleClass="stat-card" HBox.hgrow="ALWAYS">
+                    <Label fx:id="lblSoldCount" text="0" styleClass="stat-num stat-green"/>
+                    <Label text="Đã bán"              styleClass="stat-lbl"/>
+                    <Label fx:id="lblPending" text=""  styleClass="stat-sub-green"/>
+                </VBox>
+                <VBox styleClass="stat-card" HBox.hgrow="ALWAYS">
+                    <Label fx:id="lblCancelCount" text="0" styleClass="stat-num stat-red"/>
+                    <Label text="Bị hủy"               styleClass="stat-lbl"/>
+                </VBox>
+            </HBox>
+
+            <!-- Filter tabs -->
+            <ScrollPane styleClass="filter-scroll" hbarPolicy="NEVER"
+                        vbarPolicy="NEVER" fitToHeight="true">
+                <HBox fx:id="filterRow" spacing="5" styleClass="filter-row">
+                    <Button fx:id="tabAll"     text="Tất cả"       styleClass="ftab, ftab-on" onAction="#onFilter"/>
+                    <Button fx:id="tabLive"    text="Đang live"    styleClass="ftab"         onAction="#onFilter"/>
+                    <Button fx:id="tabOpen"    text="Sắp diễn ra"  styleClass="ftab"         onAction="#onFilter"/>
+                    <Button fx:id="tabFinished" text="Đã kết thúc"  styleClass="ftab"         onAction="#onFilter"/>
+                    <Button fx:id="tabDraft"   text="Nháp"         styleClass="ftab"         onAction="#onFilter"/>
+                </HBox>
+            </ScrollPane>
+        </VBox>
+
+        <!-- ══ LIST ════════════════════════════════ -->
+        <ScrollPane VBox.vgrow="ALWAYS" styleClass="list-scroll"
+                    fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="NEVER">
+            <VBox styleClass="list-body">
+
+                <!-- Cards inserted dynamically -->
+                <VBox fx:id="cardContainer" spacing="8"/>
+
+                <!-- Empty state -->
+                <VBox fx:id="emptyState" styleClass="empty-state"
+                      alignment="CENTER" visible="false" managed="false">
+                    <Label text="📦" styleClass="empty-icon"/>
+                    <Label text="Chưa có sản phẩm nào" styleClass="empty-title"/>
+                    <Label text='Nhấn "+ Thêm mới" để đăng sản phẩm đầu tiên'
+                           styleClass="empty-sub"
+                           wrapText="true"
+                           textAlignment="CENTER"/>
+                    <Button text="+ Thêm sản phẩm" styleClass="btn-add"
+                            onAction="#onAddItem"/>
+                </VBox>
+
+            </VBox>
+        </ScrollPane>
+
+        <!-- ══ BOTTOM NAV ═══════════════════════════ -->
+        <HBox styleClass="bottom-nav">
+            <VBox fx:id="navDash"    styleClass="nav-item"         HBox.hgrow="ALWAYS" alignment="CENTER" onMouseClicked="#onNavDash">
+                <Label text="⌂"  styleClass="nav-icon"/><Label text="Dashboard"  styleClass="nav-label"/>
+            </VBox>
+            <VBox fx:id="navItems"   styleClass="nav-item, nav-active" HBox.hgrow="ALWAYS" alignment="CENTER" onMouseClicked="#onNavItems">
+                <Label text="⊞" styleClass="nav-icon"/><Label text="Sản phẩm" styleClass="nav-label"/>
+            </VBox>
+            <VBox fx:id="navHistory" styleClass="nav-item"         HBox.hgrow="ALWAYS" alignment="CENTER" onMouseClicked="#onNavHistory">
+                <Label text="☰"  styleClass="nav-icon"/><Label text="Lịch sử"   styleClass="nav-label"/>
+            </VBox>
+            <VBox fx:id="navProfile" styleClass="nav-item"         HBox.hgrow="ALWAYS" alignment="CENTER" onMouseClicked="#onNavProfile">
+                <Label text="◎"  styleClass="nav-icon"/><Label text="Hồ sơ"     styleClass="nav-label"/>
+            </VBox>
+        </HBox>
+
+        <HBox alignment="CENTER" styleClass="home-bar">
+            <Rectangle width="56" height="3" styleClass="home-pill"/>
+        </HBox>
+    </VBox>
+
+    <!-- ══ CONFIRM MODAL (bottom sheet) ═══════════ -->
+    <StackPane fx:id="modalOverlay" styleClass="modal-overlay"
+               visible="false" managed="false"
+               onMouseClicked="#onOverlayClick">
+        <VBox styleClass="modal-sheet" StackPane.alignment="BOTTOM_CENTER">
+            <Label fx:id="lblModalTitle" text="" styleClass="modal-title"/>
+            <Label fx:id="lblModalSub"   text="" styleClass="modal-sub" wrapText="true"/>
+            <HBox spacing="8" styleClass="modal-btns">
+                <Button text="Hủy bỏ"   styleClass="modal-cancel"  HBox.hgrow="ALWAYS"
+                        onAction="#onModalCancel"/>
+                <Button fx:id="btnModalConfirm" text="Xác nhận"
+                        styleClass="modal-confirm" HBox.hgrow="ALWAYS"
+                        onAction="#onModalConfirm"/>
+            </HBox>
+        </VBox>
+    </StackPane>
+
+</StackPane>
