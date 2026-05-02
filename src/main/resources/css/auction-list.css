@@ -1,0 +1,191 @@
+/* ═══════════════════════════════════════════════════════
+   auction-list.css  —  BidVault  (mobile 390×844)
+   Palette: #111118 bg | #EF9F27 amber | #0d0d14 surface
+═══════════════════════════════════════════════════════ */
+
+.root-stack { -fx-background-color: #111118; -fx-pref-width: 390; -fx-pref-height: 844; }
+.screen-bg  { -fx-background-color: #111118; }
+
+/* ── Status bar ─────────────────────── */
+.status-bar  { -fx-background-color: #0a0a10; -fx-padding: 10 20 10 24; -fx-min-height: 44; }
+.status-time { -fx-text-fill: #f0ede8; -fx-font-size: 13px; -fx-font-weight: bold; }
+.battery-rect { -fx-fill: #EF9F27; -fx-arc-width: 3; -fx-arc-height: 3; }
+
+/* ── Top nav ────────────────────────── */
+.top-nav {
+    -fx-background-color: #0d0d14;
+    -fx-padding: 12 16 10 16;
+    -fx-spacing: 10;
+    -fx-border-color: transparent transparent #1a1a28 transparent;
+    -fx-border-width: 0 0 0.5 0;
+}
+.screen-title { -fx-text-fill: #f0ede8; -fx-font-size: 16px; -fx-font-weight: bold; }
+
+.icon-btn {
+    -fx-background-color: #1a1a28;
+    -fx-border-color: transparent;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-min-width: 30; -fx-min-height: 30;
+    -fx-max-width: 30; -fx-max-height: 30;
+    -fx-cursor: hand;
+    -fx-padding: 0;
+}
+.icon-btn:hover { -fx-background-color: #252535; }
+.icon-btn-lbl  { -fx-text-fill: #9090a8; -fx-font-size: 14px; }
+
+/* ── Search ─────────────────────────── */
+.search-bar {
+    -fx-background-color: #0d0d10;
+    -fx-border-color: #1e1e2e;
+    -fx-border-width: 0.5;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 9 12;
+    -fx-cursor: hand;
+}
+.search-icon { -fx-text-fill: #3a3a52; -fx-font-size: 12px; }
+.search-ph   { -fx-text-fill: #2e2e42; -fx-font-size: 11px; }
+
+/* ── Filter tabs ────────────────────── */
+.filter-scroll { -fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0; }
+.filter-scroll > .viewport { -fx-background-color: transparent; }
+.filter-row    { -fx-padding: 2 0 2 0; }
+
+.ftab {
+    -fx-background-color: transparent;
+    -fx-border-color: #1e1e2e;
+    -fx-border-width: 0.5;
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-text-fill: #3a3a52;
+    -fx-font-size: 10px;
+    -fx-padding: 5 10;
+    -fx-cursor: hand;
+}
+.ftab:hover  { -fx-border-color: #EF9F2766; -fx-text-fill: #EF9F27; }
+.ftab-on     { -fx-background-color: #EF9F2715; -fx-border-color: #EF9F27; -fx-text-fill: #EF9F27; }
+
+/* ── Sort chips ─────────────────────── */
+.sort-row   { -fx-background-color: #111118; -fx-padding: 8 16 6 16; }
+.sort-chip  {
+    -fx-background-color: transparent;
+    -fx-border-color: #1e1e2e;
+    -fx-border-width: 0.5;
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-text-fill: #3a3a52;
+    -fx-font-size: 10px;
+    -fx-padding: 4 9;
+    -fx-cursor: hand;
+}
+.sort-chip:hover { -fx-border-color: #3a3a52; }
+.sort-on { -fx-background-color: #1a1a28; -fx-border-color: #3a3a52; -fx-text-fill: #9090a8; }
+
+/* ── Urgent banner ──────────────────── */
+.urgent-banner {
+    -fx-background-color: #EF9F2712;
+    -fx-border-color: #EF9F2730;
+    -fx-border-width: 0.5;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 7 12;
+    -fx-margin: 8 16 0 16;
+    -fx-cursor: hand;
+}
+.dot-pulse   { -fx-fill: #EF9F27; }
+.urgent-txt  { -fx-text-fill: #EF9F27; -fx-font-size: 11px; }
+.urgent-arr  { -fx-text-fill: #EF9F27; -fx-font-size: 13px; }
+
+/* ── List scroll ────────────────────── */
+.list-scroll  { -fx-background-color: transparent; -fx-background: transparent; }
+.list-scroll > .viewport { -fx-background-color: transparent; }
+.list-body    { -fx-background-color: #111118; -fx-padding: 8 12 12 12; -fx-spacing: 0; }
+.card-container { -fx-padding: 0; }
+
+/* ── Auction card ───────────────────── */
+.auction-card {
+    -fx-background-color: #0d0d14;
+    -fx-border-color: #1e1e2e;
+    -fx-border-width: 0.5;
+    -fx-border-radius: 11;
+    -fx-background-radius: 11;
+    -fx-padding: 10;
+    -fx-cursor: hand;
+}
+.auction-card:hover        { -fx-border-color: #EF9F2766; }
+.auction-card-watching     { -fx-border-color: #EF9F2740; }
+
+/* thumbnail */
+.thumb-box {
+    -fx-background-color: #1a1a28;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-min-width: 54; -fx-min-height: 54;
+    -fx-max-width: 54; -fx-max-height: 54;
+    -fx-alignment: CENTER;
+}
+.cat-badge      { -fx-font-size: 8px; -fx-padding: 1 5; -fx-border-radius: 4; -fx-background-radius: 4; -fx-border-width: 0.5; }
+.cat-elec  { -fx-background-color: #0C447C22; -fx-border-color: #185FA566; -fx-text-fill: #85B7EB; }
+.cat-art   { -fx-background-color: #26215C22; -fx-border-color: #534AB766; -fx-text-fill: #AFA9EC; }
+.cat-veh   { -fx-background-color: #04342C22; -fx-border-color: #0F6E5666; -fx-text-fill: #5DCAA5; }
+
+/* item info */
+.item-name   { -fx-text-fill: #d0d0e8; -fx-font-size: 11px; -fx-font-weight: bold; }
+.item-seller { -fx-text-fill: #3a3a52; -fx-font-size: 9px; }
+.price-lbl   { -fx-text-fill: #3a3a52; -fx-font-size: 8px; }
+.price-val   { -fx-text-fill: #EF9F27; -fx-font-size: 13px; -fx-font-weight: bold; }
+.bid-count   { -fx-text-fill: #4a4a62; -fx-font-size: 9px; }
+
+/* watch button */
+.watch-btn {
+    -fx-background-color: transparent;
+    -fx-border-color: #1e1e2e;
+    -fx-border-width: 0.5;
+    -fx-border-radius: 7;
+    -fx-background-radius: 7;
+    -fx-min-width: 26; -fx-min-height: 26;
+    -fx-max-width: 26; -fx-max-height: 26;
+    -fx-cursor: hand;
+    -fx-padding: 0;
+}
+.watch-btn:hover   { -fx-border-color: #EF9F2766; }
+.watch-btn-on      { -fx-background-color: #EF9F2715; -fx-border-color: #EF9F27; }
+
+/* status pills */
+.status-pill  { -fx-font-size: 9px; -fx-padding: 2 7; -fx-border-radius: 10; -fx-background-radius: 10; -fx-border-width: 0.5; }
+.sp-live { -fx-background-color: #EF9F2718; -fx-border-color: #EF9F2744; -fx-text-fill: #EF9F27; }
+.sp-open { -fx-background-color: #3B6D1118; -fx-border-color: #3B6D1144; -fx-text-fill: #97C459; }
+.sp-end  { -fx-background-color: #E24B4A18; -fx-border-color: #E24B4A44; -fx-text-fill: #f09595; }
+
+/* timer */
+.timer-section { -fx-padding: 7 0 0 0; -fx-spacing: 3; }
+.timer-key { -fx-text-fill: #3a3a52; -fx-font-size: 8px; }
+.timer-val { -fx-text-fill: #c0c0c8; -fx-font-size: 9px; -fx-font-weight: bold; }
+.timer-track { -fx-background-color: #1e1e2e; -fx-min-height: 2; -fx-max-height: 2; -fx-background-radius: 1; }
+.tf-safe { -fx-background-color: #EF9F27; -fx-min-height: 2; -fx-max-height: 2; -fx-background-radius: 1; }
+.tf-warn { -fx-background-color: #E24B4A; -fx-min-height: 2; -fx-max-height: 2; -fx-background-radius: 1; }
+.tf-ok   { -fx-background-color: #97C459; -fx-min-height: 2; -fx-max-height: 2; -fx-background-radius: 1; }
+
+/* my bid row */
+.mybid-row    { -fx-padding: 6 0 0 0; -fx-border-color: #1a1a28 transparent transparent transparent; -fx-border-width: 0.5 0 0 0; }
+.mybid-lbl    { -fx-text-fill: #3a3a52; -fx-font-size: 9px; }
+.mybid-lead   { -fx-text-fill: #97C459; -fx-font-size: 9px; -fx-font-weight: bold; }
+.mybid-behind { -fx-text-fill: #f09595; -fx-font-size: 9px; -fx-font-weight: bold; }
+
+/* ── Empty state ─────────────────────── */
+.empty-state { -fx-padding: 40 20; -fx-spacing: 8; }
+.empty-icon  { -fx-text-fill: #3a3a52; -fx-font-size: 28px; }
+.empty-title { -fx-text-fill: #6060a0; -fx-font-size: 13px; -fx-font-weight: bold; }
+.empty-sub   { -fx-text-fill: #3a3a52; -fx-font-size: 11px; }
+
+/* ── Bottom nav ─────────────────────── */
+.bottom-nav { -fx-background-color: #0a0a10; -fx-border-color: #1a1a28 transparent transparent transparent; -fx-border-width: 0.5 0 0 0; -fx-padding: 8 0 4 0; }
+.nav-item   { -fx-padding: 4 0; -fx-spacing: 3; -fx-cursor: hand; }
+.nav-icon   { -fx-text-fill: #3a3a52; -fx-font-size: 15px; }
+.nav-label  { -fx-text-fill: #3a3a52; -fx-font-size: 8px; }
+.nav-active .nav-icon  { -fx-text-fill: #EF9F27; }
+.nav-active .nav-label { -fx-text-fill: #EF9F27; }
+
+.home-bar  { -fx-background-color: #0a0a10; -fx-padding: 6 0 8 0; }
+.home-pill { -fx-fill: #2a2a3e; -fx-arc-width: 3; -fx-arc-height: 3; }
