@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+<?import javafx.scene.chart.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/17"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.bidvault.controller.ItemDetailController"
+           stylesheets="@../css/item-detail.css"
+           styleClass="root-stack">
+
+    <VBox styleClass="screen-bg">
+
+        <!-- ══ STATUS BAR ══════════════════════════ -->
+        <HBox styleClass="status-bar">
+            <Label fx:id="lblClock" text="9:41" styleClass="status-time"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Rectangle width="20" height="8" styleClass="battery-rect"/>
+        </HBox>
+
+        <!-- ══ HERO IMAGE AREA ══════════════════════ -->
+        <StackPane styleClass="hero-stack" minHeight="160" maxHeight="160">
+
+            <!-- Image placeholder (replace with actual ImageView) -->
+            <VBox styleClass="hero-bg" alignment="CENTER">
+                <Label fx:id="lblHeroIcon" text="🖥" styleClass="hero-icon"/>
+            </VBox>
+
+            <!-- Category tag (center top) -->
+            <Label fx:id="lblCategory" text="Điện tử"
+                   styleClass="cat-tag" StackPane.alignment="TOP_CENTER">
+                <StackPane.margin><Insets top="46"/></StackPane.margin>
+            </Label>
+
+            <!-- Image dots indicator -->
+            <HBox fx:id="dotRow" styleClass="dot-row" spacing="4"
+                  StackPane.alignment="BOTTOM_CENTER">
+                <StackPane.margin><Insets bottom="8"/></StackPane.margin>
+            </HBox>
+
+            <!-- Nav overlay -->
+            <HBox styleClass="hero-nav" alignment="CENTER_LEFT"
+                  StackPane.alignment="TOP_LEFT" spacing="0">
+                <Button styleClass="nav-back-btn" onAction="#onBack">
+                    <graphic><Label text="‹" styleClass="nav-back-lbl"/></graphic>
+                </Button>
+                <Region HBox.hgrow="ALWAYS"/>
+                <HBox spacing="6">
+                    <Button fx:id="btnWatch" styleClass="nav-act-btn" onAction="#onToggleWatch">
+                        <graphic><Label fx:id="lblWatchIcon" text="☆" styleClass="nav-act-lbl"/></graphic>
+                    </Button>
+                    <Button styleClass="nav-act-btn" onAction="#onShare">
+                        <graphic><Label text="⋯" styleClass="nav-act-lbl"/></graphic>
+                    </Button>
+                </HBox>
+            </HBox>
+        </StackPane>
+
+        <!-- ══ SCROLLABLE BODY ══════════════════════ -->
+        <ScrollPane VBox.vgrow="ALWAYS" styleClass="body-scroll"
+                    fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="NEVER">
+            <VBox styleClass="scroll-body">
+
+                <!-- Item name + ID -->
+                <VBox styleClass="main-info">
+                    <Label fx:id="lblItemName" text="" styleClass="item-name" wrapText="true"/>
+                    <Label fx:id="lblItemId"   text="" styleClass="item-id"/>
+                </VBox>
+
+                <!-- Seller row -->
+                <HBox styleClass="seller-row" alignment="CENTER_LEFT"
+                      spacing="8" onMouseClicked="#onViewSeller">
+                    <StackPane styleClass="seller-avatar">
+                        <Label fx:id="lblSellerInitial" text="" styleClass="seller-initial"/>
+                    </StackPane>
+                    <Label fx:id="lblSellerName" text="" styleClass="seller-name"
+                           HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="lblSellerRating" text="" styleClass="seller-rating"/>
+                    <Label text="›" styleClass="seller-arr"/>
+                </HBox>
+
+                <!-- Price card -->
+                <VBox styleClass="price-card">
+
+                    <HBox alignment="CENTER_LEFT">
+                        <!-- Left: price -->
+                        <VBox HBox.hgrow="ALWAYS" spacing="3">
+                            <Label fx:id="lblPriceLabel" text="Giá hiện tại" styleClass="price-lbl"/>
+                            <Label fx:id="lblPrice"      text=""             styleClass="price-val"/>
+                            <Label fx:id="lblStartPrice" text=""             styleClass="start-price"/>
+                        </VBox>
+                        <!-- Right: bid count -->
+                        <VBox alignment="CENTER_RIGHT" spacing="2">
+                            <Label fx:id="lblBidCount" text="0" styleClass="bid-count"/>
+                            <Label text="lượt đặt giá" styleClass="bid-count-lbl"/>
+                        </VBox>
+                    </HBox>
+
+                    <!-- Timer row -->
+                    <HBox styleClass="timer-row" alignment="CENTER_LEFT">
+                        <Label fx:id="lblTimerKey" text="Kết thúc sau"
+                               styleClass="timer-key" HBox.hgrow="ALWAYS"/>
+                        <HBox spacing="3" alignment="CENTER_RIGHT">
+                            <StackPane styleClass="td-box">
+                                <Label fx:id="lblHours" text="00" styleClass="td-lbl"/>
+                            </StackPane>
+                            <Label text=":" styleClass="td-sep"/>
+                            <StackPane styleClass="td-box">
+                                <Label fx:id="lblMins" text="00" styleClass="td-lbl"/>
+                            </StackPane>
+                            <Label text=":" styleClass="td-sep"/>
+                            <StackPane styleClass="td-box">
+                                <Label fx:id="lblSecs" text="00" styleClass="td-lbl"/>
+                            </StackPane>
+                        </HBox>
+                    </HBox>
+
+                    <!-- Timer progress bar -->
+                    <ProgressBar fx:id="timerBar" progress="0.75"
+                                 styleClass="timer-progress" maxWidth="Infinity"/>
+                </VBox>
+
+                <!-- Bid history chart -->
+                <VBox styleClass="section-card">
+                    <HBox alignment="CENTER_LEFT" styleClass="section-header">
+                        <Label text="Lịch sử giá" styleClass="section-title"
+                               HBox.hgrow="ALWAYS"/>
+                        <HBox spacing="4">
+                            <Button fx:id="rangeAll" text="Tất cả" styleClass="range-btn,range-on" onAction="#onRange"/>
+                            <Button fx:id="range1h"  text="1g"     styleClass="range-btn"           onAction="#onRange"/>
+                            <Button fx:id="range30m" text="30p"    styleClass="range-btn"           onAction="#onRange"/>
+                        </HBox>
+                    </HBox>
+                    <LineChart fx:id="priceChart" styleClass="price-chart"
+                               prefHeight="100" legendVisible="false"
+                               animated="false" createSymbols="false">
+                        <xAxis>
+                            <CategoryAxis fx:id="xAxis" styleClass="chart-axis" tickMarkVisible="false" tickLabelsVisible="false"/>
+                        </xAxis>
+                        <yAxis>
+                            <NumberAxis fx:id="yAxis" styleClass="chart-axis" tickMarkVisible="false" tickLabelsVisible="false" minorTickVisible="false"/>
+                        </yAxis>
+                    </LineChart>
+                </VBox>
+
+                <!-- Bid history list -->
+                <VBox styleClass="section-card">
+                    <HBox alignment="CENTER_LEFT" styleClass="section-header">
+                        <Label text="Lịch sử đặt giá" styleClass="section-title"
+                               HBox.hgrow="ALWAYS"/>
+                        <Hyperlink text="Xem thêm ›" styleClass="section-link"
+                                   onAction="#onViewAllBids"/>
+                    </HBox>
+                    <VBox fx:id="bidHistoryList" spacing="0"/>
+                </VBox>
+
+                <!-- Product description -->
+                <VBox styleClass="section-card">
+                    <Label text="Mô tả sản phẩm" styleClass="section-title"/>
+                    <Label fx:id="lblDescription" text="" styleClass="desc-text"
+                           wrapText="true"/>
+                </VBox>
+
+                <!-- Specs grid -->
+                <VBox styleClass="section-card">
+                    <Label text="Thông số kỹ thuật" styleClass="section-title"/>
+                    <GridPane fx:id="specsGrid" styleClass="specs-grid"
+                              hgap="6" vgap="6"/>
+                </VBox>
+
+                <!-- Bottom padding for action bar -->
+                <Region minHeight="80"/>
+
+            </VBox>
+        </ScrollPane>
+
+        <!-- ══ BOTTOM ACTION BAR ════════════════════ -->
+        <HBox styleClass="bottom-bar" alignment="CENTER" spacing="8">
+
+            <!-- Auto-bid toggle -->
+            <Button fx:id="btnAutoBid" styleClass="auto-btn"
+                    onAction="#onToggleAutoBid">
+                <graphic><Label text="⚡" styleClass="auto-icon"/></graphic>
+            </Button>
+
+            <!-- Bid input -->
+            <HBox styleClass="bid-input-box" alignment="CENTER_LEFT"
+                  spacing="6" HBox.hgrow="ALWAYS"
+                  onMouseClicked="#onOpenBidInput">
+                <Label fx:id="lblBidInputPh" text="Nhập giá đặt..."
+                       styleClass="bid-input-ph" HBox.hgrow="ALWAYS"/>
+                <Label fx:id="lblMinBid" text="" styleClass="min-bid-hint"/>
+            </HBox>
+
+            <!-- Place bid button -->
+            <Button fx:id="btnPlaceBid" text="Đặt giá"
+                    styleClass="btn-place-bid" onAction="#onPlaceBid"/>
+        </HBox>
+
+        <HBox alignment="CENTER" styleClass="home-bar">
+            <Rectangle width="56" height="3" styleClass="home-pill"/>
+        </HBox>
+    </VBox>
+
+    <!-- ══ BID INPUT OVERLAY ════════════════════════ -->
+    <StackPane fx:id="bidOverlay" styleClass="bid-overlay"
+               visible="false" managed="false"
+               onMouseClicked="#onOverlayClick">
+        <VBox styleClass="bid-sheet" StackPane.alignment="BOTTOM_CENTER" maxWidth="390">
+            <Label text="Đặt giá" styleClass="sheet-title"/>
+            <Label fx:id="lblSheetCurrent" text="" styleClass="sheet-current" wrapText="true"/>
+
+            <VBox styleClass="field-group">
+                <Label text="GIÁ ĐẶT (VNĐ)" styleClass="field-label"/>
+                <TextField fx:id="txtBidAmount" styleClass="bid-text-field"
+                           promptText="Nhập số tiền..."/>
+                <Label fx:id="lblBidError" text="" styleClass="bid-error"
+                       visible="false" managed="false"/>
+            </VBox>
+
+            <!-- Quick amounts -->
+            <HBox spacing="6" styleClass="quick-row">
+                <Button fx:id="qBtn1" text="" styleClass="quick-btn" onAction="#onQuickBid" HBox.hgrow="ALWAYS"/>
+                <Button fx:id="qBtn2" text="" styleClass="quick-btn" onAction="#onQuickBid" HBox.hgrow="ALWAYS"/>
+                <Button fx:id="qBtn3" text="" styleClass="quick-btn" onAction="#onQuickBid" HBox.hgrow="ALWAYS"/>
+            </HBox>
+
+            <HBox spacing="8" styleClass="sheet-btns">
+                <Button text="Hủy" styleClass="sheet-cancel"
+                        HBox.hgrow="ALWAYS" onAction="#onCancelBid"/>
+                <Button fx:id="btnConfirmBid" text="Xác nhận đặt giá"
+                        styleClass="sheet-confirm" HBox.hgrow="ALWAYS"
+                        onAction="#onConfirmBid"/>
+            </HBox>
+        </VBox>
+    </StackPane>
+
+</StackPane>

@@ -340,8 +340,25 @@ public class AuctionListController implements DashboardController {
     @FXML private void onUrgentBanner() { activeFilter = "live"; renderList(); }
 
     private void openBiddingRoom(String auctionId, String name) {
-        // TODO: truyền auctionId sang BiddingRoomController
-        navigateTo("/fxml/BiddingRoom.fxml");
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/ItemDetail.fxml"));
+            Parent root = loader.load();
+
+            ItemDetailController ctrl = loader.getController();
+
+            // ⚠️ TẠM THỜI: KHÔNG TRUYỀN DATA → để test UI
+            // ctrl.setAuction(...);
+
+            if (currentUser != null) {
+                ctrl.setCurrentUser(currentUser);
+            }
+
+            Stage stage = (Stage) lblClock.getScene().getWindow();
+            stage.setScene(new Scene(root, 390, 844));
+
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
     }
 
     private void navigateTo(String fxmlPath) {
