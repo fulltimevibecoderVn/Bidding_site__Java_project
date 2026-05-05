@@ -197,7 +197,7 @@ public class AuctionListController implements DashboardController {
         VBox card = new VBox(0);
         card.getStyleClass().add("auction-card");
         if (item.watching) card.getStyleClass().add("auction-card-watching");
-        card.setOnMouseClicked(e -> openBiddingRoom(item.id, item.name));
+        card.setOnMouseClicked(e -> openBiddingRoom(item));
 
         // ── Top row (thumb + info + right) ──
         HBox topRow = new HBox(9);
@@ -339,28 +339,35 @@ public class AuctionListController implements DashboardController {
     @FXML private void onToggleSort()   { /* TODO: show sort bottom sheet */ }
     @FXML private void onUrgentBanner() { activeFilter = "live"; renderList(); }
 
-    private void openBiddingRoom(String auctionId, String name) {
+    private void openBiddingRoom(AuctionItem item) {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/ItemDetail.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/BiddingRoom.fxml"));
             Parent root = loader.load();
 
-            ItemDetailController ctrl = loader.getController();
+            BiddingRoomController controller = loader.getController();
 
-            // ⚠️ TẠM THỜI: KHÔNG TRUYỀN DATA → để test UI
-            // ctrl.setAuction(...);
+            BiddingRoomController.RoomData data = new BiddingRoomController.RoomData();
+            data.auctionId = item.id;
+            data.itemName = item.name;
+            data.currentPrice = item.priceValue;
+            data.startPrice = item.priceValue;
+            data.minIncrement = 100000;
+            data.bidCount = item.bidCountInt;
+            data.viewers = 5;
+            data.secondsRemaining = 1800;
+            data.state = BiddingRoomController.RoomState.LIVE;
+            data.myUsername = currentUser != null ? currentUser.getUsername() : "guest";
 
-            if (currentUser != null) {
-                ctrl.setCurrentUser(currentUser);
-            }
+            controller.setCurrentUser(currentUser);
+            controller.setRoom(data);
 
             Stage stage = (Stage) lblClock.getScene().getWindow();
             stage.setScene(new Scene(root, 390, 844));
 
-        } catch (Exception ex) {
-            ex.printStackTrace();
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
-
     private void navigateTo(String fxmlPath) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
