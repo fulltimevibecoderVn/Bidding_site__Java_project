@@ -75,6 +75,7 @@
 .confirm-val-accent { -fx-text-fill: #EF9F27; -fx-font-size: 11px; }
 .conf-sep { -fx-background-color: #1a1a28; -fx-padding: 0; }
 
+
 /* ── Checkboxes ─────────────────────── */
 .check-row { -fx-padding: 0 0 8 0; }
 .check-box { -fx-min-width: 16; -fx-max-width: 16; -fx-min-height: 16; -fx-max-height: 16; -fx-background-color: #0d0d14; -fx-border-color: #2a2a3e; -fx-border-width: 0.5; -fx-border-radius: 4; -fx-background-radius: 4; -fx-padding: 0; -fx-cursor: hand; }
