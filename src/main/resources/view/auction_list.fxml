@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="controller.AuctionListController"
+      styleClass="auction-list-root"
+      spacing="0">
+
+    <!-- ── Top Bar ── -->
+    <HBox styleClass="top-bar" alignment="CENTER_LEFT" spacing="8"
+          minHeight="64" maxHeight="64">
+        <Label text="AUCTION" styleClass="app-logo"/>
+        <Label text="BIDDING SYSTEM" styleClass="app-logo-dot"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="lblUserInfo" text="Bidder"
+               style="-fx-text-fill: rgba(255,255,255,0.45); -fx-font-size: 13px;"/>
+        <Region prefWidth="16"/>
+        <Button text="Sign Out" onAction="#onLogout" styleClass="logout-btn"/>
+    </HBox>
+
+    <!-- ── Page Header ── -->
+    <HBox style="-fx-padding: 28 40 16 40;" alignment="CENTER_LEFT" spacing="16">
+        <VBox spacing="2" HBox.hgrow="ALWAYS">
+            <HBox spacing="6" alignment="CENTER_LEFT">
+                <Label text="Live " styleClass="page-title"/>
+                <Label text="Auctions" styleClass="page-title-accent"/>
+            </HBox>
+            <Label text="Double-click an item to place your bid" styleClass="page-subtitle"/>
+        </VBox>
+        <TextField fx:id="searchField" promptText="Search items..."
+                   styleClass="search-field" onKeyReleased="#onSearch"/>
+        <Button text="Refresh" onAction="#onRefresh" styleClass="btn-secondary"/>
+    </HBox>
+
+    <!-- ── Stats Row ── -->
+    <HBox spacing="16" style="-fx-padding: 0 40 20 40;">
+        <VBox styleClass="stat-card" prefWidth="160">
+            <Label fx:id="lblTotalAuctions" text="0" styleClass="stat-card-value"/>
+            <Label text="TOTAL AUCTIONS" styleClass="stat-card-label"/>
+        </VBox>
+        <VBox styleClass="stat-card" prefWidth="160">
+            <Label fx:id="lblActiveAuctions" text="0" styleClass="stat-card-value"/>
+            <Label text="LIVE NOW" styleClass="stat-card-label"/>
+        </VBox>
+        <VBox styleClass="stat-card" prefWidth="160">
+            <Label fx:id="lblTotalBids" text="0" styleClass="stat-card-value"/>
+            <Label text="TOTAL BIDS" styleClass="stat-card-label"/>
+        </VBox>
+        <Region HBox.hgrow="ALWAYS"/>
+    </HBox>
+
+    <!-- ── Table ── -->
+    <TableView fx:id="table"
+               styleClass="table-view"
+               VBox.vgrow="ALWAYS"
+               style="-fx-padding: 0 40 0 40;">
+        <placeholder>
+            <Label text="No auctions available"
+                   style="-fx-text-fill: rgba(255,255,255,0.3); -fx-font-size: 14px;"/>
+        </placeholder>
+        <columns>
+            <TableColumn fx:id="colName"     text="ITEM NAME"     prefWidth="280" minWidth="180"/>
+            <TableColumn fx:id="colCategory" text="CATEGORY"      prefWidth="140" minWidth="100"/>
+            <TableColumn fx:id="colPrice"    text="CURRENT PRICE" prefWidth="160" minWidth="120"/>
+            <TableColumn fx:id="colStatus"   text="STATUS"        prefWidth="120" minWidth="100"/>
+            <TableColumn fx:id="colEndTime"  text="ENDS"          prefWidth="180" minWidth="120"/>
+        </columns>
+    </TableView>
+
+    <!-- ── Bottom Bar ── -->
+    <HBox alignment="CENTER_LEFT" spacing="16"
+          style="-fx-padding: 14 40 18 40;
+                 -fx-border-color: rgba(255,255,255,0.08);
+                 -fx-border-width: 1 0 0 0;">
+        <Label fx:id="lblStatusBar" text="Ready"
+               style="-fx-text-fill: rgba(255,255,255,0.3); -fx-font-size: 12px;"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Place Bid" onAction="#onOpenBid" styleClass="btn-primary"/>
+    </HBox>
+
+</VBox>

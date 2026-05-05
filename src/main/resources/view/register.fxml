@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="controller.RegisterController"
+           styleClass="login-root">
+
+    <VBox styleClass="login-card" alignment="CENTER" spacing="0"
+          StackPane.alignment="CENTER" maxWidth="460">
+
+        <Label text="CREATE ACCOUNT" styleClass="login-title"/>
+        <Label text="JOIN THE AUCTION" styleClass="login-subtitle"/>
+
+        <Region prefHeight="8"/>
+        <Region styleClass="login-divider-line" maxWidth="1.7976931348623157E308"/>
+        <Region prefHeight="20"/>
+
+        <!-- Full Name -->
+        <Label text="FULL NAME" styleClass="login-field-label"/>
+        <TextField fx:id="fullNameField" promptText="Your full name" styleClass="login-field"/>
+        <Region prefHeight="12"/>
+
+        <!-- Username -->
+        <Label text="USERNAME" styleClass="login-field-label"/>
+        <TextField fx:id="usernameField" promptText="Choose a username" styleClass="login-field"/>
+        <Region prefHeight="12"/>
+
+        <!-- Email -->
+        <Label text="EMAIL (optional)" styleClass="login-field-label"/>
+        <TextField fx:id="emailField" promptText="your@email.com" styleClass="login-field"/>
+        <Region prefHeight="12"/>
+
+        <!-- Password -->
+        <Label text="PASSWORD" styleClass="login-field-label"/>
+        <PasswordField fx:id="passwordField" promptText="At least 6 characters" styleClass="login-field"/>
+        <Region prefHeight="12"/>
+
+        <!-- Confirm Password -->
+        <Label text="CONFIRM PASSWORD" styleClass="login-field-label"/>
+        <PasswordField fx:id="confirmPasswordField" promptText="Repeat password" styleClass="login-field"/>
+        <Region prefHeight="12"/>
+
+        <!-- Role -->
+        <Label text="REGISTER AS" styleClass="login-field-label"/>
+        <ComboBox fx:id="roleCombo" maxWidth="1.7976931348623157E308" styleClass="login-field"/>
+
+
+        <!-- Error / Success -->
+        <Label fx:id="lblError"   text="" styleClass="login-error" wrapText="true" maxWidth="380"/>
+        <Label fx:id="lblSuccess" text="" wrapText="true" maxWidth="380"
+               style="-fx-font-size: 12px; -fx-padding: 4 0 0 2;"/>
+
+        <Region prefHeight="20"/>
+
+        <!-- Register Button -->
+        <Button text="CREATE ACCOUNT" onAction="#onRegister"
+                styleClass="login-btn" maxWidth="1.7976931348623157E308"/>
+
+        <Region prefHeight="14"/>
+
+        <!-- Back to Login -->
+        <Button text="Already have an account? Sign In"
+                onAction="#onGoLogin"
+                style="-fx-background-color: transparent;
+                       -fx-text-fill: rgba(212,175,55,0.8);
+                       -fx-font-size: 13px; -fx-cursor: hand;
+                       -fx-border-color: transparent;"/>
+
+    </VBox>
+
+</StackPane>

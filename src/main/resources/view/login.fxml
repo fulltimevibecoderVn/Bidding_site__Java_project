@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="controller.LoginController"
+           styleClass="login-root">
+
+    <VBox styleClass="login-card" alignment="CENTER" spacing="0"
+          StackPane.alignment="CENTER">
+
+        <Label text="AUCTION" styleClass="login-title"/>
+        <Label text="BIDDING SYSTEM" styleClass="login-subtitle"/>
+
+        <Region prefHeight="8"/>
+        <Region styleClass="login-divider-line" maxWidth="1.7976931348623157E308"/>
+        <Region prefHeight="28"/>
+
+        <Label text="USERNAME" styleClass="login-field-label"/>
+        <TextField fx:id="usernameField" promptText="Enter your username" styleClass="login-field"/>
+
+        <Region prefHeight="18"/>
+
+        <Label text="PASSWORD" styleClass="login-field-label"/>
+        <PasswordField fx:id="passwordField" promptText="Enter your password" styleClass="login-field"/>
+
+        <Label fx:id="lblError" styleClass="login-error" text="" wrapText="true" maxWidth="300"/>
+
+        <Region prefHeight="28"/>
+
+        <Button text="SIGN IN" onAction="#onLogin"
+                styleClass="login-btn" maxWidth="1.7976931348623157E808"/>
+
+        <Region prefHeight="12"/>
+
+        <!-- Nút chuyển sang đăng ký -->
+        <Button text="Don't have an account? Register"
+                onAction="#onGoRegister"
+                style="-fx-background-color: transparent;
+                       -fx-text-fill: rgba(212,175,55,0.8);
+                       -fx-font-size: 13px; -fx-cursor: hand;
+                       -fx-border-color: transparent;"/>
+
+    </VBox>
+
+</StackPane>

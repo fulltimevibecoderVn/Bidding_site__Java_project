@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="controller.BidController"
+           styleClass="bid-root"
+           minWidth="480" minHeight="520">
+
+    <VBox styleClass="bid-card"
+          alignment="TOP_CENTER"
+          spacing="0"
+          StackPane.alignment="CENTER">
+
+        <!-- Category tag -->
+        <Label text="AUCTION ITEM" styleClass="item-category-tag"/>
+
+        <!-- Item Name -->
+        <Label fx:id="lblName" text="—"
+               styleClass="item-name-large"
+               wrapText="true" maxWidth="420"/>
+
+        <Region prefHeight="20"/>
+        <Region styleClass="bid-section-divider" maxWidth="1.7976931348623157E308"/>
+        <Region prefHeight="20"/>
+
+        <!-- Current Price -->
+        <Label text="CURRENT PRICE" styleClass="price-label-small"/>
+        <HBox alignment="BASELINE_LEFT" spacing="0">
+            <Label fx:id="lblPrice" text="0.00" styleClass="price-value-large"/>
+            <Label text=" USD" styleClass="price-unit"/>
+        </HBox>
+
+        <Region prefHeight="24"/>
+        <Region styleClass="bid-section-divider" maxWidth="1.7976931348623157E308"/>
+        <Region prefHeight="24"/>
+
+        <!-- Bid Input -->
+        <Label text="YOUR BID AMOUNT (USD)" styleClass="bid-input-label"/>
+        <TextField fx:id="txtBid"
+                   promptText="0.00"
+                   styleClass="bid-input"
+                   maxWidth="1.7976931348623157E308"/>
+
+        <!-- Status message -->
+        <Label fx:id="lblMessage" text="" wrapText="true"
+               maxWidth="420" minHeight="20"
+               styleClass="bid-status-ok"/>
+
+        <Region prefHeight="16"/>
+
+        <!-- Buttons -->
+        <Button text="PLACE BID"
+                onAction="#onPlaceBid"
+                styleClass="bid-place-btn"
+                maxWidth="1.7976931348623157E308"/>
+
+        <Region prefHeight="10"/>
+
+        <Button text="Cancel"
+                onAction="#onCancel"
+                styleClass="bid-cancel-btn"
+                maxWidth="1.7976931348623157E308"/>
+
+    </VBox>
+
+</StackPane>
