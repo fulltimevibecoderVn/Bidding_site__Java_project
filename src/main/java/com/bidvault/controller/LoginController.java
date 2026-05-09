@@ -169,7 +169,7 @@ public class LoginController {
         String pw = eyeOpen ? txtPasswordVisible.getText() : txtPassword.getText();
         if (pw.isBlank()) {
             showFieldErr(eyeOpen ? txtPasswordVisible : txtPassword,
-                         lblPassErr, "Vui lòng nhập mật khẩu");
+                    lblPassErr, "Vui lòng nhập mật khẩu");
             ok = false;
         }
         return ok;

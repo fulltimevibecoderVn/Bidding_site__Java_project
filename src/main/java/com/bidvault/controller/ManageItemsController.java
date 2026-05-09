@@ -91,25 +91,25 @@ public class ManageItemsController implements DashboardController {
 
     /* ── Stub data ───────────────────────────── */
     private final List<SellerItem> allItems = new ArrayList<>(List.of(
-        new SellerItem("SP001","MacBook Pro M3 14\"","elec",
-            "32.500.000đ","Khởi điểm: 25.000.000đ · 47 bid","",
-            "0g 18p",0.82, ItemStatus.RUNNING, 47,3,5,false,null),
+            new SellerItem("SP001","MacBook Pro M3 14\"","elec",
+                    "32.500.000đ","Khởi điểm: 25.000.000đ · 47 bid","",
+                    "0g 18p",0.82, ItemStatus.RUNNING, 47,3,5,false,null),
 
-        new SellerItem("SP002","Tranh Bình Minh #7","art",
-            "8.200.000đ","Khởi điểm: 5.000.000đ · 23 bid","",
-            "1g 02p",0.62, ItemStatus.RUNNING, 23,7,2,false,null),
+            new SellerItem("SP002","Tranh Bình Minh #7","art",
+                    "8.200.000đ","Khởi điểm: 5.000.000đ · 23 bid","",
+                    "1g 02p",0.62, ItemStatus.RUNNING, 23,7,2,false,null),
 
-        new SellerItem("SP003","Honda Civic RS 2022","veh",
-            "480.000.000đ","Khởi điểm: 450M · 62 bid","",
-            "",0.0, ItemStatus.FINISHED, 62,0,0,true,"buyer_hn"),
+            new SellerItem("SP003","Honda Civic RS 2022","veh",
+                    "480.000.000đ","Khởi điểm: 450M · 62 bid","",
+                    "",0.0, ItemStatus.FINISHED, 62,0,0,true,"buyer_hn"),
 
-        new SellerItem("SP004","Sony Alpha A7 IV","elec",
-            "18.000.000đ","Khởi điểm · Bắt đầu: 15/12 14:00","",
-            "4g 22p",0.35, ItemStatus.OPEN, 0,0,0,false,null),
+            new SellerItem("SP004","Sony Alpha A7 IV","elec",
+                    "18.000.000đ","Khởi điểm · Bắt đầu: 15/12 14:00","",
+                    "4g 22p",0.35, ItemStatus.OPEN, 0,0,0,false,null),
 
-        new SellerItem("SP005","Đồng hồ Seiko Presage","elec",
-            "9.500.000đ","Chưa thiết lập thời gian","",
-            "",0.0, ItemStatus.DRAFT, 0,0,0,false,null)
+            new SellerItem("SP005","Đồng hồ Seiko Presage","elec",
+                    "9.500.000đ","Chưa thiết lập thời gian","",
+                    "",0.0, ItemStatus.DRAFT, 0,0,0,false,null)
     ));
 
     /* ══════════════════════════════════════════
@@ -156,9 +156,9 @@ public class ManageItemsController implements DashboardController {
 
         // doanh thu stub
         long revenue = allItems.stream()
-            .filter(i -> i.status == ItemStatus.RUNNING || i.status == ItemStatus.FINISHED)
-            .mapToLong(i -> parsePriceStub(i.priceLabel))
-            .sum();
+                .filter(i -> i.status == ItemStatus.RUNNING || i.status == ItemStatus.FINISHED)
+                .mapToLong(i -> parsePriceStub(i.priceLabel))
+                .sum();
         lblRevenue.setText("▲ " + formatShort(revenue));
         lblPending.setText(sold > 0 ? "Chờ thanh toán" : "");
     }
@@ -201,9 +201,9 @@ public class ManageItemsController implements DashboardController {
     ══════════════════════════════════════════ */
     private void renderList() {
         List<SellerItem> filtered = allItems.stream()
-            .filter(i -> "ALL".equals(activeFilter) ||
-                         i.status.name().equals(activeFilter))
-            .collect(Collectors.toList());
+                .filter(i -> "ALL".equals(activeFilter) ||
+                        i.status.name().equals(activeFilter))
+                .collect(Collectors.toList());
 
         cardContainer.getChildren().clear();
         boolean empty = filtered.isEmpty();
@@ -328,8 +328,8 @@ public class ManageItemsController implements DashboardController {
 
         HBox fill = new HBox();
         String fillStyle = item.timerRatio > 0.7 ? "tf-red"
-                         : item.timerRatio > 0.4 ? "tf-amber"
-                         : "tf-green";
+                : item.timerRatio > 0.4 ? "tf-amber"
+                  : "tf-green";
         fill.getStyleClass().add(fillStyle);
         fill.setMinWidth(0);
         fill.setPrefWidth(340 * item.timerRatio);
@@ -387,17 +387,17 @@ public class ManageItemsController implements DashboardController {
                 HBox.setHgrow(btnExtend, Priority.ALWAYS);
                 btnView.setOnAction(e -> navigateTo("/fxml/BiddingRoom.fxml"));
                 btnExtend.setOnAction(e -> showModal(
-                    "Gia hạn phiên?",
-                    "Phiên sẽ được kéo dài thêm 10 phút.",
-                    () -> doExtend(item)));
+                        "Gia hạn phiên?",
+                        "Phiên sẽ được kéo dài thêm 10 phút.",
+                        () -> doExtend(item)));
                 row1.getChildren().addAll(btnView, btnExtend);
 
                 Button btnStop = actionBtn("Dừng phiên đấu giá", "ab-stop");
                 btnStop.setMaxWidth(Double.MAX_VALUE);
                 btnStop.setOnAction(e -> showModal(
-                    "Dừng phiên đấu giá?",
-                    "Phiên sẽ bị hủy. Các bid đã đặt sẽ không có hiệu lực.",
-                    () -> doStopItem(item, card)));
+                        "Dừng phiên đấu giá?",
+                        "Phiên sẽ bị hủy. Các bid đã đặt sẽ không có hiệu lực.",
+                        () -> doStopItem(item, card)));
 
                 section.getChildren().addAll(row1, btnStop);
             }
@@ -411,9 +411,9 @@ public class ManageItemsController implements DashboardController {
                 HBox.setHgrow(btnCancel, Priority.ALWAYS);
                 btnEdit.setOnAction(e -> navigateTo("/fxml/ItemForm.fxml"));
                 btnCancel.setOnAction(e -> showModal(
-                    "Hủy phiên đấu giá?",
-                    "Sản phẩm sẽ trở về trạng thái nháp.",
-                    () -> doCancelItem(item, card)));
+                        "Hủy phiên đấu giá?",
+                        "Sản phẩm sẽ trở về trạng thái nháp.",
+                        () -> doCancelItem(item, card)));
                 row1.getChildren().addAll(btnEdit, btnCancel);
                 section.getChildren().add(row1);
             }
@@ -440,9 +440,9 @@ public class ManageItemsController implements DashboardController {
                 HBox.setHgrow(btnDelete, Priority.ALWAYS);
                 btnEdit.setOnAction(e -> navigateTo("/fxml/ItemForm.fxml"));
                 btnDelete.setOnAction(e -> showModal(
-                    "Xóa sản phẩm?",
-                    "Hành động này không thể hoàn tác.",
-                    () -> doDeleteItem(item, card)));
+                        "Xóa sản phẩm?",
+                        "Hành động này không thể hoàn tác.",
+                        () -> doDeleteItem(item, card)));
                 row1.getChildren().addAll(btnEdit, btnDelete);
                 section.getChildren().add(row1);
             }

@@ -72,24 +72,24 @@ public class AuctionListController implements DashboardController {
     }
 
     private final List<AuctionItem> allItems = new ArrayList<>(List.of(
-        new AuctionItem("1","MacBook Pro M3 14\"","tech_store_vn","elec",
-            "sp-live","● Live","32.500.000đ",32_500_000,47,"0g 18p",0.82,
-            true, true,"32.500.000đ","lead"),
-        new AuctionItem("2","Tranh Bình Minh #7 — Nguyễn Trung","gallery_hcm","art",
-            "sp-live","● Live","8.200.000đ",8_200_000,23,"0g 26p",0.75,
-            false, true,"6.000.000đ","behind"),
-        new AuctionItem("3","Honda Civic RS 2022","automart_hn","veh",
-            "sp-open","Mở","450.000.000đ",450_000_000,8,"6g 42p",0.28,
-            false, false,null,null),
-        new AuctionItem("4","Sony Alpha A7 IV Body","camera_pro","elec",
-            "sp-live","● Live","22.100.000đ",22_100_000,31,"0g 07p",0.96,
-            false, false,null,null),
-        new AuctionItem("5","Đồng hồ Seiko Presage SSA405","luxury_hn","elec",
-            "sp-open","Mở","9.800.000đ",9_800_000,14,"3g 15p",0.45,
-            true, false,null,null),
-        new AuctionItem("6","Bình gốm Chu Đậu thế kỷ XV","antique_vn","art",
-            "sp-live","● Live","45.000.000đ",45_000_000,62,"1g 02p",0.63,
-            false, false,null,null)
+            new AuctionItem("1","MacBook Pro M3 14\"","tech_store_vn","elec",
+                    "sp-live","● Live","32.500.000đ",32_500_000,47,"0g 18p",0.82,
+                    true, true,"32.500.000đ","lead"),
+            new AuctionItem("2","Tranh Bình Minh #7 — Nguyễn Trung","gallery_hcm","art",
+                    "sp-live","● Live","8.200.000đ",8_200_000,23,"0g 26p",0.75,
+                    false, true,"6.000.000đ","behind"),
+            new AuctionItem("3","Honda Civic RS 2022","automart_hn","veh",
+                    "sp-open","Mở","450.000.000đ",450_000_000,8,"6g 42p",0.28,
+                    false, false,null,null),
+            new AuctionItem("4","Sony Alpha A7 IV Body","camera_pro","elec",
+                    "sp-live","● Live","22.100.000đ",22_100_000,31,"0g 07p",0.96,
+                    false, false,null,null),
+            new AuctionItem("5","Đồng hồ Seiko Presage SSA405","luxury_hn","elec",
+                    "sp-open","Mở","9.800.000đ",9_800_000,14,"3g 15p",0.45,
+                    true, false,null,null),
+            new AuctionItem("6","Bình gốm Chu Đậu thế kỷ XV","antique_vn","art",
+                    "sp-live","● Live","45.000.000đ",45_000_000,62,"1g 02p",0.63,
+                    false, false,null,null)
     ));
 
     /* ══════════════════════════════════════
@@ -164,21 +164,21 @@ public class AuctionListController implements DashboardController {
     ══════════════════════════════════════ */
     private void renderList() {
         List<AuctionItem> filtered = allItems.stream()
-            .filter(a -> switch (activeFilter) {
-                case "live"  -> a.statusStyle.contains("live");
-                case "watch" -> a.watching;
-                case "elec"  -> a.category.equals("elec");
-                case "art"   -> a.category.equals("art");
-                case "veh"   -> a.category.equals("veh");
-                default      -> true;
-            })
-            .sorted(switch (activeSort) {
-                case "end"   -> Comparator.comparingDouble((AuctionItem x) -> -x.timerRatio);
-                case "price" -> Comparator.comparingLong(x -> x.priceValue);
-                case "bid"   -> Comparator.comparingInt((AuctionItem x) -> -x.bidCountInt);
-                default      -> Comparator.comparingInt(x -> Integer.parseInt(x.id));
-            })
-            .collect(Collectors.toList());
+                .filter(a -> switch (activeFilter) {
+                    case "live"  -> a.statusStyle.contains("live");
+                    case "watch" -> a.watching;
+                    case "elec"  -> a.category.equals("elec");
+                    case "art"   -> a.category.equals("art");
+                    case "veh"   -> a.category.equals("veh");
+                    default      -> true;
+                })
+                .sorted(switch (activeSort) {
+                    case "end"   -> Comparator.comparingDouble((AuctionItem x) -> -x.timerRatio);
+                    case "price" -> Comparator.comparingLong(x -> x.priceValue);
+                    case "bid"   -> Comparator.comparingInt((AuctionItem x) -> -x.bidCountInt);
+                    default      -> Comparator.comparingInt(x -> Integer.parseInt(x.id));
+                })
+                .collect(Collectors.toList());
 
         cardContainer.getChildren().clear();
         boolean empty = filtered.isEmpty();

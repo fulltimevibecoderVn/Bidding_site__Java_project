@@ -229,7 +229,7 @@ public class BiddingRoomController implements DashboardController {
         long delta = room.currentPrice - room.startPrice;
         lblPriceChange.setText("▲ +" + formatPrice(delta) + " so với khởi điểm");
         lblPriceBase.setText("Khởi điểm: " + formatPrice(room.startPrice)
-                             + " · " + room.bidCount + " lượt bid");
+                + " · " + room.bidCount + " lượt bid");
     }
 
     private void refreshMinHint() {
@@ -289,10 +289,10 @@ public class BiddingRoomController implements DashboardController {
 
             // Đổi màu timer khi < 5 phút
             String timerStyle = secsLeft[0] <= 300
-                ? "-fx-text-fill: #E24B4A;"
-                : secsLeft[0] <= 600
-                    ? "-fx-text-fill: #EF9F27;"
-                    : "-fx-text-fill: #f0ede8;";
+                    ? "-fx-text-fill: #E24B4A;"
+                    : secsLeft[0] <= 600
+                      ? "-fx-text-fill: #EF9F27;"
+                      : "-fx-text-fill: #f0ede8;";
 
             Platform.runLater(() -> {
                 lblTimer.setText(display);
@@ -302,8 +302,8 @@ public class BiddingRoomController implements DashboardController {
                 if (secsLeft[0] <= SNIPE_THRESHOLD && !snipeBannerShown) {
                     snipeBannerShown = true;
                     lblSnipeMsg.setText(
-                        "Anti-snipe: Nếu có bid trong " + (SNIPE_THRESHOLD / 60) +
-                        " phút cuối, phiên sẽ tự động gia hạn " + (SNIPE_EXTEND / 60) + " phút.");
+                            "Anti-snipe: Nếu có bid trong " + (SNIPE_THRESHOLD / 60) +
+                                    " phút cuối, phiên sẽ tự động gia hạn " + (SNIPE_EXTEND / 60) + " phút.");
                     snipeBanner.setVisible(true);
                     snipeBanner.setManaged(true);
                 }
@@ -341,7 +341,7 @@ public class BiddingRoomController implements DashboardController {
         chartSeries = new XYChart.Series<>();
         for (long[] pt : history) {
             chartSeries.getData().add(
-                new XYChart.Data<>(String.valueOf(pt[0]), pt[1])
+                    new XYChart.Data<>(String.valueOf(pt[0]), pt[1])
             );
         }
         priceChart.getData().add(chartSeries);
@@ -349,7 +349,7 @@ public class BiddingRoomController implements DashboardController {
         Platform.runLater(() -> {
             if (chartSeries.getNode() != null) {
                 chartSeries.getNode().setStyle(
-                    "-fx-stroke: #EF9F27; -fx-stroke-width: 2;"
+                        "-fx-stroke: #EF9F27; -fx-stroke-width: 2;"
                 );
             }
         });
@@ -359,7 +359,7 @@ public class BiddingRoomController implements DashboardController {
     private void addChartPoint(long price) {
         if (chartSeries == null) return;
         chartSeries.getData().add(
-            new XYChart.Data<>(String.valueOf(chartPointIndex++), price)
+                new XYChart.Data<>(String.valueOf(chartPointIndex++), price)
         );
         // Giữ tối đa 50 điểm để tránh quá tải
         if (chartSeries.getData().size() > 50) {
@@ -372,9 +372,9 @@ public class BiddingRoomController implements DashboardController {
         leaderGrid.getChildren().clear();
 
         List<BidEntry> top = room.bidHistory.stream()
-            .sorted((a, b) -> Long.compare(b.amount, a.amount))
-            .limit(LEADERBOARD_SIZE)
-            .toList();
+                .sorted((a, b) -> Long.compare(b.amount, a.amount))
+                .limit(LEADERBOARD_SIZE)
+                .toList();
 
         for (int i = 0; i < top.size(); i++) {
             BidEntry entry = top.get(i);
@@ -410,13 +410,13 @@ public class BiddingRoomController implements DashboardController {
         }
 
         Label nameLbl = new Label(entry.isMine
-            ? entry.username + " (bạn)" : entry.username);
+                ? entry.username + " (bạn)" : entry.username);
         nameLbl.getStyleClass().add("lc-name");
         nameLbl.setMaxWidth(Double.MAX_VALUE);
 
         Label priceLbl = new Label(formatPrice(entry.amount));
         String priceStyle = rank == 1 ? "lc-price"
-                          : entry.isMine ? "lc-price-me" : "lc-price-behind";
+                : entry.isMine ? "lc-price-me" : "lc-price-behind";
         priceLbl.getStyleClass().add(priceStyle);
 
         Label timeLbl = new Label(entry.timeAgo);
@@ -556,7 +556,7 @@ public class BiddingRoomController implements DashboardController {
         long minBid = room.currentPrice + room.minIncrement;
         lblSheetTitle.setText("Đặt giá");
         lblSheetInfo.setText("Giá hiện tại: " + formatPrice(room.currentPrice)
-            + "\nTối thiểu: " + formatPrice(minBid));
+                + "\nTối thiểu: " + formatPrice(minBid));
         updateQuickButtons();
         bidSheetOverlay.setVisible(true);
         bidSheetOverlay.setManaged(true);
@@ -565,9 +565,9 @@ public class BiddingRoomController implements DashboardController {
     private void updateQuickButtons() {
         long minBid = room.currentPrice + room.minIncrement;
         long[] quicks = {
-            minBid,
-            minBid + room.minIncrement * 2,
-            minBid + room.minIncrement * 5
+                minBid,
+                minBid + room.minIncrement * 2,
+                minBid + room.minIncrement * 5
         };
         qb1.setText(formatShort(quicks[0])); qb1.setUserData(quicks[0]);
         qb2.setText(formatShort(quicks[1])); qb2.setUserData(quicks[1]);
@@ -627,10 +627,10 @@ public class BiddingRoomController implements DashboardController {
         String init   = name.substring(0, Math.min(2, name.length())).toUpperCase();
 
         BidEntry entry = new BidEntry(
-            name, init,
-            isMine ? "#3B6D1118" : "#0C447C22",
-            isMine ? "#97C459"   : "#85B7EB",
-            amount, "vừa xong", isMine
+                name, init,
+                isMine ? "#3B6D1118" : "#0C447C22",
+                isMine ? "#97C459"   : "#85B7EB",
+                amount, "vừa xong", isMine
         );
 
         // Cập nhật trạng thái phiên

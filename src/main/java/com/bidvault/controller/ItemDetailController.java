@@ -144,8 +144,8 @@ public class ItemDetailController implements DashboardController {
         d.sellerRating = 4.9;
         d.category     = "Điện tử";
         d.description  = "MacBook Pro 14\" chip M3, RAM 16GB, SSD 512GB màu Space Black. "
-                        + "Mua tháng 3/2024, còn bảo hành Apple Care đến 3/2026. "
-                        + "Máy 99%, không trầy xước, đầy đủ phụ kiện gốc.";
+                + "Mua tháng 3/2024, còn bảo hành Apple Care đến 3/2026. "
+                + "Máy 99%, không trầy xước, đầy đủ phụ kiện gốc.";
         d.currentPrice = 32_500_000L;
         d.startPrice   = 25_000_000L;
         d.minIncrement = 500_000L;
@@ -188,8 +188,8 @@ public class ItemDetailController implements DashboardController {
             Rectangle dot = new Rectangle(i == 0 ? 12 : 5, 5);
             dot.setArcWidth(3); dot.setArcHeight(3);
             dot.setStyle(i == 0
-                ? "-fx-fill: #EF9F27;"
-                : "-fx-fill: #ffffff22;");
+                    ? "-fx-fill: #EF9F27;"
+                    : "-fx-fill: #ffffff22;");
             dotRow.getChildren().add(dot);
         }
 
@@ -227,7 +227,7 @@ public class ItemDetailController implements DashboardController {
 
         // Sheet
         lblSheetCurrent.setText("Giá hiện tại: " + formatPrice(auction.currentPrice)
-            + " · Tối thiểu: " + formatPrice(minBid));
+                + " · Tối thiểu: " + formatPrice(minBid));
 
         // Quick bid buttons
         long[] quicks = { minBid, minBid + auction.minIncrement * 2, minBid + auction.minIncrement * 5 };
@@ -359,7 +359,7 @@ public class ItemDetailController implements DashboardController {
         bidHistoryList.getChildren().clear();
         for (int i = 0; i < bids.size(); i++) {
             bidHistoryList.getChildren().add(
-                buildBidRow(bids.get(i), i == bids.size() - 1)
+                    buildBidRow(bids.get(i), i == bids.size() - 1)
             );
         }
     }
@@ -417,10 +417,10 @@ public class ItemDetailController implements DashboardController {
         // Make columns equal width
         if (specsGrid.getColumnConstraints().isEmpty()) {
             specsGrid.getColumnConstraints().addAll(
-                new ColumnConstraints(Double.MIN_VALUE, Double.MAX_VALUE, Double.MAX_VALUE,
-                    Priority.ALWAYS, javafx.geometry.HPos.LEFT, true),
-                new ColumnConstraints(Double.MIN_VALUE, Double.MAX_VALUE, Double.MAX_VALUE,
-                    Priority.ALWAYS, javafx.geometry.HPos.LEFT, true)
+                    new ColumnConstraints(Double.MIN_VALUE, Double.MAX_VALUE, Double.MAX_VALUE,
+                            Priority.ALWAYS, javafx.geometry.HPos.LEFT, true),
+                    new ColumnConstraints(Double.MIN_VALUE, Double.MAX_VALUE, Double.MAX_VALUE,
+                            Priority.ALWAYS, javafx.geometry.HPos.LEFT, true)
             );
         }
     }
@@ -509,10 +509,10 @@ public class ItemDetailController implements DashboardController {
         auction.bidCount++;
         String myInitials = currentUser != null ? "ME" : "ME";
         auction.bidHistory.add(0, new BidEntry(
-            currentUser != null ? currentUser.getUsername() : "me",
-            myInitials, "vừa xong",
-            "#EF9F2720", "#EF9F27",
-            amount, true));
+                currentUser != null ? currentUser.getUsername() : "me",
+                myInitials, "vừa xong",
+                "#EF9F2720", "#EF9F27",
+                amount, true));
         // Cập nhật trạng thái Dẫn đầu/Bị vượt
         for (int i = 1; i < auction.bidHistory.size(); i++) {
             auction.bidHistory.get(i).isLeading = false;
@@ -528,7 +528,7 @@ public class ItemDetailController implements DashboardController {
         long newMin = amount + auction.minIncrement;
         lblMinBid.setText("≥ " + formatShort(newMin));
         lblSheetCurrent.setText("Giá hiện tại: " + formatPrice(amount)
-            + " · Tối thiểu: " + formatPrice(newMin));
+                + " · Tối thiểu: " + formatPrice(newMin));
         qBtn1.setUserData(newMin);
         qBtn2.setUserData(newMin + auction.minIncrement * 2);
         qBtn3.setUserData(newMin + auction.minIncrement * 5);

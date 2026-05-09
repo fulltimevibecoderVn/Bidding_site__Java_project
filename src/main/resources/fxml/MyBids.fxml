@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/17"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.bidvault.controller.MyBidsController"
+           stylesheets="@../css/my-bids.css"
+           styleClass="root-stack">
+
+    <VBox styleClass="screen-bg">
+
+        <!-- ══ STATUS BAR ══ -->
+        <HBox styleClass="status-bar">
+            <Label fx:id="lblClock" text="9:41" styleClass="status-time"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Rectangle width="20" height="8" styleClass="battery-rect"/>
+        </HBox>
+
+        <!-- ══ TOP BAR ══ -->
+        <HBox styleClass="top-bar" alignment="CENTER_LEFT" spacing="8">
+            <Label text="Lịch sử đấu giá"
+                   styleClass="page-title" HBox.hgrow="ALWAYS"/>
+            <Button styleClass="icon-btn" onAction="#onToggleSort">
+                <graphic><Label text="⇅" styleClass="icon-lbl"/></graphic>
+            </Button>
+        </HBox>
+
+        <!-- ══ SUMMARY CARDS (horizontal scroll) ══ -->
+        <ScrollPane styleClass="summary-scroll" hbarPolicy="NEVER"
+                    vbarPolicy="NEVER" fitToHeight="true">
+            <HBox spacing="8" styleClass="summary-row">
+                <VBox styleClass="sum-card sum-highlight">
+                    <Label fx:id="lblTotalBids"  text="0"  styleClass="sum-num sum-amber"/>
+                    <Label text="Tổng bid"             styleClass="sum-lbl"/>
+                </VBox>
+                <VBox styleClass="sum-card">
+                    <Label fx:id="lblWonCount"   text="0"  styleClass="sum-num sum-green"/>
+                    <Label text="Đã thắng"             styleClass="sum-lbl"/>
+                </VBox>
+                <VBox styleClass="sum-card">
+                    <Label fx:id="lblLiveCount"  text="0"  styleClass="sum-num sum-amber"/>
+                    <Label text="Đang live"            styleClass="sum-lbl"/>
+                </VBox>
+                <VBox styleClass="sum-card">
+                    <Label fx:id="lblLostCount"  text="0"  styleClass="sum-num sum-red"/>
+                    <Label text="Bị vượt"              styleClass="sum-lbl"/>
+                </VBox>
+                <VBox styleClass="sum-card">
+                    <Label fx:id="lblTotalSpent" text="0"  styleClass="sum-num sum-blue"/>
+                    <Label text="Đã chi"               styleClass="sum-lbl"/>
+                </VBox>
+            </HBox>
+        </ScrollPane>
+
+        <!-- ══ FILTER TABS ══ -->
+        <ScrollPane styleClass="filter-scroll" hbarPolicy="NEVER"
+                    vbarPolicy="NEVER" fitToHeight="true">
+            <HBox fx:id="filterRow" spacing="5" styleClass="filter-row">
+                <Button fx:id="tabAll"     text="Tất cả"     styleClass="ftab,ftab-on" onAction="#onFilter"/>
+                <Button fx:id="tabLive"    text="Đang live"  styleClass="ftab"         onAction="#onFilter"/>
+                <Button fx:id="tabWon"     text="Đã thắng"   styleClass="ftab"         onAction="#onFilter"/>
+                <Button fx:id="tabLost"    text="Bị vượt"    styleClass="ftab"         onAction="#onFilter"/>
+                <Button fx:id="tabPending" text="Chờ TT"     styleClass="ftab"         onAction="#onFilter"/>
+            </HBox>
+        </ScrollPane>
+
+        <!-- ══ BID LIST ══ -->
+        <ScrollPane VBox.vgrow="ALWAYS" styleClass="list-scroll"
+                    fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="NEVER">
+            <VBox styleClass="list-body">
+
+                <VBox fx:id="bidContainer" spacing="0"/>
+
+                <!-- Empty state -->
+                <VBox fx:id="emptyState" alignment="CENTER"
+                      styleClass="empty-state" visible="false" managed="false">
+                    <Label text="📋" styleClass="empty-icon"/>
+                    <Label text="Chưa có lịch sử đấu giá" styleClass="empty-title"/>
+                    <Label text="Tham gia các phiên đấu giá để bắt đầu!"
+                           styleClass="empty-sub" wrapText="true" textAlignment="CENTER"/>
+                    <Button text="Khám phá đấu giá →" styleClass="btn-explore"
+                            onAction="#onExplore"/>
+                </VBox>
+
+            </VBox>
+        </ScrollPane>
+
+        <!-- ══ BOTTOM NAV ══ -->
+        <HBox styleClass="bottom-nav">
+            <VBox fx:id="navHome"    styleClass="nav-item"         HBox.hgrow="ALWAYS" alignment="CENTER" onMouseClicked="#onNavHome">
+                <Label text="⌂"  styleClass="nav-icon"/><Label text="Trang chủ" styleClass="nav-label"/>
+            </VBox>
+            <VBox fx:id="navAuction" styleClass="nav-item"         HBox.hgrow="ALWAYS" alignment="CENTER" onMouseClicked="#onNavAuction">
+                <Label text="⏱" styleClass="nav-icon"/><Label text="Đấu giá"   styleClass="nav-label"/>
+            </VBox>
+            <VBox fx:id="navMine"    styleClass="nav-item,nav-active" HBox.hgrow="ALWAYS" alignment="CENTER" onMouseClicked="#onNavMine">
+                <Label text="☰"  styleClass="nav-icon"/><Label text="Của tôi"  styleClass="nav-label"/>
+            </VBox>
+            <VBox fx:id="navProfile" styleClass="nav-item"         HBox.hgrow="ALWAYS" alignment="CENTER" onMouseClicked="#onNavProfile">
+                <Label text="◎"  styleClass="nav-icon"/><Label text="Hồ sơ"   styleClass="nav-label"/>
+            </VBox>
+        </HBox>
+
+        <HBox alignment="CENTER" styleClass="home-bar">
+            <Rectangle width="56" height="3" styleClass="home-pill"/>
+        </HBox>
+    </VBox>
+</StackPane>

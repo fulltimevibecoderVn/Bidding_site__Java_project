@@ -98,7 +98,7 @@ public class DashboardBidderController implements DashboardController {
         lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
         int hour = LocalTime.now().getHour();
         lblGreeting.setText(hour < 12 ? "Chào buổi sáng" :
-                            hour < 18 ? "Chào buổi chiều" : "Chào buổi tối");
+                hour < 18 ? "Chào buổi chiều" : "Chào buổi tối");
     }
 
     /* ══════════════════════════════════════════
@@ -295,7 +295,7 @@ public class DashboardBidderController implements DashboardController {
     private void openBiddingRoom(Auction auction) {
         try {
             FXMLLoader loader = new FXMLLoader(
-                getClass().getResource("/fxml/BiddingRoom.fxml")
+                    getClass().getResource("/fxml/BiddingRoom.fxml")
             );
             Parent root = loader.load();
             // TODO: pass auction to BiddingRoomController
