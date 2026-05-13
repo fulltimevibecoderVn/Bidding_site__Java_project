@@ -1,0 +1,66 @@
+# ══════════════════════════════════════════════════════════════
+# BidVault CI — tự động build + test mỗi khi push lên GitHub
+# ══════════════════════════════════════════════════════════════
+#
+# Cách đọc file này:
+#   - "on": khi nào chạy  →  push lên main/dev, hoặc tạo pull request
+#   - "jobs": làm gì      →  1 job tên "build", chạy trên Ubuntu
+#   - "steps": các bước   →  checkout code → cài Java → build → test
+#
+name: Build & Test
+
+# ── Khi nào trigger ────────────────────────────────────────────
+on:
+  push:
+    branches: [ main, dev, master ]   # push lên các nhánh này
+  pull_request:
+    branches: [ main, dev, master ]   # hoặc tạo PR vào các nhánh này
+
+# ── Job chính ──────────────────────────────────────────────────
+jobs:
+  build:
+    name: Build & Run Tests
+    runs-on: ubuntu-latest            # máy ảo Ubuntu do GitHub cung cấp miễn phí
+
+    steps:
+
+      # Bước 1: Tải code từ repo về máy ảo
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      # Bước 2: Cài Java 21 (khớp với pom.xml)
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'     # OpenJDK do Eclipse Temurin cung cấp, miễn phí
+
+      # Bước 3: Cache Maven dependencies
+      # → lần đầu chạy sẽ tải ~100MB thư viện, lần sau dùng cache, nhanh hơn nhiều
+      - name: Cache Maven packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      # Bước 4: Build project + chạy tất cả unit test
+      # -B: batch mode (không hỏi gì, chạy thẳng)
+      # --no-transfer-progress: bỏ progress bar cho log gọn hơn
+      # JavaFX cần headless mode khi chạy trên server không có màn hình
+      - name: Build and test
+        run: mvn -B test --no-transfer-progress
+        env:
+          # JavaFX cần biến này để chạy trên CI (không có display)
+          JAVA_TOOL_OPTIONS: "-Djava.awt.headless=true -Dtestfx.robot=glass -Dtestfx.headless=true -Dprism.order=sw -Dprism.text=t2k"
+
+      # Bước 5: Upload kết quả test để xem chi tiết trên GitHub
+      # Hiện ngay cả khi test fail (if: always())
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: target/surefire-reports/
+          retention-days: 7           # giữ 7 ngày rồi tự xóa

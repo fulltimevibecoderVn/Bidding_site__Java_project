@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.bidvault.controller.ProfileController"
+           stylesheets="@../css/profile.css"
+           styleClass="root-stack">
+
+    <VBox styleClass="screen-bg">
+
+        <!-- STATUS BAR -->
+        <HBox styleClass="status-bar">
+            <Label fx:id="lblClock" text="9:41" styleClass="status-time"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="btnReload" text="↻" styleClass="reload-btn" onAction="#onReload"/>
+            <Rectangle width="20" height="8" styleClass="battery-rect"/>
+        </HBox>
+
+        <!-- HEADER -->
+        <HBox styleClass="profile-header" alignment="CENTER_LEFT" spacing="12">
+            <Button text="←" styleClass="back-btn" onAction="#onBack"/>
+            <Label text="Hồ sơ cá nhân" styleClass="header-title" HBox.hgrow="ALWAYS"/>
+        </HBox>
+
+        <!-- SCROLLABLE CONTENT -->
+        <ScrollPane VBox.vgrow="ALWAYS" fitToWidth="true" styleClass="scroll-pane">
+            <VBox spacing="0">
+
+                <!-- AVATAR + TEN + ROLE - compact hơn -->
+                <VBox styleClass="avatar-section" alignment="CENTER" spacing="8">
+                    <StackPane>
+                        <Circle fx:id="avatarCircle" radius="40" styleClass="avatar-circle"/>
+                        <Label fx:id="lblInitials" text="?" styleClass="avatar-initials"/>
+                    </StackPane>
+                    <Label fx:id="lblFullName"  text="Họ tên" styleClass="profile-name"/>
+                    <Label fx:id="lblUsername"  text="@username" styleClass="profile-username"/>
+                    <Label fx:id="lblRolePill"  text="Bidder" styleClass="role-pill"/>
+                </VBox>
+
+                <!-- THONG TIN CA NHAN -->
+                <VBox styleClass="info-section">
+                    <Label text="THÔNG TIN" styleClass="section-header"/>
+
+                    <HBox styleClass="info-row">
+                        <Label text="Email" styleClass="info-key"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblEmail" text="—" styleClass="info-val"/>
+                    </HBox>
+
+                    <HBox styleClass="info-row">
+                        <Label text="Vai trò" styleClass="info-key"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblRole" text="—" styleClass="info-val"/>
+                    </HBox>
+
+                    <HBox styleClass="info-row">
+                        <Label text="Trạng thái" styleClass="info-key"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblStatus" text="Hoạt động" styleClass="info-val-ok"/>
+                    </HBox>
+
+                    <HBox styleClass="info-row info-row-last">
+                        <Label text="ID tài khoản" styleClass="info-key"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblId" text="—" styleClass="info-val-id"/>
+                    </HBox>
+                </VBox>
+
+                <!-- THONG KE -->
+                <VBox styleClass="info-section">
+                    <Label text="THỐNG KÊ" styleClass="section-header"/>
+                    <GridPane styleClass="stats-grid" hgap="8" vgap="8">
+                        <columnConstraints>
+                            <ColumnConstraints hgrow="ALWAYS" percentWidth="50"/>
+                            <ColumnConstraints hgrow="ALWAYS" percentWidth="50"/>
+                        </columnConstraints>
+
+                        <VBox styleClass="stat-card" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                            <Label fx:id="lblStat1Val" text="0" styleClass="stat-num"/>
+                            <Label fx:id="lblStat1Key" text="Bid đã đặt" styleClass="stat-lbl"/>
+                        </VBox>
+                        <VBox styleClass="stat-card" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                            <Label fx:id="lblStat2Val" text="0" styleClass="stat-num"/>
+                            <Label fx:id="lblStat2Key" text="Phiên thắng" styleClass="stat-lbl"/>
+                        </VBox>
+                        <VBox styleClass="stat-card" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                            <Label fx:id="lblStat3Val" text="0đ" styleClass="stat-num stat-small"/>
+                            <Label fx:id="lblStat3Key" text="Tổng chi" styleClass="stat-lbl"/>
+                        </VBox>
+                        <VBox styleClass="stat-card" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                            <Label fx:id="lblStat4Val" text="0" styleClass="stat-num"/>
+                            <Label fx:id="lblStat4Key" text="Đang live" styleClass="stat-lbl"/>
+                        </VBox>
+                    </GridPane>
+                </VBox>
+
+                <!-- LICH SU HOAT DONG -->
+                <VBox styleClass="info-section">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="LỊCH SỬ HOẠT ĐỘNG" styleClass="section-header" HBox.hgrow="ALWAYS"/>
+                        <Button text="Xóa lịch sử" styleClass="clear-history-btn"
+                                onAction="#onClearHistory"/>
+                    </HBox>
+                    <VBox fx:id="activityList" styleClass="activity-list" spacing="0"/>
+                    <Label fx:id="lblEmptyActivity" text="Chưa có hoạt động nào."
+                           styleClass="empty-label" managed="false" visible="false"/>
+                </VBox>
+
+                <VBox prefHeight="16"/>
+
+            </VBox>
+        </ScrollPane>
+
+        <!-- ĐĂNG XUẤT — luôn hiển thị, không nằm trong ScrollPane -->
+        <VBox styleClass="logout-section">
+            <Button text="Đăng xuất" styleClass="logout-btn"
+                    onAction="#onLogout" maxWidth="Infinity"/>
+        </VBox>
+
+        <!-- BOTTOM NAV -->
+        <HBox styleClass="bottom-nav">
+            <VBox fx:id="navHome" styleClass="nav-item" HBox.hgrow="ALWAYS"
+                  alignment="CENTER" onMouseClicked="#onNavHome">
+                <Label text="⌂" styleClass="nav-icon"/>
+                <Label text="Trang chủ" styleClass="nav-label"/>
+            </VBox>
+            <VBox fx:id="navAuction" styleClass="nav-item" HBox.hgrow="ALWAYS"
+                  alignment="CENTER" onMouseClicked="#onNavAuction">
+                <Label text="⏱" styleClass="nav-icon"/>
+                <Label text="Đấu giá" styleClass="nav-label"/>
+            </VBox>
+            <VBox fx:id="navMine" styleClass="nav-item" HBox.hgrow="ALWAYS"
+                  alignment="CENTER" onMouseClicked="#onNavMine">
+                <Label text="☰" styleClass="nav-icon"/>
+                <Label text="Của tôi" styleClass="nav-label"/>
+            </VBox>
+            <VBox fx:id="navProfile" styleClass="nav-item nav-active" HBox.hgrow="ALWAYS"
+                  alignment="CENTER" onMouseClicked="#onNavProfile">
+                <Label text="◎" styleClass="nav-icon"/>
+                <Label text="Hồ sơ" styleClass="nav-label"/>
+            </VBox>
+        </HBox>
+
+        <HBox alignment="CENTER" styleClass="home-bar">
+            <Rectangle width="56" height="3" styleClass="home-pill"/>
+        </HBox>
+
+    </VBox>
+</StackPane>

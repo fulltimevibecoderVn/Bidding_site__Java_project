@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+<?import javafx.scene.chart.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/17"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.bidvault.controller.AuctionResultController"
+           stylesheets="@../css/auction-result.css"
+           styleClass="root-stack">
+
+    <VBox styleClass="screen-bg">
+
+        <!-- STATUS BAR -->
+        <HBox styleClass="status-bar">
+            <Label fx:id="lblClock" text="9:41" styleClass="status-time"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="btnReload" text="↻" styleClass="reload-btn" onAction="#onReload"/>
+            <Rectangle width="20" height="8" styleClass="battery-rect"/>
+        </HBox>
+
+        <!-- TOP BAR -->
+        <HBox styleClass="top-bar" alignment="CENTER_LEFT" spacing="8">
+            <Button styleClass="back-btn" onAction="#onBack">
+                <graphic><Label text="‹" styleClass="back-lbl"/></graphic>
+            </Button>
+            <Label fx:id="lblPageTitle" text="Kết quả phiên đấu giá"
+                   styleClass="page-title" HBox.hgrow="ALWAYS"/>
+            <Hyperlink text="Chia sẻ" styleClass="share-link" onAction="#onShare"/>
+        </HBox>
+
+        <!-- SCROLLABLE BODY -->
+        <ScrollPane VBox.vgrow="ALWAYS" styleClass="body-scroll"
+                    fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="NEVER">
+            <VBox styleClass="scroll-body">
+
+                <!-- RESULT HERO -->
+                <VBox styleClass="result-hero" alignment="CENTER">
+                    <Label fx:id="lblResultIcon"   text="🏆"  styleClass="result-icon"/>
+                    <Label fx:id="lblResultStatus" text=""    styleClass="result-status"/>
+                    <Label fx:id="lblSoldPrice"    text=""    styleClass="result-price"/>
+                    <Label fx:id="lblItemSub"      text=""    styleClass="result-sub"/>
+                    <HBox fx:id="profitBadge" styleClass="profit-badge"
+                          alignment="CENTER" spacing="4"
+                          visible="false" managed="false">
+                        <Label fx:id="lblProfit" text="" styleClass="profit-txt"/>
+                    </HBox>
+                </VBox>
+
+                <!-- STATS ROW -->
+                <HBox styleClass="stats-row">
+                    <VBox styleClass="stat-box" HBox.hgrow="ALWAYS" alignment="CENTER">
+                        <Label fx:id="lblBidCount"       text="0"  styleClass="stat-num"/>
+                        <Label text="Lượt bid"                     styleClass="stat-lbl"/>
+                    </VBox>
+                    <VBox styleClass="stat-box-mid" HBox.hgrow="ALWAYS" alignment="CENTER">
+                        <Label fx:id="lblParticipants"   text="0"  styleClass="stat-num"/>
+                        <Label text="Người tham gia"               styleClass="stat-lbl"/>
+                    </VBox>
+                    <VBox styleClass="stat-box" HBox.hgrow="ALWAYS" alignment="CENTER">
+                        <Label fx:id="lblDuration"       text="—"  styleClass="stat-num"/>
+                        <Label text="Thời gian"                    styleClass="stat-lbl"/>
+                    </VBox>
+                </HBox>
+
+                <!-- ── SOLD / PENDING content ── -->
+                <VBox fx:id="soldSection" visible="false" managed="false">
+
+                    <!-- Winner card -->
+                    <VBox styleClass="section">
+                        <Label text="Người thắng cuộc" styleClass="section-title"/>
+                        <VBox fx:id="winnerCard" styleClass="winner-card">
+                            <HBox spacing="10" alignment="CENTER_LEFT">
+                                <StackPane styleClass="winner-avatar">
+                                    <Label fx:id="lblWinnerInitial" text=""
+                                           styleClass="winner-initial"/>
+                                </StackPane>
+                                <VBox HBox.hgrow="ALWAYS" spacing="2">
+                                    <Label fx:id="lblWinnerName"   text="" styleClass="winner-name"/>
+                                    <Label fx:id="lblWinnerRating" text="" styleClass="winner-sub"/>
+                                </VBox>
+                            </HBox>
+
+                            <GridPane fx:id="winnerInfoGrid" styleClass="winner-info-grid"
+                                      hgap="8" vgap="4"/>
+
+                            <HBox spacing="6" styleClass="winner-actions">
+                                <Button text="📧 Nhắn tin" styleClass="winner-btn"
+                                        HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                        onAction="#onMessageWinner"/>
+                                <Button text="📞 Liên hệ"  styleClass="winner-btn"
+                                        HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                        onAction="#onCallWinner"/>
+                            </HBox>
+                        </VBox>
+                    </VBox>
+
+                    <Separator styleClass="section-divider"/>
+
+                    <!-- Payment status -->
+                    <VBox styleClass="section">
+                        <Label text="Trạng thái thanh toán" styleClass="section-title"/>
+                        <VBox styleClass="payment-card">
+                            <HBox styleClass="pay-row">
+                                <Label text="Số tiền"        styleClass="pay-key" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblPayAmount"  text="" styleClass="pay-val"/>
+                            </HBox>
+                            <HBox styleClass="pay-row">
+                                <Label text="Phương thức"    styleClass="pay-key" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblPayMethod"  text="" styleClass="pay-val"/>
+                            </HBox>
+                            <HBox styleClass="pay-row-last">
+                                <Label text="Trạng thái"     styleClass="pay-key" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblPayStatus"  text="" styleClass="pay-val-warn"/>
+                            </HBox>
+
+                            <!-- Progress bar -->
+                            <ProgressBar fx:id="payProgress" progress="0.4"
+                                         styleClass="pay-bar" maxWidth="Infinity"/>
+
+                            <!-- Step indicators -->
+                            <HBox fx:id="payStepRow" styleClass="pay-steps" alignment="CENTER"/>
+                        </VBox>
+
+                        <!-- Payment actions -->
+                        <HBox spacing="6" styleClass="action-row">
+                            <Button text="✓ Xác nhận TT"  styleClass="act-btn act-green"
+                                    HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                    onAction="#onConfirmPayment"/>
+                            <Button text="📦 Giao hàng"   styleClass="act-btn act-amber"
+                                    HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                    onAction="#onMarkShipped"/>
+                            <Button text="💬 Nhắn tin"    styleClass="act-btn act-blue"
+                                    HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                    onAction="#onMessageWinner"/>
+                        </HBox>
+                    </VBox>
+
+                    <Separator styleClass="section-divider"/>
+
+                    <!-- Bid chart -->
+                    <VBox styleClass="section">
+                        <Label text="Biểu đồ giá đấu" styleClass="section-title"/>
+                        <LineChart fx:id="bidChart" prefHeight="100"
+                                   styleClass="bid-chart"
+                                   legendVisible="false" animated="false"
+                                   createSymbols="false">
+                            <xAxis><CategoryAxis fx:id="xAxis" styleClass="chart-axis"
+                                                 tickMarkVisible="false" tickLabelsVisible="false"/></xAxis>
+                            <yAxis><NumberAxis fx:id="yAxis" styleClass="chart-axis"
+                                               tickMarkVisible="false" tickLabelsVisible="false"
+                                               minorTickVisible="false" forceZeroInRange="false"/></yAxis>
+                        </LineChart>
+
+                        <!-- Top bidders list -->
+                        <VBox fx:id="topBidderList" spacing="5"/>
+                    </VBox>
+
+                    <Separator styleClass="section-divider"/>
+
+                    <!-- Timeline -->
+                    <VBox styleClass="section">
+                        <Label text="Dòng thời gian" styleClass="section-title"/>
+                        <VBox fx:id="timelineBox" spacing="0"/>
+                    </VBox>
+
+                    <!-- CTA buttons -->
+                    <VBox styleClass="cta-area" spacing="8">
+                        <Button fx:id="btnConfirmReceived"
+                                text="✓ Xác nhận đã nhận thanh toán"
+                                styleClass="btn-cta-green" maxWidth="Infinity"
+                                onAction="#onConfirmPayment"/>
+                        <Button text="Đăng lại sản phẩm"
+                                styleClass="btn-cta-outline" maxWidth="Infinity"
+                                onAction="#onRepost"/>
+                    </VBox>
+                </VBox>
+
+                <!-- ── CANCELED content ── -->
+                <VBox fx:id="canceledSection" visible="false" managed="false">
+                    <VBox styleClass="section">
+                        <Label text="Lý do hủy" styleClass="section-title"/>
+                        <VBox styleClass="cancel-info-card">
+                            <Label fx:id="lblCancelReason" text=""
+                                   styleClass="cancel-reason" wrapText="true"/>
+                            <Label fx:id="lblCancelTime"   text=""
+                                   styleClass="cancel-time"/>
+                        </VBox>
+                        <Button text="Đăng lại sản phẩm"
+                                styleClass="btn-cta-outline" maxWidth="Infinity"
+                                onAction="#onRepost"/>
+                    </VBox>
+                </VBox>
+
+                <Region minHeight="16"/>
+            </VBox>
+        </ScrollPane>
+
+        <HBox alignment="CENTER" styleClass="home-bar">
+            <Rectangle width="56" height="3" styleClass="home-pill"/>
+        </HBox>
+    </VBox>
+</StackPane>

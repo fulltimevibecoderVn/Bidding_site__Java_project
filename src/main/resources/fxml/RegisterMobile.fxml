@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+<?import javafx.scene.text.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/17"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.bidvault.controller.RegisterController"
+           stylesheets="@../css/register-mobile.css"
+           styleClass="root-stack">
+
+    <VBox styleClass="screen-bg">
+
+        <!-- ══ STATUS BAR ══════════════════════════ -->
+        <HBox styleClass="status-bar" alignment="CENTER_LEFT">
+            <Label fx:id="lblClock" text="9:41" styleClass="status-time"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Rectangle width="20" height="8" styleClass="battery-rect"/>
+        </HBox>
+
+        <!-- ══ TOP BAR ═════════════════════════════ -->
+        <HBox styleClass="top-bar" alignment="CENTER_LEFT" spacing="10">
+            <Button fx:id="btnBack" text="‹" styleClass="back-btn"
+                    onAction="#onBack"/>
+            <Label fx:id="lblStepTitle" text="Tạo tài khoản"
+                   styleClass="top-title" HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblStepPill" text="1 / 3"
+                   styleClass="step-pill"/>
+        </HBox>
+
+        <!-- ══ PROGRESS ════════════════════════════ -->
+        <VBox styleClass="prog-wrap">
+            <ProgressBar fx:id="progressBar" progress="0.33"
+                         styleClass="prog-bar" maxWidth="Infinity"/>
+            <HBox alignment="CENTER" spacing="0">
+                <!-- dot 1 -->
+                <VBox alignment="CENTER" HBox.hgrow="ALWAYS">
+                    <StackPane styleClass="dot-active" fx:id="dot1">
+                        <Label fx:id="dotLbl1" text="1" styleClass="dot-lbl"/>
+                    </StackPane>
+                    <Label fx:id="dotTxt1" text="Cơ bản" styleClass="dot-txt dot-txt-active"/>
+                </VBox>
+                <!-- dot 2 -->
+                <VBox alignment="CENTER" HBox.hgrow="ALWAYS">
+                    <StackPane styleClass="dot-idle" fx:id="dot2">
+                        <Label fx:id="dotLbl2" text="2" styleClass="dot-lbl"/>
+                    </StackPane>
+                    <Label fx:id="dotTxt2" text="Vai trò" styleClass="dot-txt"/>
+                </VBox>
+                <!-- dot 3 -->
+                <VBox alignment="CENTER" HBox.hgrow="ALWAYS">
+                    <StackPane styleClass="dot-idle" fx:id="dot3">
+                        <Label fx:id="dotLbl3" text="3" styleClass="dot-lbl"/>
+                    </StackPane>
+                    <Label fx:id="dotTxt3" text="Xác nhận" styleClass="dot-txt"/>
+                </VBox>
+            </HBox>
+        </VBox>
+
+        <!-- ══ SCROLLABLE FORM AREA ════════════════ -->
+        <ScrollPane VBox.vgrow="ALWAYS" styleClass="form-scroll"
+                    fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="NEVER">
+            <VBox styleClass="form-body">
+
+                <!-- ─── STEP 1: Thông tin cơ bản ─── -->
+                <VBox fx:id="step1" styleClass="step-pane">
+
+                    <HBox spacing="8">
+                        <VBox styleClass="field-group" HBox.hgrow="ALWAYS">
+                            <Label text="HỌ" styleClass="field-label"/>
+                            <TextField fx:id="txtFirstName" promptText="Nguyễn"
+                                       styleClass="text-input"/>
+                            <Label fx:id="errFirstName" text="Bắt buộc"
+                                   styleClass="inline-err" visible="false" managed="false"/>
+                        </VBox>
+                        <VBox styleClass="field-group" HBox.hgrow="ALWAYS">
+                            <Label text="TÊN" styleClass="field-label"/>
+                            <TextField fx:id="txtLastName" promptText="Văn A"
+                                       styleClass="text-input"/>
+                            <Label fx:id="errLastName" text="Bắt buộc"
+                                   styleClass="inline-err" visible="false" managed="false"/>
+                        </VBox>
+                    </HBox>
+
+                    <VBox styleClass="field-group">
+                        <Label text="EMAIL" styleClass="field-label"/>
+                        <TextField fx:id="txtEmail" promptText="email@example.com"
+                                   styleClass="text-input"/>
+                        <Label fx:id="errEmail" text="Email không hợp lệ"
+                               styleClass="inline-err" visible="false" managed="false"/>
+                    </VBox>
+
+                    <VBox styleClass="field-group">
+                        <Label text="TÊN ĐĂNG NHẬP" styleClass="field-label"/>
+                        <TextField fx:id="txtUsername"
+                                   promptText="Tối thiểu 4 ký tự, không dấu cách"
+                                   styleClass="text-input"/>
+                        <Label fx:id="errUsername" text="Tối thiểu 4 ký tự, không có dấu cách"
+                               styleClass="inline-err" visible="false" managed="false"/>
+                    </VBox>
+
+                    <VBox styleClass="field-group">
+                        <Label text="MẬT KHẨU" styleClass="field-label"/>
+                        <StackPane>
+                            <PasswordField fx:id="txtPassword"
+                                           promptText="Tối thiểu 8 ký tự"
+                                           styleClass="text-input"/>
+                            <TextField fx:id="txtPasswordVis"
+                                       promptText="Tối thiểu 8 ký tự"
+                                       styleClass="text-input"
+                                       visible="false" managed="false"/>
+                            <Button fx:id="btnEye1" text="◎" styleClass="eye-btn"
+                                    onAction="#onToggleEye1"
+                                    StackPane.alignment="CENTER_RIGHT"/>
+                        </StackPane>
+                        <!-- strength bar: 4 segments -->
+                        <HBox styleClass="strength-row" spacing="3">
+                            <Rectangle fx:id="sb1" width="0" height="3" styleClass="seg-idle" HBox.hgrow="ALWAYS"/>
+                            <Rectangle fx:id="sb2" width="0" height="3" styleClass="seg-idle" HBox.hgrow="ALWAYS"/>
+                            <Rectangle fx:id="sb3" width="0" height="3" styleClass="seg-idle" HBox.hgrow="ALWAYS"/>
+                            <Rectangle fx:id="sb4" width="0" height="3" styleClass="seg-idle" HBox.hgrow="ALWAYS"/>
+                        </HBox>
+                        <Label fx:id="errPassword" text="Mật khẩu quá ngắn (tối thiểu 8 ký tự)"
+                               styleClass="inline-err" visible="false" managed="false"/>
+                    </VBox>
+
+                    <VBox styleClass="field-group">
+                        <Label text="XÁC NHẬN MẬT KHẨU" styleClass="field-label"/>
+                        <StackPane>
+                            <PasswordField fx:id="txtConfirm"
+                                           promptText="Nhập lại mật khẩu"
+                                           styleClass="text-input"/>
+                            <TextField fx:id="txtConfirmVis"
+                                       promptText="Nhập lại mật khẩu"
+                                       styleClass="text-input"
+                                       visible="false" managed="false"/>
+                            <Button fx:id="btnEye2" text="◎" styleClass="eye-btn"
+                                    onAction="#onToggleEye2"
+                                    StackPane.alignment="CENTER_RIGHT"/>
+                        </StackPane>
+                        <Label fx:id="errConfirm" text="Mật khẩu không khớp"
+                               styleClass="inline-err" visible="false" managed="false"/>
+                    </VBox>
+
+                    <HBox alignment="CENTER" styleClass="login-row">
+                        <Label text="Đã có tài khoản? " styleClass="login-label"/>
+                        <Hyperlink text="Đăng nhập ngay" styleClass="login-link"
+                                   onAction="#onGoLogin"/>
+                    </HBox>
+                </VBox>
+
+                <!-- ─── STEP 2: Vai trò ────────────── -->
+                <VBox fx:id="step2" styleClass="step-pane" visible="false" managed="false">
+
+                    <Label text="CHỌN VAI TRÒ" styleClass="field-label"/>
+                    <HBox spacing="8" styleClass="role-row">
+                        <ToggleButton fx:id="btnBidder" text="Bidder"
+                                      styleClass="role-card,role-card-on"
+                                      onAction="#onRoleSelect"
+                                      HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <ToggleButton fx:id="btnSeller" text="Seller"
+                                      styleClass="role-card"
+                                      onAction="#onRoleSelect"
+                                      HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    </HBox>
+                    <Label fx:id="lblRoleDesc" text="Tham gia và đặt giá các phiên đấu giá trực tuyến"
+                           styleClass="role-desc" wrapText="true"/>
+
+                    <VBox styleClass="field-group">
+                        <Label text="SỐ ĐIỆN THOẠI (tuỳ chọn)" styleClass="field-label"/>
+                        <TextField fx:id="txtPhone" promptText="0901 234 567"
+                                   styleClass="text-input"/>
+                    </VBox>
+
+                    <VBox styleClass="field-group">
+                        <Label text="THÀNH PHỐ / TỈNH (tuỳ chọn)" styleClass="field-label"/>
+                        <TextField fx:id="txtCity" promptText="Hà Nội, Hồ Chí Minh..."
+                                   styleClass="text-input"/>
+                    </VBox>
+                </VBox>
+
+                <!-- ─── STEP 3: Xác nhận ───────────── -->
+                <VBox fx:id="step3" styleClass="step-pane" visible="false" managed="false">
+
+                    <Label text="KIỂM TRA THÔNG TIN" styleClass="field-label"/>
+                    <VBox styleClass="confirm-box">
+                        <HBox styleClass="confirm-row">
+                            <Label text="Họ tên" styleClass="confirm-key" HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="cName" text="—" styleClass="confirm-val"/>
+                        </HBox>
+                        <Separator styleClass="conf-sep"/>
+                        <HBox styleClass="confirm-row">
+                            <Label text="Email" styleClass="confirm-key" HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="cEmail" text="—" styleClass="confirm-val"/>
+                        </HBox>
+                        <Separator styleClass="conf-sep"/>
+                        <HBox styleClass="confirm-row">
+                            <Label text="Tên đăng nhập" styleClass="confirm-key" HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="cUsername" text="—" styleClass="confirm-val"/>
+                        </HBox>
+                        <Separator styleClass="conf-sep"/>
+                        <HBox styleClass="confirm-row">
+                            <Label text="Vai trò" styleClass="confirm-key" HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="cRole" text="Bidder" styleClass="confirm-val-accent"/>
+                        </HBox>
+                        <Separator styleClass="conf-sep"/>
+                        <HBox styleClass="confirm-row">
+                            <Label text="Mật khẩu" styleClass="confirm-key" HBox.hgrow="ALWAYS"/>
+                            <Label text="••••••••" styleClass="confirm-val"/>
+                        </HBox>
+                    </VBox>
+
+                    <HBox styleClass="check-row" alignment="CENTER_LEFT" spacing="8">
+                        <ToggleButton fx:id="chkTerms" styleClass="check-box"
+                                      onAction="#onToggleTerms"/>
+                        <TextFlow styleClass="check-text-flow">
+                            <Label text="Tôi đồng ý với " styleClass="check-label"/>
+                            <Hyperlink text="Điều khoản" styleClass="check-link"
+                                       onAction="#onTerms"/>
+                            <Label text=" và " styleClass="check-label"/>
+                            <Hyperlink text="Chính sách bảo mật" styleClass="check-link"
+                                       onAction="#onPrivacy"/>
+                        </TextFlow>
+                    </HBox>
+
+                    <HBox styleClass="check-row" alignment="CENTER_LEFT" spacing="8">
+                        <ToggleButton fx:id="chkNotify" styleClass="check-box check-box-on"
+                                      selected="true"/>
+                        <Label text="Nhận thông báo về phiên đấu giá mới"
+                               styleClass="check-label" wrapText="true"
+                               HBox.hgrow="ALWAYS"/>
+                    </HBox>
+                </VBox>
+
+                <!-- ─── ACTION BUTTONS ─────────────── -->
+                <VBox styleClass="action-area" spacing="8">
+                    <Button fx:id="btnNext" text="Tiếp theo"
+                            styleClass="btn-primary" maxWidth="Infinity"
+                            onAction="#onNext"/>
+                    <Button fx:id="btnPrev" text="Quay lại"
+                            styleClass="btn-secondary" maxWidth="Infinity"
+                            onAction="#onBack" visible="false" managed="false"/>
+                </VBox>
+
+            </VBox>
+        </ScrollPane>
+
+        <!-- ══ HOME INDICATOR ══════════════════════ -->
+        <HBox alignment="CENTER" styleClass="home-bar">
+            <Rectangle width="56" height="3" styleClass="home-pill"/>
+        </HBox>
+
+    </VBox>
+</StackPane>
