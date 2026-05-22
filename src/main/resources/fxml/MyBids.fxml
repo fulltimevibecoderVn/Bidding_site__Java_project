@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane prefHeight="680.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.MyBidsController">
+    <top>
+        <VBox spacing="10.0">
+            <padding><Insets bottom="12.0" left="18.0" right="18.0" top="18.0" /></padding>
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <VBox>
+                    <Label text="Lịch sử đấu giá">
+                        <font><Font name="System Bold" size="22.0" /></font>
+                    </Label>
+                    <Label fx:id="lblSubtitle" text="Theo dõi các phiên bạn đã tham gia" />
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <TextField fx:id="txtSearch" onAction="#onSearch" promptText="Tìm sản phẩm..." />
+                <ComboBox fx:id="cmbSort" onAction="#onToggleSort" prefWidth="160.0" />
+                <Button mnemonicParsing="false" onAction="#onReload" text="Tải lại" />
+                <Label fx:id="lblClock" text="--:--" />
+            </HBox>
+            <HBox spacing="10.0">
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Tổng bid" /><Label fx:id="lblTotalBids" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đã thắng" /><Label fx:id="lblWonCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đang live" /><Label fx:id="lblLiveCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đã thua" /><Label fx:id="lblLostCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đã chi" /><Label fx:id="lblTotalSpent" text="0đ"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+            </HBox>
+            <HBox spacing="8.0">
+                <Button fx:id="tabMine" mnemonicParsing="false" onAction="#onTabChange" text="Của tôi" />
+                <Button fx:id="tabLeading" mnemonicParsing="false" onAction="#onTabChange" text="Đang dẫn" />
+                <Button fx:id="tabOutbid" mnemonicParsing="false" onAction="#onTabChange" text="Bị vượt" />
+                <Button fx:id="tabWonBtn" mnemonicParsing="false" onAction="#onTabChange" text="Đã thắng" />
+                <Button fx:id="tabAllBids" mnemonicParsing="false" onAction="#onTabChange" text="Tất cả" />
+            </HBox>
+            <HBox managed="false" visible="false">
+                <Button fx:id="tabAll" onAction="#onFilter" text="All" />
+                <Button fx:id="tabLive" onAction="#onFilter" text="Live" />
+                <Button fx:id="tabWon" onAction="#onFilter" text="Won" />
+                <Button fx:id="tabLost" onAction="#onFilter" text="Lost" />
+                <Button fx:id="tabPending" onAction="#onFilter" text="Pending" />
+                <VBox fx:id="bidContainer" />
+                <VBox fx:id="navHome" />
+                <VBox fx:id="navAuction" />
+                <VBox fx:id="navMine" />
+                <VBox fx:id="navProfile" />
+                <VBox fx:id="balanceCard"><Label fx:id="lblBalance" /></VBox>
+                <VBox fx:id="revenueCard"><Label fx:id="lblRevenue" /></VBox>
+                <Label fx:id="colBidder" />
+            </HBox>
+        </VBox>
+    </top>
+    <center>
+        <SplitPane dividerPositions="0.72">
+            <ScrollPane fitToWidth="true">
+                <VBox spacing="6.0">
+                    <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
+                    <HBox spacing="12.0"><Label text="Sản phẩm" /><Region HBox.hgrow="ALWAYS" /><Label text="Giá" /><Label text="Trạng thái" /></HBox>
+                    <Separator />
+                    <VBox fx:id="tableRows" spacing="6.0" />
+                    <VBox fx:id="emptyState" alignment="CENTER" managed="false" visible="false">
+                        <Label text="Chưa có lịch sử bid" />
+                        <Button mnemonicParsing="false" onAction="#onExplore" text="Khám phá phiên đấu giá" />
+                    </VBox>
+                </VBox>
+            </ScrollPane>
+            <VBox spacing="10.0">
+                <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
+                <Label text="Tóm tắt" />
+                <VBox fx:id="summaryRows" spacing="8.0" />
+            </VBox>
+        </SplitPane>
+    </center>
+</BorderPane>

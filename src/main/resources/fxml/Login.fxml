@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane prefHeight="620.0" prefWidth="900.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.LoginController">
+    <left>
+        <VBox prefWidth="360.0" spacing="18.0" BorderPane.alignment="CENTER">
+            <padding>
+                <Insets bottom="40.0" left="40.0" right="40.0" top="40.0" />
+            </padding>
+            <Label text="BidVault">
+                <font><Font name="System Bold" size="30.0" /></font>
+            </Label>
+            <Label text="Hệ thống đấu giá trực tuyến" wrapText="true">
+                <font><Font size="16.0" /></font>
+            </Label>
+            <Separator />
+            <Label text="Quản lý người dùng, sản phẩm, phiên đấu giá realtime, auto-bidding và lịch sử bid trong một ứng dụng JavaFX." wrapText="true" />
+        </VBox>
+    </left>
+    <center>
+        <VBox alignment="CENTER" spacing="14.0">
+            <VBox maxWidth="360.0" spacing="12.0">
+                <Label text="Đăng nhập">
+                    <font><Font name="System Bold" size="24.0" /></font>
+                </Label>
+                <Label text="Tên đăng nhập" />
+                <TextField fx:id="txtUsername" promptText="admin, seller1, bidder1..." />
+                <Label text="Mật khẩu" />
+                <PasswordField fx:id="txtPassword" promptText="Mật khẩu" />
+                <Label fx:id="lblError" text="Lỗi đăng nhập" wrapText="true" />
+                <Button fx:id="btnLogin" maxWidth="Infinity" mnemonicParsing="false" onAction="#onLogin" text="Đăng nhập">
+                    <font><Font name="System Bold" size="13.0" /></font>
+                </Button>
+                <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#onRegister" text="Tạo tài khoản mới" />
+            </VBox>
+        </VBox>
+    </center>
+</BorderPane>

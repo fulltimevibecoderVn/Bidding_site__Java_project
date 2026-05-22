@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<StackPane prefHeight="720.0" prefWidth="1040.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.BiddingRoomController">
+    <BorderPane>
+        <top>
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <padding><Insets bottom="12.0" left="18.0" right="18.0" top="18.0" /></padding>
+                <Button mnemonicParsing="false" onAction="#onBack" text="Quay lại" />
+                <VBox><Label fx:id="lblAuctionName" text="Phòng đấu giá"><font><Font name="System Bold" size="22.0" /></font></Label><Label fx:id="lblAuctionId" text="#AUC" /></VBox>
+                <HBox fx:id="livePill" spacing="4.0"><Label fx:id="liveDot" text="●" /><Label text="LIVE" /></HBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <Label fx:id="lblClock" text="--:--" />
+            </HBox>
+        </top>
+        <center>
+            <SplitPane dividerPositions="0.66">
+                <VBox spacing="12.0">
+                    <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
+                    <HBox spacing="12.0">
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Giá hiện tại" /><Label fx:id="lblCurrentPrice" text="0đ"><font><Font name="System Bold" size="28.0" /></font></Label><Label fx:id="lblPriceChange" text="" /><Label fx:id="lblPriceBase" text="" /></VBox>
+                        <VBox spacing="3.0"><Label text="Còn lại" /><Label fx:id="lblTimer" text="00:00:00"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                        <VBox spacing="3.0"><Label text="Lượt bid" /><Label fx:id="lblBidCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                        <VBox spacing="3.0"><Label text="Người xem" /><Label fx:id="lblViewers" text="0"><font><Font name="System Bold" size="20.0" /></font></Label><Label fx:id="lblViewersBadge" text="" /></VBox>
+                    </HBox>
+                    <HBox fx:id="snipeBanner" managed="false" visible="false"><Label fx:id="lblSnipeMsg" text="" /></HBox>
+                    <TitledPane expanded="true" text="Biểu đồ giá realtime">
+                        <VBox>
+                            <HBox spacing="6.0"><Button fx:id="rangeAll" onAction="#onRange" text="Tất cả" /><Button fx:id="range1h" onAction="#onRange" text="1 giờ" /><Button fx:id="range30m" onAction="#onRange" text="30 phút" /></HBox>
+                            <LineChart fx:id="priceChart" animated="false" legendVisible="false" prefHeight="280.0">
+                                <xAxis><CategoryAxis fx:id="xAxis" /></xAxis>
+                                <yAxis><NumberAxis fx:id="yAxis" /></yAxis>
+                            </LineChart>
+                        </VBox>
+                    </TitledPane>
+                    <TitledPane expanded="true" text="Mô tả">
+                        <VBox fx:id="descContentBox" spacing="8.0">
+                            <padding><Insets bottom="10.0" left="10.0" right="10.0" top="10.0" /></padding>
+                            <Label fx:id="lblItemDescription" wrapText="true" />
+                            <Button fx:id="btnToggleDesc" onAction="#onToggleDescription" text="Thu gọn" />
+                        </VBox>
+                    </TitledPane>
+                    <HBox fx:id="bidBar" alignment="CENTER_LEFT" spacing="10.0">
+                        <Button fx:id="btnAutoBid" mnemonicParsing="false" onAction="#onToggleAutoBid" text="Auto-bid">
+                            <graphic>
+                                <Label text="A" />
+                            </graphic>
+                        </Button>
+                        <Label fx:id="lblMinHint" text="Tối thiểu" />
+                        <Label fx:id="lblBidVal" text="0đ" />
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnPlaceBid" mnemonicParsing="false" onAction="#onOpenBidSheet" text="Đặt giá" />
+                    </HBox>
+                    <HBox fx:id="sellerBar" managed="false" spacing="8.0" visible="false">
+                        <Button fx:id="btnEndAuction" mnemonicParsing="false" onAction="#onEndAuction" text="Kết thúc phiên" />
+                    </HBox>
+                </VBox>
+                <VBox spacing="12.0">
+                    <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
+                    <TitledPane expanded="true" text="Bảng xếp hạng"><GridPane fx:id="leaderGrid" hgap="8.0" vgap="8.0" /></TitledPane>
+                    <VBox fx:id="leaderList" managed="false" visible="false" />
+                    <TitledPane expanded="true" text="Live feed">
+                        <VBox spacing="8.0">
+                            <padding><Insets bottom="10.0" left="10.0" right="10.0" top="10.0" /></padding>
+                            <Label fx:id="lblFeedCount" text="0 bid" />
+                            <VBox fx:id="feedList" spacing="6.0" />
+                        </VBox>
+                    </TitledPane>
+                    <TitledPane expanded="true" text="Thông tin sản phẩm">
+                        <GridPane hgap="8.0" vgap="6.0">
+                            <padding><Insets bottom="10.0" left="10.0" right="10.0" top="10.0" /></padding>
+                            <Label text="Người bán" GridPane.rowIndex="0" /><Label fx:id="lblSeller" text="-" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                            <Label text="Danh mục" GridPane.rowIndex="1" /><Label fx:id="lblCategory" text="-" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                            <Label text="Khởi điểm" GridPane.rowIndex="2" /><Label fx:id="lblStartPrice" text="-" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                            <Label text="Kết thúc" GridPane.rowIndex="3" /><Label fx:id="lblEndTime" text="-" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                        </GridPane>
+                    </TitledPane>
+                    <Label fx:id="lblCategoryBadge" text="" />
+                    <VBox fx:id="bidderPanel" managed="false" visible="false" />
+                    <VBox fx:id="sellerPanel" managed="false" visible="false" />
+                    <VBox fx:id="autoBidConfig" managed="false" visible="false" />
+                    <Label fx:id="lblBidError" managed="false" visible="false" />
+                    <Label fx:id="lblMinBid" managed="false" visible="false" />
+                </VBox>
+            </SplitPane>
+        </center>
+    </BorderPane>
+    <StackPane fx:id="bidSheetOverlay" managed="false" visible="false">
+        <VBox alignment="CENTER" maxWidth="420.0" spacing="10.0">
+            <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
+            <Label fx:id="lblSheetTitle" text="Đặt giá" />
+            <Label fx:id="lblSheetInfo" text="" wrapText="true" />
+            <TextField fx:id="txtBid" promptText="Số tiền" />
+            <HBox spacing="6.0"><Button fx:id="qb1" onAction="#onQuick" text="+1" /><Button fx:id="qb2" onAction="#onQuick" text="+2" /><Button fx:id="qb3" onAction="#onQuick" text="+5" /></HBox>
+            <Label fx:id="lblBidErr" managed="false" visible="false" />
+            <HBox alignment="CENTER_RIGHT" spacing="8.0"><Button onAction="#onCancelBid" text="Hủy" /><Button onAction="#onConfirmBid" text="Xác nhận" /></HBox>
+        </VBox>
+    </StackPane>
+    <StackPane fx:id="autoBidOverlay" managed="false" visible="false">
+        <VBox alignment="CENTER" maxWidth="420.0" spacing="10.0">
+            <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
+            <Label text="Cấu hình auto-bid" />
+            <TextField fx:id="txtMaxBid" promptText="Giá tối đa" />
+            <TextField fx:id="txtIncrement" promptText="Bước giá" />
+            <Label fx:id="lblAutoErr" managed="false" visible="false" />
+            <HBox alignment="CENTER_RIGHT" spacing="8.0"><Button onAction="#onCancelAuto" text="Hủy" /><Button onAction="#onConfirmAuto" text="Bật auto-bid" /></HBox>
+        </VBox>
+    </StackPane>
+</StackPane>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.collections.FXCollections?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+<?import java.lang.String?>
+
+<BorderPane prefHeight="620.0" prefWidth="900.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.RegisterController">
+    <center>
+        <VBox alignment="CENTER" spacing="12.0">
+            <GridPane hgap="12.0" maxWidth="460.0" vgap="10.0">
+                <padding>
+                    <Insets bottom="24.0" left="24.0" right="24.0" top="24.0" />
+                </padding>
+                <Label text="Đăng ký tài khoản" GridPane.columnIndex="0" GridPane.columnSpan="2" GridPane.rowIndex="0">
+                    <font><Font name="System Bold" size="24.0" /></font>
+                </Label>
+                <Label text="Họ tên" GridPane.rowIndex="1" />
+                <TextField fx:id="txtFullName" promptText="Nguyễn Văn A" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                <Label text="Username" GridPane.rowIndex="2" />
+                <TextField fx:id="txtUsername" promptText="username" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                <Label text="Email" GridPane.rowIndex="3" />
+                <TextField fx:id="txtEmail" promptText="email@example.com" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                <Label text="Vai trò" GridPane.rowIndex="4" />
+                <ComboBox fx:id="cmbRole" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="4">
+                    <items>
+                        <FXCollections fx:factory="observableArrayList">
+                            <String fx:value="BIDDER" />
+                            <String fx:value="SELLER" />
+                        </FXCollections>
+                    </items>
+                </ComboBox>
+                <Label text="Mật khẩu" GridPane.rowIndex="5" />
+                <PasswordField fx:id="txtPassword" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+                <Label text="Nhập lại" GridPane.rowIndex="6" />
+                <PasswordField fx:id="txtConfirm" GridPane.columnIndex="1" GridPane.rowIndex="6" />
+                <Label fx:id="lblError" wrapText="true" GridPane.columnIndex="0" GridPane.columnSpan="2" GridPane.rowIndex="7" />
+                <HBox spacing="8.0" GridPane.columnIndex="0" GridPane.columnSpan="2" GridPane.rowIndex="8">
+                    <Button fx:id="btnRegister" maxWidth="Infinity" mnemonicParsing="false" onAction="#onRegister" text="Đăng ký" HBox.hgrow="ALWAYS" />
+                    <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#onBackToLogin" text="Quay lại đăng nhập" HBox.hgrow="ALWAYS" />
+                </HBox>
+            </GridPane>
+        </VBox>
+    </center>
+</BorderPane>

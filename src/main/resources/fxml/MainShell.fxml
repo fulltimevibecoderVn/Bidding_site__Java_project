@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane prefHeight="720.0" prefWidth="1180.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.MainShellController">
+    <left>
+        <VBox prefWidth="220.0" spacing="8.0">
+            <padding>
+                <Insets bottom="16.0" left="14.0" right="14.0" top="16.0" />
+            </padding>
+            <Label text="BidVault">
+                <font><Font name="System Bold" size="22.0" /></font>
+            </Label>
+            <Separator />
+            <Button fx:id="navAuctions" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAuctions" text="Auctions  Phiên đấu giá" />
+            <Button fx:id="navHistory" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavHistory" text="Bids      Lịch sử bid" />
+            <Button fx:id="navNotif" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavNotif" text="Alerts    Thông báo" />
+            <Button fx:id="navAccount" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAccount" text="Account   Tài khoản" />
+            <Separator />
+            <Button fx:id="navSeller" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavSeller" text="Seller    Quản lý bán" visible="false" />
+            <Button fx:id="navAdminUsers" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAdminUsers" text="Admin     Người dùng" visible="false" />
+            <Button fx:id="navAdminAuctions" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAdminAuctions" text="Admin     Phiên đấu giá" visible="false" />
+            <Button fx:id="navAdminMod" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAdminMod" text="Admin     Duyệt sản phẩm" visible="false" />
+            <Button fx:id="navAdminReports" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAdminReports" text="Admin     Báo cáo" visible="false" />
+            <Region VBox.vgrow="ALWAYS" />
+            <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#onLogout" text="Đăng xuất" />
+        </VBox>
+    </left>
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <padding>
+                <Insets bottom="10.0" left="16.0" right="16.0" top="10.0" />
+            </padding>
+            <Label fx:id="lblPageTitle" text="Phiên đấu giá">
+                <font><Font name="System Bold" size="20.0" /></font>
+            </Label>
+            <Region HBox.hgrow="ALWAYS" />
+            <Button mnemonicParsing="false" onAction="#onOpenNotif" text="Thông báo" />
+            <Label fx:id="lblUserInitial" text="U">
+                <font><Font name="System Bold" size="18.0" /></font>
+            </Label>
+            <VBox spacing="2.0">
+                <Label fx:id="lblUserName" text="User">
+                    <font><Font name="System Bold" size="13.0" /></font>
+                </Label>
+                <Label fx:id="lblUserRole" text="BIDDER" />
+            </VBox>
+            <Button mnemonicParsing="false" onAction="#onOpenProfile" text="Hồ sơ" />
+        </HBox>
+    </top>
+    <center>
+        <StackPane fx:id="contentPane" />
+    </center>
+</BorderPane>

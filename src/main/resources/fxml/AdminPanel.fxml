@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<StackPane prefHeight="680.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.UserManagementController">
+    <BorderPane>
+        <top>
+            <VBox spacing="10.0">
+                <padding><Insets bottom="12.0" left="18.0" right="18.0" top="18.0" /></padding>
+                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                    <VBox><Label text="Admin Panel" /><Label text="Quản lý người dùng trong hệ thống" /></VBox>
+                    <Region HBox.hgrow="ALWAYS" />
+                    <Button mnemonicParsing="false" onAction="#onSearch" text="Tìm kiếm" />
+                    <Button mnemonicParsing="false" onAction="#onToggleSort" text="Sắp xếp" />
+                    <Label fx:id="lblClock" text="--:--" />
+                </HBox>
+                <HBox spacing="10.0">
+                    <VBox HBox.hgrow="ALWAYS"><Label text="Tổng user" /><Label fx:id="lblTotal" text="0" /></VBox>
+                    <VBox HBox.hgrow="ALWAYS"><Label text="Bidder" /><Label fx:id="lblBidders" text="0" /></VBox>
+                    <VBox HBox.hgrow="ALWAYS"><Label text="Seller" /><Label fx:id="lblSellers" text="0" /></VBox>
+                    <VBox HBox.hgrow="ALWAYS"><Label text="Bị khóa" /><Label fx:id="lblBanned" text="0" /></VBox>
+                </HBox>
+                <HBox spacing="8.0">
+                    <Button fx:id="tabAll" mnemonicParsing="false" onAction="#onFilter" text="Tất cả" />
+                    <Button fx:id="tabBidder" mnemonicParsing="false" onAction="#onFilter" text="Bidder" />
+                    <Button fx:id="tabSeller" mnemonicParsing="false" onAction="#onFilter" text="Seller" />
+                    <Button fx:id="tabBanned" mnemonicParsing="false" onAction="#onFilter" text="Bị khóa" />
+                    <Button fx:id="tabNew" mnemonicParsing="false" onAction="#onFilter" text="Mới" />
+                    <Region HBox.hgrow="ALWAYS" />
+                    <Button mnemonicParsing="false" onAction="#onNavAuctions" text="Quản lý phiên" />
+                </HBox>
+                <HBox managed="false" visible="false"><VBox fx:id="navDash" /><VBox fx:id="navUsers" /><VBox fx:id="navAuctions" /><VBox fx:id="navReports" /></HBox>
+            </VBox>
+        </top>
+        <center>
+            <ScrollPane fitToWidth="true">
+                <StackPane>
+                    <VBox fx:id="userContainer" spacing="10.0"><padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding></VBox>
+                    <VBox fx:id="emptyState" alignment="CENTER" managed="false" visible="false"><Label text="Không có người dùng phù hợp" /></VBox>
+                </StackPane>
+            </ScrollPane>
+        </center>
+    </BorderPane>
+    <StackPane fx:id="modalOverlay" managed="false" onMouseClicked="#onOverlayClick" visible="false">
+        <VBox alignment="CENTER" maxWidth="420.0" spacing="12.0"><padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding><Label fx:id="lblModalTitle" text="Xác nhận" /><Label fx:id="lblModalSub" wrapText="true" /><HBox alignment="CENTER_RIGHT" spacing="8.0"><Button onAction="#onModalCancel" text="Hủy" /><Button fx:id="btnModalConfirm" onAction="#onModalConfirm" text="Xác nhận" /></HBox></VBox>
+    </StackPane>
+</StackPane>

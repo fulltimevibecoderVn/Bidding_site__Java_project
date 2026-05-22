@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane prefHeight="680.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.DashboardBidderController">
+    <top>
+        <VBox spacing="10.0">
+            <padding>
+                <Insets bottom="12.0" left="18.0" right="18.0" top="18.0" />
+            </padding>
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <VBox>
+                    <Label fx:id="lblGreeting" text="Xin chào" />
+                    <Label fx:id="lblUsername" text="Bidder">
+                        <font><Font name="System Bold" size="22.0" /></font>
+                    </Label>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <TextField fx:id="txtSearch" onAction="#onSearch" promptText="Tìm phiên đấu giá..." />
+                <ComboBox fx:id="cmbSort" onAction="#onSortChange" prefWidth="160.0" />
+                <Button mnemonicParsing="false" onAction="#onNotification" text="Thông báo" />
+                <StackPane>
+                    <Label fx:id="lblAvatar" text="U" />
+                    <Circle fx:id="notifDot" radius="4.0" translateX="9.0" translateY="-8.0" />
+                </StackPane>
+                <Label fx:id="lblRole" text="Bidder" />
+                <Label fx:id="lblClock" text="--:--" />
+            </HBox>
+            <HBox spacing="10.0">
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đang live" /><Label fx:id="lblLiveCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Sắp kết thúc" /><Label fx:id="lblEndingSoon" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đã thắng" /><Label fx:id="lblWinCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Bid đang tham gia" /><Label fx:id="lblActiveCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Theo dõi" /><Label fx:id="lblWatchCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+            </HBox>
+            <HBox spacing="8.0">
+                <Button fx:id="chipRunning" mnemonicParsing="false" onAction="#onFilterTab" text="Đang chạy" />
+                <Button fx:id="chipOpen" mnemonicParsing="false" onAction="#onFilterTab" text="Sắp mở" />
+                <Button fx:id="chipFinished" mnemonicParsing="false" onAction="#onFilterTab" text="Đã kết thúc" />
+                <Separator orientation="VERTICAL" />
+                <Button fx:id="chipElec" mnemonicParsing="false" onAction="#onFilterTab" text="Điện tử" />
+                <Button fx:id="chipArt" mnemonicParsing="false" onAction="#onFilterTab" text="Nghệ thuật" />
+                <Button fx:id="chipVeh" mnemonicParsing="false" onAction="#onFilterTab" text="Xe" />
+                <Button fx:id="btnClearFilter" managed="false" mnemonicParsing="false" onAction="#onClearFilter" text="Xóa lọc" visible="false" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Label fx:id="lblCountHint" text="0 phiên" />
+            </HBox>
+            <Label fx:id="lblEndingAlert" text="" />
+            <Label fx:id="lblWinTrend" text="" />
+            <HBox managed="false" visible="false">
+                <Button fx:id="tabAll" text="Tất cả" />
+                <Button fx:id="tabElec" text="Điện tử" />
+                <Button fx:id="tabArt" text="Nghệ thuật" />
+                <Button fx:id="tabVeh" text="Xe" />
+                <HBox fx:id="auctionCardRow" />
+                <VBox fx:id="bidHistoryList" />
+                <Label fx:id="lblUserName" />
+                <Label fx:id="lblUserInitial" />
+            </HBox>
+        </VBox>
+    </top>
+    <center>
+        <ScrollPane fitToWidth="true">
+            <StackPane>
+                <FlowPane fx:id="auctionGrid" hgap="14.0" prefWrapLength="900.0" vgap="14.0">
+                    <padding>
+                        <Insets bottom="18.0" left="18.0" right="18.0" top="18.0" />
+                    </padding>
+                </FlowPane>
+                <VBox fx:id="emptyState" alignment="CENTER" managed="false" visible="false">
+                    <Label text="Chưa có phiên đấu giá phù hợp" />
+                    <Button mnemonicParsing="false" onAction="#onViewAllAuctions" text="Xem tất cả" />
+                </VBox>
+            </StackPane>
+        </ScrollPane>
+    </center>
+</BorderPane>

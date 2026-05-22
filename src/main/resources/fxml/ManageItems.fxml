@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.collections.FXCollections?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+<?import java.lang.String?>
+
+<StackPane prefHeight="680.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.ManageItemsController">
+    <BorderPane>
+        <top>
+            <VBox spacing="10.0">
+                <padding><Insets bottom="12.0" left="18.0" right="18.0" top="18.0" /></padding>
+                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                    <VBox>
+                        <Label text="Quản lý sản phẩm">
+                            <font><Font name="System Bold" size="22.0" /></font>
+                        </Label>
+                        <Label text="Thêm, sửa, xóa sản phẩm và theo dõi phiên đấu giá của seller" />
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS" />
+                    <TextField fx:id="txtSearch" onAction="#onSearch" promptText="Tìm sản phẩm..." />
+                    <Button mnemonicParsing="false" onAction="#onAddItem" text="Thêm sản phẩm" />
+                    <Button mnemonicParsing="false" onAction="#onReload" text="Tải lại" />
+                    <Label fx:id="lblClock" text="--:--" />
+                </HBox>
+                <HBox spacing="10.0">
+                    <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Tổng sản phẩm" /><Label fx:id="lblTotal" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                    <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đang live" /><Label fx:id="lblLiveCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                    <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đã bán" /><Label fx:id="lblSoldCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                    <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đã hủy" /><Label fx:id="lblCancelCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                    <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Doanh thu" /><Label fx:id="lblRevenue" text="0đ"><font><Font name="System Bold" size="20.0" /></font></Label><Label fx:id="lblPending" text="" /></VBox>
+                </HBox>
+                <HBox spacing="8.0">
+                    <Button fx:id="tabAll" mnemonicParsing="false" onAction="#onFilter" text="Tất cả" />
+                    <Button fx:id="tabLive" mnemonicParsing="false" onAction="#onFilter" text="Đang chạy" />
+                    <Button fx:id="tabOpen" mnemonicParsing="false" onAction="#onFilter" text="Sắp mở" />
+                    <Button fx:id="tabFinished" mnemonicParsing="false" onAction="#onFilter" text="Đã bán" />
+                    <Button fx:id="tabDraft" mnemonicParsing="false" onAction="#onFilter" text="Nháp" />
+                </HBox>
+                <HBox managed="false" visible="false">
+                    <VBox fx:id="navDash" />
+                    <VBox fx:id="navItems" />
+                    <VBox fx:id="navHistory" />
+                    <VBox fx:id="navProfile" />
+                    <Button fx:id="filterAll" />
+                    <Button fx:id="filterRunning" />
+                    <Button fx:id="filterOpen" />
+                    <Button fx:id="filterFinished" />
+                    <Button fx:id="filterCanceled" />
+                    <VBox fx:id="tableRows" />
+                </HBox>
+            </VBox>
+        </top>
+        <center>
+            <ScrollPane fitToWidth="true">
+                <StackPane>
+                    <VBox fx:id="cardContainer" spacing="10.0">
+                        <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
+                    </VBox>
+                    <VBox fx:id="emptyState" alignment="CENTER" managed="false" visible="false">
+                        <Label text="Seller chưa có sản phẩm" />
+                        <Button mnemonicParsing="false" onAction="#onAddItem" text="Thêm sản phẩm đầu tiên" />
+                    </VBox>
+                </StackPane>
+            </ScrollPane>
+        </center>
+    </BorderPane>
+    <StackPane fx:id="modalOverlay" managed="false" onMouseClicked="#onOverlayClick" visible="false">
+        <VBox alignment="CENTER" maxWidth="420.0" spacing="12.0">
+            <padding><Insets bottom="20.0" left="20.0" right="20.0" top="20.0" /></padding>
+            <Label fx:id="lblModalTitle" text="Xác nhận" />
+            <Label fx:id="lblModalSub" text="Bạn chắc chắn muốn thực hiện thao tác này?" wrapText="true" />
+            <HBox alignment="CENTER_RIGHT" spacing="8.0">
+                <Button mnemonicParsing="false" onAction="#onModalCancel" text="Hủy" />
+                <Button fx:id="btnModalConfirm" mnemonicParsing="false" onAction="#onModalConfirm" text="Xác nhận" />
+            </HBox>
+        </VBox>
+    </StackPane>
+    <StackPane fx:id="dialogOverlay" managed="false" visible="false">
+        <VBox maxWidth="520.0" spacing="10.0">
+            <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
+            <Label fx:id="lblDialogTitle" text="Thêm sản phẩm" />
+            <TextField fx:id="txtItemName" promptText="Tên sản phẩm" />
+            <ComboBox fx:id="cmbCategory" promptText="Danh mục">
+                <items><FXCollections fx:factory="observableArrayList"><String fx:value="Electronics" /><String fx:value="Art" /><String fx:value="Vehicle" /></FXCollections></items>
+            </ComboBox>
+            <TextField fx:id="txtStartPrice" promptText="Giá khởi điểm" />
+            <TextArea fx:id="txtDescription" prefRowCount="4" promptText="Mô tả" />
+            <TextField fx:id="txtStartTime" promptText="yyyy-MM-dd HH:mm" />
+            <TextField fx:id="txtEndTime" promptText="yyyy-MM-dd HH:mm" />
+            <Label fx:id="lblItemError" managed="false" visible="false" wrapText="true" />
+            <HBox alignment="CENTER_RIGHT" spacing="8.0">
+                <Button mnemonicParsing="false" onAction="#onCloseDialog" text="Đóng" />
+                <Button fx:id="btnDialogSubmit" mnemonicParsing="false" onAction="#onSubmitItem" text="Lưu" />
+            </HBox>
+        </VBox>
+    </StackPane>
+</StackPane>

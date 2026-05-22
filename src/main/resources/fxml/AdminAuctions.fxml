@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<StackPane prefHeight="680.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.AdminAuctionsController">
+    <BorderPane>
+        <top>
+            <VBox spacing="10.0">
+                <padding><Insets bottom="12.0" left="18.0" right="18.0" top="18.0" /></padding>
+                <HBox alignment="CENTER_LEFT" spacing="10.0"><VBox><Label text="Admin: Phiên đấu giá" /><Label text="Giám sát phiên, trạng thái và báo cáo" /></VBox><Region HBox.hgrow="ALWAYS" /><Button onAction="#onReload" text="Tải lại" /><Label fx:id="lblClock" text="--:--" /></HBox>
+                <HBox spacing="10.0"><VBox HBox.hgrow="ALWAYS"><Label text="Live" /><Label fx:id="lblLive" text="0" /><Label fx:id="lblLiveSub" text="" /></VBox><VBox HBox.hgrow="ALWAYS"><Label text="Hôm nay" /><Label fx:id="lblToday" text="0" /></VBox><VBox HBox.hgrow="ALWAYS"><Label text="Doanh thu" /><Label fx:id="lblRevenue" text="0đ" /></VBox><VBox HBox.hgrow="ALWAYS"><Label text="Tổng" /><Label fx:id="lblTotal" text="0" /></VBox><VBox HBox.hgrow="ALWAYS"><Label text="Flagged" /><Label fx:id="lblFlagged" text="0" /><Label fx:id="lblFlaggedSub" text="" /></VBox></HBox>
+                <HBox spacing="8.0"><Button fx:id="tabAll" onAction="#onFilter" text="Tất cả" /><Button fx:id="tabLive" onAction="#onFilter" text="Live" /><Button fx:id="tabOpen" onAction="#onFilter" text="Open" /><Button fx:id="tabFinished" onAction="#onFilter" text="Finished" /><Button fx:id="tabFlagged" onAction="#onFilter" text="Flagged" /><Button fx:id="tabCanceled" onAction="#onFilter" text="Canceled" /><Separator orientation="VERTICAL" /><Button fx:id="sortNew" onAction="#onSort" text="Mới" /><Button fx:id="sortEnd" onAction="#onSort" text="Kết thúc" /><Button fx:id="sortPrice" onAction="#onSort" text="Giá" /><Button fx:id="sortBid" onAction="#onSort" text="Bid" /><Button fx:id="sortFlagged" onAction="#onSort" text="Flag" /></HBox>
+                <HBox managed="false" visible="false"><VBox fx:id="navDash" /><VBox fx:id="navUsers" /><VBox fx:id="navAuctions" /><VBox fx:id="navReports" /></HBox>
+            </VBox>
+        </top>
+        <center>
+            <ScrollPane fitToWidth="true"><StackPane><VBox fx:id="cardContainer" spacing="10.0"><padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding></VBox><VBox fx:id="emptyState" alignment="CENTER" managed="false" visible="false"><Label text="Không có phiên" /></VBox></StackPane></ScrollPane>
+        </center>
+    </BorderPane>
+    <StackPane fx:id="modalOverlay" managed="false" onMouseClicked="#onOverlayClick" visible="false"><VBox alignment="CENTER" maxWidth="420.0" spacing="12.0"><padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding><Label fx:id="lblModalTitle" text="Xác nhận" /><Label fx:id="lblModalSub" wrapText="true" /><HBox alignment="CENTER_RIGHT" spacing="8.0"><Button onAction="#onModalCancel" text="Hủy" /><Button fx:id="btnModalConfirm" onAction="#onModalConfirm" text="Xác nhận" /></HBox></VBox></StackPane>
+    <VBox managed="false" visible="false">
+        <Button fx:id="tabOverview" /><Button fx:id="tabUsers" /><Button fx:id="tabAuctions" /><VBox fx:id="paneUsers" /><VBox fx:id="paneAuctions" /><ScrollPane fx:id="paneOverview" />
+        <Label fx:id="lblTotalUsers" /><Label fx:id="lblActiveAuctions" /><Label fx:id="lblTotalRevenue" /><Label fx:id="lblReportCount" /><Label fx:id="lblUserTrend" /><Label fx:id="lblAuctionTrend" /><Label fx:id="lblRevenueTrend" />
+        <Label fx:id="lblRunningCount" /><Label fx:id="lblOpenCount" /><Label fx:id="lblFinishedCount" /><Label fx:id="lblCanceledCount" /><VBox fx:id="recentActivityList" /><VBox fx:id="userTableRows" /><VBox fx:id="emptyUsers" /><TextField fx:id="txtUserSearch" />
+        <Button fx:id="roleAll" /><Button fx:id="roleBidder" /><Button fx:id="roleSeller" /><Button fx:id="roleAdmin" /><Label fx:id="lblUserCount" /><VBox fx:id="auctionTableRows" /><VBox fx:id="emptyAuctions" /><TextField fx:id="txtAuctionSearch" />
+        <Button fx:id="statusAll" /><Button fx:id="statusRunning" /><Button fx:id="statusOpen" /><Button fx:id="statusFinished" /><Button fx:id="statusCanceled" />
+    </VBox>
+</StackPane>
