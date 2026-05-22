@@ -28,7 +28,7 @@ import java.util.List;
 import com.bidvault.NETWORKING.ServerClient;
 import com.bidvault.NETWORKING.Response;
 
-public class ProfileController implements DashboardController {
+public class ProfileController implements DashboardController, ShellAware {
 
     /* ── FXML ── */
     @FXML private Label lblClock;
@@ -52,6 +52,7 @@ public class ProfileController implements DashboardController {
 
     /* ── State ── */
     private User currentUser;
+    private MainShellController shell;
     private static final DecimalFormat FMT = new DecimalFormat("#,###");
 
     private final AuctionRepository auctionRepo = new AuctionRepository();
@@ -62,6 +63,11 @@ public class ProfileController implements DashboardController {
     public void setCurrentUser(User user) {
         this.currentUser = user;
         loadProfile();
+    }
+
+    @Override
+    public void setShell(MainShellController shell) {
+        this.shell = shell;
     }
 
     @FXML
@@ -132,22 +138,28 @@ public class ProfileController implements DashboardController {
         };
         if (lblRole    != null) lblRole.setText(roleStr);
         if (lblRolePill != null) lblRolePill.setText(roleStr);
+        if (txtEditFullName != null) txtEditFullName.setText(name);
+        if (txtEditUsername != null) txtEditUsername.setText(currentUser.getUsername());
+        if (txtEditEmail != null) txtEditEmail.setText(currentUser.getEmail() != null ? currentUser.getEmail() : "");
+        if (txtEditRole != null) txtEditRole.setText(roleStr);
 
         // Màu avatar + role pill theo role
+        if (avatarCircle != null) avatarCircle.setStyle("-fx-fill: #2563eb;");
+        if (lblRolePill != null) lblRolePill.setStyle("-fx-background-color: #dbeafe; -fx-background-radius: 999; -fx-text-fill: #1d4ed8; -fx-font-weight: bold; -fx-padding: 5 12;");
         switch (role) {
             case SELLER -> {
                 if (avatarCircle != null) avatarCircle.setStyle("-fx-fill: #E65100;");
-                if (lblRolePill  != null) lblRolePill.getStyleClass().add("role-pill-seller");
+                if (lblRolePill  != null) lblRolePill.setStyle("-fx-background-color: #ffedd5; -fx-background-radius: 999; -fx-text-fill: #c2410c; -fx-font-weight: bold; -fx-padding: 5 12;");
             }
             case ADMIN -> {
                 if (avatarCircle != null) avatarCircle.setStyle("-fx-fill: #C62828;");
-                lblRolePill.getStyleClass().add("role-pill-admin");
+                if (lblRolePill != null) lblRolePill.setStyle("-fx-background-color: #fee2e2; -fx-background-radius: 999; -fx-text-fill: #b91c1c; -fx-font-weight: bold; -fx-padding: 5 12;");
             }
             default -> {}  // BIDDER: default purple
         }
 
         if (currentUser.isBanned()) {
-            if (lblStatus != null) { lblStatus.setText("Bị khóa"); lblStatus.getStyleClass().remove("info-val-ok"); lblStatus.getStyleClass().add("info-val-warn"); }
+            if (lblStatus != null) { lblStatus.setText("Bị khóa"); lblStatus.setStyle("-fx-text-fill: #b91c1c; -fx-font-weight: bold;"); }
         } else {
             if (lblStatus != null) lblStatus.setText("Hoạt động");
         }
@@ -264,14 +276,18 @@ public class ProfileController implements DashboardController {
                 long totalAuctions = auctionRepo.findAll().size();
                 long liveAuctions  = auctionRepo.findActive().size();
                 long totalItems    = itemRepo.findAll().size();
+                long platformRevenue = auctionRepo.findAll().stream()
+                        .filter(a -> a.getStatus() == AuctionStatus.FINISHED || a.getStatus() == AuctionStatus.PAID)
+                        .mapToLong(a -> (long) (a.getCurrentPrice() * 0.05))
+                        .sum();
 
                 data.stat1 = (int) totalUsers;
                 data.stat2 = (int) liveAuctions;
-                data.stat3 = 0;
+                data.stat3 = platformRevenue;
                 data.stat4 = (int) totalItems;
                 data.stat1Key = "Người dùng";
                 data.stat2Key = "Phiên live";
-                data.stat3Key = "Doanh thu";
+                data.stat3Key = "Doanh thu sàn";
                 data.stat4Key = "Sản phẩm";
 
                 // Activity: 5 phiên gần nhất
@@ -329,37 +345,53 @@ public class ProfileController implements DashboardController {
 
             HBox row = new HBox(12);
             row.setAlignment(Pos.CENTER_LEFT);
-            row.getStyleClass().add(isLast ? "activity-row-last" : "activity-row");
+            row.setStyle("-fx-background-color: #f8fafc; -fx-background-radius: 8; -fx-padding: 10;");
 
             // Icon box
             StackPane iconBox = new StackPane();
-            iconBox.getStyleClass().add("act-icon-box");
+            iconBox.setMinSize(34, 34);
+            iconBox.setStyle("-fx-background-color: #dbeafe; -fx-background-radius: 8;");
             Label icon = new Label(act.icon);
-            icon.getStyleClass().add("act-icon");
+            icon.setStyle("-fx-font-weight: bold;");
             iconBox.getChildren().add(icon);
 
             // Info
             VBox info = new VBox(2);
             HBox.setHgrow(info, Priority.ALWAYS);
             Label title = new Label(act.title);
-            title.getStyleClass().add("act-title");
+            title.setStyle("-fx-text-fill: #0f172a; -fx-font-weight: bold;");
             title.setMaxWidth(180);
             Label sub = new Label(act.subtitle);
-            sub.getStyleClass().add("act-sub");
+            sub.setStyle("-fx-text-fill: #64748b;");
             info.getChildren().addAll(title, sub);
 
             // Right
             VBox right = new VBox(2);
             right.setAlignment(Pos.TOP_RIGHT);
             Label amount = new Label(act.amount);
-            amount.getStyleClass().add("act-amount");
+            amount.setStyle("-fx-text-fill: #0f172a; -fx-font-weight: bold;");
             Label status = new Label(act.statusText);
-            status.getStyleClass().add(act.statusStyle);
+            status.setStyle(activityStatusStyle(act.statusStyle));
             right.getChildren().addAll(amount, status);
 
             row.getChildren().addAll(iconBox, info, right);
             activityList.getChildren().add(row);
         }
+    }
+
+    private String activityStatusStyle(String statusStyle) {
+        String color = switch (statusStyle) {
+            case "act-status-live" -> "#1d4ed8";
+            case "act-status-win"  -> "#15803d";
+            default                -> "#b91c1c";
+        };
+        String background = switch (statusStyle) {
+            case "act-status-live" -> "#dbeafe";
+            case "act-status-win"  -> "#dcfce7";
+            default                -> "#fee2e2";
+        };
+        return "-fx-background-color: " + background + "; -fx-background-radius: 999; -fx-text-fill: "
+                + color + "; -fx-font-size: 11; -fx-font-weight: bold; -fx-padding: 3 8;";
     }
 
     /* ══════════════════════════════════════════════
@@ -462,6 +494,8 @@ public class ProfileController implements DashboardController {
     @FXML
     private void onLogout() {
         try {
+            if (currentUser != null) currentUser.logout();
+            ServerClient.getInstance().disconnect();
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Login.fxml"));
             Parent root = loader.load();
             Stage stage = getStage();
@@ -471,6 +505,10 @@ public class ProfileController implements DashboardController {
 
     private void navigateTo(String path) {
         try {
+            if (shell != null) {
+                shell.loadScreen(path);
+                return;
+            }
             FXMLLoader loader = new FXMLLoader(getClass().getResource(path));
             Parent root = loader.load();
             Object ctrl = loader.getController();
@@ -508,11 +546,26 @@ public class ProfileController implements DashboardController {
         String newPassword = txtNewPass       != null ? txtNewPass.getText()               : "";
         String confirmPass = txtConfirmPass   != null ? txtConfirmPass.getText()           : "";
 
-        // Dùng giá trị hiện tại nếu field bỏ trống
-        if (fullName.isBlank()) fullName = currentUser.getFullName() != null
-                ? currentUser.getFullName() : currentUser.getUsername();
-        if (email.isBlank())    email    = currentUser.getEmail() != null
-                ? currentUser.getEmail() : "";
+        if (fullName.isBlank()) {
+            showError("Họ tên không được để trống");
+            return;
+        }
+        if (email.isBlank()) {
+            showError("Email không được để trống");
+            return;
+        }
+        if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            showError("Email không hợp lệ");
+            return;
+        }
+        if (!newPassword.isBlank() && oldPassword.isBlank()) {
+            showError("Vui lòng nhập mật khẩu cũ khi đổi mật khẩu");
+            return;
+        }
+        if (newPassword.isBlank() && !confirmPass.isBlank()) {
+            showError("Vui lòng nhập mật khẩu mới");
+            return;
+        }
 
         // Validate mật khẩu xác nhận
         if (!newPassword.isBlank() && !newPassword.equals(confirmPass)) {

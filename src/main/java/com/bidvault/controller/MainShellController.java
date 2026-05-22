@@ -2,6 +2,7 @@ package com.bidvault.controller;
 
 import com.bidvault.USER_HIERACHY.User;
 import com.bidvault.USER_HIERACHY.UserRole;
+import com.bidvault.NETWORKING.ServerClient;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
@@ -89,16 +90,24 @@ public class MainShellController {
 
         // Hiện nav Admin
         if (user.getRole() == UserRole.ADMIN) {
+            if (navAuctions != null) { navAuctions.setVisible(false); navAuctions.setManaged(false); }
+            if (navHistory != null) { navHistory.setVisible(false); navHistory.setManaged(false); }
             if (navAdminUsers    != null) { navAdminUsers.setVisible(true);    navAdminUsers.setManaged(true); }
             if (navAdminAuctions != null) { navAdminAuctions.setVisible(true); navAdminAuctions.setManaged(true); }
-            if (navAdminMod      != null) { navAdminMod.setVisible(true);      navAdminMod.setManaged(true); }
-            if (navAdminReports  != null) { navAdminReports.setVisible(true);  navAdminReports.setManaged(true); }
+            if (navAdminMod      != null) { navAdminMod.setVisible(false);      navAdminMod.setManaged(false); }
+            if (navAdminReports  != null) { navAdminReports.setVisible(false);  navAdminReports.setManaged(false); }
         }
 
         // Load màn hình mặc định
-        loadScreen("/fxml/Dashboard.fxml");
-        setActive(navAuctions);
-        if (lblPageTitle != null) lblPageTitle.setText("Phiên đấu giá");
+        if (user.getRole() == UserRole.ADMIN) {
+            loadScreen("/fxml/AdminPanel.fxml");
+            setActive(navAdminUsers);
+            if (lblPageTitle != null) lblPageTitle.setText("Người dùng");
+        } else {
+            loadScreen("/fxml/Dashboard.fxml");
+            setActive(navAuctions);
+            if (lblPageTitle != null) lblPageTitle.setText("Phiên đấu giá");
+        }
     }
 
     // ── Nav handlers (khớp với onAction trong FXML) ───
@@ -108,9 +117,9 @@ public class MainShellController {
     @FXML private void onNavAccount()     { setActive(navAccount);     setTitle("Tài khoản");       loadScreen("/fxml/Profile.fxml"); }
     @FXML private void onNavSeller()      { setActive(navSeller);      setTitle("Quản lý bán");     loadScreen("/fxml/ManageItems.fxml"); }
     @FXML private void onNavAdminUsers()  { setActive(navAdminUsers);  setTitle("Người dùng");      loadScreen("/fxml/AdminPanel.fxml"); }
-    @FXML private void onNavAdminAuctions(){ setActive(navAdminAuctions); setTitle("Phiên đấu giá"); loadScreen("/fxml/AdminPanel.fxml"); }
-    @FXML private void onNavAdminMod()    { setActive(navAdminMod);    setTitle("Duyệt sản phẩm");  loadScreen("/fxml/AdminPanel.fxml"); }
-    @FXML private void onNavAdminReports(){ setActive(navAdminReports); setTitle("Báo cáo");        loadScreen("/fxml/AdminPanel.fxml"); }
+    @FXML private void onNavAdminAuctions(){ setActive(navAdminAuctions); setTitle("Phiên đấu giá"); loadScreen("/fxml/AdminAuctions.fxml"); }
+    @FXML private void onNavAdminMod()    { setActive(navAdminUsers);  setTitle("Người dùng");      loadScreen("/fxml/AdminPanel.fxml"); }
+    @FXML private void onNavAdminReports(){ setActive(navAdminUsers);  setTitle("Người dùng");      loadScreen("/fxml/AdminPanel.fxml"); }
 
     // ── Topbar handlers ───────────────────────
     @FXML private void onOpenNotif()   { showNotifPopup(); }
@@ -118,6 +127,8 @@ public class MainShellController {
 
     @FXML private void onLogout() {
         try {
+            if (currentUser != null) currentUser.logout();
+            ServerClient.getInstance().disconnect();
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Login.fxml"));
             Parent root = loader.load();
             Stage stage = (Stage) contentPane.getScene().getWindow();

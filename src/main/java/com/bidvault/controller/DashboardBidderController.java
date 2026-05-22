@@ -577,7 +577,16 @@ public class DashboardBidderController implements DashboardController {
                     ? detail.sellerName.substring(0, 2).toUpperCase() : "??";
             detail.sellerRating = 4.8;
             detail.category    = auction.getCategoryLabel();
-            detail.description = "";
+            detail.description = auction.getItemDescription();
+            if (detail.description == null || detail.description.isBlank()) {
+                var dbAuction = auctionRepo.findById(auction.getAuctionId());
+                if (dbAuction != null) {
+                    var item = new com.bidvault.DATA.ItemRepository().findById(dbAuction.getItemId());
+                    if (item != null && item.getDescription() != null) {
+                        detail.description = item.getDescription();
+                    }
+                }
+            }
             detail.currentPrice  = (long) auction.getCurrentPriceRaw();
             detail.startPrice    = (long) auction.getStartPrice();
             detail.minIncrement  = 100_000L;

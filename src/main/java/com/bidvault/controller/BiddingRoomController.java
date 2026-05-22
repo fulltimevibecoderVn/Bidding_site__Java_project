@@ -297,6 +297,10 @@ public class BiddingRoomController implements DashboardController {
         lblBidCount.setText(String.valueOf(room.bidCount));
         lblViewers.setText(String.valueOf(room.viewers));
         lblViewersBadge.setText("● " + room.viewers + " người xem");
+        if (lblSeller != null) lblSeller.setText(room.sellerName != null && !room.sellerName.isBlank() ? room.sellerName : "-");
+        if (lblCategory != null) lblCategory.setText(resolveCategoryLabel());
+        if (lblStartPrice != null) lblStartPrice.setText(formatPrice(room.startPrice));
+        if (lblEndTime != null) lblEndTime.setText(room.secondsRemaining > 0 ? "Còn " + formatDuration(room.secondsRemaining) : "Đã kết thúc");
 
         // Countdown
         startCountdown(room.secondsRemaining);
@@ -321,6 +325,30 @@ public class BiddingRoomController implements DashboardController {
         // Bottom bar
         refreshMinHint();
         applyStateUI();
+    }
+
+    private String resolveCategoryLabel() {
+        if (room == null || room.auctionId == null) return "-";
+        try {
+            var auction = new com.bidvault.DATA.AuctionRepository().findById(room.auctionId);
+            if (auction == null) return "-";
+            var item = new com.bidvault.DATA.ItemRepository().findById(auction.getItemId());
+            if (item == null || item.getCategory() == null) return "-";
+            return switch (item.getCategory()) {
+                case ELECTRONICS -> "Điện tử";
+                case ART -> "Nghệ thuật";
+                case VEHICLE -> "Xe";
+                default -> "Khác";
+            };
+        } catch (Exception ignored) {
+            return "-";
+        }
+    }
+
+    private String formatDuration(long seconds) {
+        long h = seconds / 3600;
+        long m = (seconds % 3600) / 60;
+        return h > 0 ? h + "g " + m + "p" : m + "p";
     }
 
     /* ── Price hero ─────────────────────────────── */

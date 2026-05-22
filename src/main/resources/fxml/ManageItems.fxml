@@ -17,7 +17,7 @@
                         <Label text="Quản lý sản phẩm">
                             <font><Font name="System Bold" size="22.0" /></font>
                         </Label>
-                        <Label text="Thêm, sửa, xóa sản phẩm và theo dõi phiên đấu giá của seller" />
+                        <Label text="Thêm, sửa, xóa sản phẩm và quản lý phiên đấu giá của seller" />
                     </VBox>
                     <Region HBox.hgrow="ALWAYS" />
                     <TextField fx:id="txtSearch" onAction="#onSearch" promptText="Tìm sản phẩm..." />
@@ -37,7 +37,6 @@
                     <Button fx:id="tabLive" mnemonicParsing="false" onAction="#onFilter" text="Đang chạy" />
                     <Button fx:id="tabOpen" mnemonicParsing="false" onAction="#onFilter" text="Sắp mở" />
                     <Button fx:id="tabFinished" mnemonicParsing="false" onAction="#onFilter" text="Đã bán" />
-                    <Button fx:id="tabDraft" mnemonicParsing="false" onAction="#onFilter" text="Nháp" />
                 </HBox>
                 <HBox managed="false" visible="false">
                     <VBox fx:id="navDash" />
@@ -54,17 +53,26 @@
             </VBox>
         </top>
         <center>
-            <ScrollPane fitToWidth="true">
-                <StackPane>
-                    <VBox fx:id="cardContainer" spacing="10.0">
-                        <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
-                    </VBox>
-                    <VBox fx:id="emptyState" alignment="CENTER" managed="false" visible="false">
-                        <Label text="Seller chưa có sản phẩm" />
-                        <Button mnemonicParsing="false" onAction="#onAddItem" text="Thêm sản phẩm đầu tiên" />
-                    </VBox>
-                </StackPane>
-            </ScrollPane>
+            <VBox spacing="8.0">
+                <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
+                <TableView fx:id="itemTable" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colItemName" prefWidth="220.0" text="Sản phẩm" />
+                        <TableColumn fx:id="colSeller" prefWidth="150.0" text="Seller" />
+                        <TableColumn fx:id="colCategory" prefWidth="100.0" text="Danh mục" />
+                        <TableColumn fx:id="colStatus" prefWidth="100.0" text="Trạng thái" />
+                        <TableColumn fx:id="colPrice" prefWidth="140.0" text="Giá hiện tại" />
+                        <TableColumn fx:id="colBidCount" prefWidth="80.0" text="Bid" />
+                        <TableColumn fx:id="colTime" prefWidth="120.0" text="Thời gian" />
+                        <TableColumn fx:id="colItemActions" prefWidth="170.0" text="Thao tác" />
+                    </columns>
+                </TableView>
+                <VBox fx:id="cardContainer" managed="false" visible="false" />
+                <VBox fx:id="emptyState" alignment="CENTER" managed="false" visible="false">
+                    <Label text="Chưa có sản phẩm" />
+                    <Button mnemonicParsing="false" onAction="#onAddItem" text="Thêm sản phẩm đầu tiên" />
+                </VBox>
+            </VBox>
         </center>
     </BorderPane>
     <StackPane fx:id="modalOverlay" managed="false" onMouseClicked="#onOverlayClick" visible="false">
@@ -88,8 +96,18 @@
             </ComboBox>
             <TextField fx:id="txtStartPrice" promptText="Giá khởi điểm" />
             <TextArea fx:id="txtDescription" prefRowCount="4" promptText="Mô tả" />
-            <TextField fx:id="txtStartTime" promptText="yyyy-MM-dd HH:mm" />
-            <TextField fx:id="txtEndTime" promptText="yyyy-MM-dd HH:mm" />
+            <Label text="Thời gian bắt đầu phiên đấu giá" />
+            <HBox spacing="8.0">
+                <DatePicker fx:id="dpStartDate" />
+                <ComboBox fx:id="cmbStartHour" prefWidth="70.0" />
+                <ComboBox fx:id="cmbStartMinute" prefWidth="70.0" />
+            </HBox>
+            <Label text="Thời gian kết thúc phiên đấu giá" />
+            <HBox spacing="8.0">
+                <DatePicker fx:id="dpEndDate" />
+                <ComboBox fx:id="cmbEndHour" prefWidth="70.0" />
+                <ComboBox fx:id="cmbEndMinute" prefWidth="70.0" />
+            </HBox>
             <Label fx:id="lblItemError" managed="false" visible="false" wrapText="true" />
             <HBox alignment="CENTER_RIGHT" spacing="8.0">
                 <Button mnemonicParsing="false" onAction="#onCloseDialog" text="Đóng" />

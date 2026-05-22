@@ -92,7 +92,7 @@
                         </VBox>
                     </TitledPane>
                     <HBox spacing="8.0">
-                        <Button fx:id="btnWatch" mnemonicParsing="false" onAction="#onToggleWatch" text="Theo dõi" />
+                        <Button fx:id="btnWatch" managed="false" mnemonicParsing="false" onAction="#onToggleWatch" text="" visible="false" />
                         <Button fx:id="btnAutoBid" mnemonicParsing="false" onAction="#onToggleAutoBid" text="Auto-bid" />
                         <Button fx:id="btnPlaceBid" mnemonicParsing="false" onAction="#onPlaceBid" text="Đặt giá" />
                     </HBox>

@@ -16,10 +16,15 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -39,7 +44,7 @@ import java.util.stream.Collectors;
  *  - Confirm modal (bottom sheet) trước khi Khóa / Mở khóa / Xóa
  *  - Đổi vai trò (Bidder ↔ Seller)
  */
-public class UserManagementController implements DashboardController {
+public class UserManagementController implements DashboardController, ShellAware {
 
     /* ══ FXML ══════════════════════════════════ */
     @FXML private Label  lblClock;
@@ -47,6 +52,9 @@ public class UserManagementController implements DashboardController {
     @FXML private Button tabAll, tabBidder, tabSeller, tabBanned, tabNew;
     @FXML private VBox   userContainer, emptyState;
     @FXML private VBox   navDash, navUsers, navAuctions, navReports;
+    @FXML private TableView<AdminUserRecord> userTable;
+    @FXML private TableColumn<AdminUserRecord, String> colUserName, colUsername, colEmail, colRole, colStatus;
+    @FXML private TableColumn<AdminUserRecord, AdminUserRecord> colActions;
 
     /* modal */
     @FXML private StackPane modalOverlay;
@@ -59,6 +67,7 @@ public class UserManagementController implements DashboardController {
     private String  searchKeyword = "";
     private Runnable pendingAction;
     private Timer   clockTimer;
+    private MainShellController shell;
     private final com.bidvault.DATA.UserRepository userRepo = new com.bidvault.DATA.UserRepository();
 
     /* ══ AdminUserRecord — nội bộ ══════════════ */
@@ -107,11 +116,17 @@ public class UserManagementController implements DashboardController {
         loadData();
     }
 
+    @Override
+    public void setShell(MainShellController shell) {
+        this.shell = shell;
+    }
+
     /* ══ initialize() ═══════════════════════════ */
     @FXML
     public void initialize() {
         updateClock();
         startClock();
+        setupTable();
     }
 
     @FXML
@@ -135,7 +150,7 @@ public class UserManagementController implements DashboardController {
                             u.getEmail() != null ? u.getEmail() : "",
                             u.getUsername(),
                             u.getRole() == UserRole.SELLER ? Role.SELLER
-                                    : u.getRole() == UserRole.ADMIN ? Role.SELLER : Role.BIDDER,
+                                    : u.getRole() == UserRole.ADMIN ? Role.ADMIN : Role.BIDDER,
                             status,
                             "—", "—",
                             0, 0, 0, "", "", null, 0, true
@@ -211,14 +226,55 @@ public class UserManagementController implements DashboardController {
             })
             .collect(Collectors.toList());
 
-        userContainer.getChildren().clear();
+        if (userContainer != null) userContainer.getChildren().clear();
         boolean empty = filtered.isEmpty();
         emptyState.setVisible(empty);
         emptyState.setManaged(empty);
 
-        for (AdminUserRecord u : filtered) {
-            userContainer.getChildren().add(buildUserCard(u));
+        if (userTable != null) {
+            userTable.setItems(FXCollections.observableArrayList(filtered));
+        } else if (userContainer != null) {
+            for (AdminUserRecord u : filtered) {
+                userContainer.getChildren().add(buildUserCard(u));
+            }
         }
+    }
+
+    private void setupTable() {
+        if (userTable == null) return;
+        colUserName.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().fullName));
+        colUsername.setCellValueFactory(c -> new SimpleStringProperty("@" + c.getValue().username));
+        colEmail.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().email));
+        colRole.setCellValueFactory(c -> new SimpleStringProperty(roleName(c.getValue().role)));
+        colStatus.setCellValueFactory(c -> new SimpleStringProperty(statusText(c.getValue().status)));
+        colActions.setCellValueFactory(c -> new javafx.beans.property.SimpleObjectProperty<>(c.getValue()));
+        colActions.setCellFactory(col -> new TableCell<>() {
+            private final Button toggle = new Button();
+            private final Button delete = new Button("Xóa");
+            private final HBox box = new HBox(6, toggle, delete);
+            {
+                toggle.setOnAction(e -> {
+                    AdminUserRecord rec = getItem();
+                    if (rec == null) return;
+                    if (rec.status == UserStatus.BANNED) doUnban(rec);
+                    else doBan(rec);
+                });
+                delete.setOnAction(e -> {
+                    AdminUserRecord rec = getItem();
+                    if (rec == null) return;
+                    showModal("Xóa tài khoản?", "Xóa " + rec.fullName + " khỏi hệ thống.", "danger", "Xóa", () -> doDelete(rec));
+                });
+            }
+            @Override protected void updateItem(AdminUserRecord rec, boolean empty) {
+                super.updateItem(rec, empty);
+                if (empty || rec == null) {
+                    setGraphic(null);
+                    return;
+                }
+                toggle.setText(rec.status == UserStatus.BANNED ? "Mở khóa" : "Khóa");
+                setGraphic(box);
+            }
+        });
     }
 
     /* ══ Build one user card ══════════════════════ */
@@ -538,8 +594,12 @@ public class UserManagementController implements DashboardController {
             Object ctrl = loader.getController();
             if (ctrl instanceof DashboardController dc && currentUser != null)
                 dc.setCurrentUser(currentUser);
+            if (shell != null) {
+                shell.loadScreen(path);
+                return;
+            }
             Stage stage = (Stage) lblClock.getScene().getWindow();
-            stage.setScene(new Scene(root, 390, 844));
+            stage.setScene(new Scene(root, stage.getWidth(), stage.getHeight()));
         } catch (Exception ex) { ex.printStackTrace(); }
     }
 

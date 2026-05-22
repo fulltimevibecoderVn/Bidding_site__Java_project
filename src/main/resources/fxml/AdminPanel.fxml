@@ -29,18 +29,26 @@
                     <Button fx:id="tabBanned" mnemonicParsing="false" onAction="#onFilter" text="Bị khóa" />
                     <Button fx:id="tabNew" mnemonicParsing="false" onAction="#onFilter" text="Mới" />
                     <Region HBox.hgrow="ALWAYS" />
-                    <Button mnemonicParsing="false" onAction="#onNavAuctions" text="Quản lý phiên" />
                 </HBox>
                 <HBox managed="false" visible="false"><VBox fx:id="navDash" /><VBox fx:id="navUsers" /><VBox fx:id="navAuctions" /><VBox fx:id="navReports" /></HBox>
             </VBox>
         </top>
         <center>
-            <ScrollPane fitToWidth="true">
-                <StackPane>
-                    <VBox fx:id="userContainer" spacing="10.0"><padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding></VBox>
-                    <VBox fx:id="emptyState" alignment="CENTER" managed="false" visible="false"><Label text="Không có người dùng phù hợp" /></VBox>
-                </StackPane>
-            </ScrollPane>
+            <VBox spacing="8.0">
+                <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
+                <TableView fx:id="userTable" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colUserName" prefWidth="180.0" text="Người dùng" />
+                        <TableColumn fx:id="colUsername" prefWidth="140.0" text="Username" />
+                        <TableColumn fx:id="colEmail" prefWidth="220.0" text="Email" />
+                        <TableColumn fx:id="colRole" prefWidth="110.0" text="Vai trò" />
+                        <TableColumn fx:id="colStatus" prefWidth="120.0" text="Trạng thái" />
+                        <TableColumn fx:id="colActions" prefWidth="190.0" text="Thao tác" />
+                    </columns>
+                </TableView>
+                <VBox fx:id="emptyState" alignment="CENTER" managed="false" visible="false"><Label text="Không có người dùng phù hợp" /></VBox>
+                <VBox fx:id="userContainer" managed="false" visible="false" />
+            </VBox>
         </center>
     </BorderPane>
     <StackPane fx:id="modalOverlay" managed="false" onMouseClicked="#onOverlayClick" visible="false">

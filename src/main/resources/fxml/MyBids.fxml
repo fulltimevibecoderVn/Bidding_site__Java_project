@@ -14,7 +14,7 @@
                     <Label text="Lịch sử đấu giá">
                         <font><Font name="System Bold" size="22.0" /></font>
                     </Label>
-                    <Label fx:id="lblSubtitle" text="Theo dõi các phiên bạn đã tham gia" />
+                    <Label fx:id="lblSubtitle" text="Các phiên bạn đã tham gia" />
                 </VBox>
                 <Region HBox.hgrow="ALWAYS" />
                 <TextField fx:id="txtSearch" onAction="#onSearch" promptText="Tìm sản phẩm..." />

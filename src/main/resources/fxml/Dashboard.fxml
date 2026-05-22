@@ -22,7 +22,6 @@
                 <Region HBox.hgrow="ALWAYS" />
                 <TextField fx:id="txtSearch" onAction="#onSearch" promptText="Tìm phiên đấu giá..." />
                 <ComboBox fx:id="cmbSort" onAction="#onSortChange" prefWidth="160.0" />
-                <Button mnemonicParsing="false" onAction="#onNotification" text="Thông báo" />
                 <StackPane>
                     <Label fx:id="lblAvatar" text="U" />
                     <Circle fx:id="notifDot" radius="4.0" translateX="9.0" translateY="-8.0" />
@@ -35,7 +34,7 @@
                 <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Sắp kết thúc" /><Label fx:id="lblEndingSoon" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
                 <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đã thắng" /><Label fx:id="lblWinCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
                 <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Bid đang tham gia" /><Label fx:id="lblActiveCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Theo dõi" /><Label fx:id="lblWatchCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                <VBox fx:id="watchStatBox" managed="false" visible="false" spacing="3.0" HBox.hgrow="ALWAYS"><Label text="" /><Label fx:id="lblWatchCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
             </HBox>
             <HBox spacing="8.0">
                 <Button fx:id="chipRunning" mnemonicParsing="false" onAction="#onFilterTab" text="Đang chạy" />

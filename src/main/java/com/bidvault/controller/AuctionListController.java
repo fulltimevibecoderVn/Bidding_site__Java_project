@@ -186,7 +186,7 @@ public class AuctionListController implements DashboardController {
         clicked.getStyleClass().add("ftab-on");
 
         if      (clicked == tabLive)  activeFilter = "live";
-        else if (clicked == tabWatch) activeFilter = "watch";
+        else if (clicked == tabWatch) activeFilter = "all";
         else if (clicked == tabElec)  activeFilter = "elec";
         else if (clicked == tabArt)   activeFilter = "art";
         else if (clicked == tabVeh)   activeFilter = "veh";
@@ -221,7 +221,6 @@ public class AuctionListController implements DashboardController {
         List<AuctionItem> filtered = allItems.stream()
                 .filter(a -> switch (activeFilter) {
                     case "live"  -> a.statusStyle.contains("live");
-                    case "watch" -> a.watching;
                     case "elec"  -> a.category.equals("elec");
                     case "art"   -> a.category.equals("art");
                     case "veh"   -> a.category.equals("veh");
@@ -255,8 +254,6 @@ public class AuctionListController implements DashboardController {
     private VBox buildCard(AuctionItem item) {
         VBox card = new VBox(0);
         card.getStyleClass().add("auction-card");
-        if (item.watching) card.getStyleClass().add("auction-card-watching");
-
         // Seller không được đặt giá cho sản phẩm của chính mình
         boolean isOwner = currentUser != null
                 && item.sellerId != null
@@ -307,26 +304,10 @@ public class AuctionListController implements DashboardController {
         VBox right = new VBox(6);
         right.setAlignment(Pos.TOP_RIGHT);
 
-        Button watchBtn = new Button(item.watching ? "★" : "☆");
-        watchBtn.getStyleClass().add(item.watching ? "watch-btn watch-btn-on" : "watch-btn");
-        watchBtn.setOnAction(e -> {
-            e.consume();
-            item.watching = !item.watching;
-            if (item.watching) {
-                card.getStyleClass().add("auction-card-watching");
-                watchBtn.setText("★");
-                watchBtn.getStyleClass().add("watch-btn-on");
-            } else {
-                card.getStyleClass().remove("auction-card-watching");
-                watchBtn.setText("☆");
-                watchBtn.getStyleClass().remove("watch-btn-on");
-            }
-        });
-
         Label statusPill = new Label(item.statusLabel);
         statusPill.getStyleClass().addAll("status-pill", item.statusStyle);
 
-        right.getChildren().addAll(watchBtn, statusPill);
+        right.getChildren().add(statusPill);
         topRow.getChildren().addAll(thumb, info, right);
 
         VBox timerSection = new VBox(3);

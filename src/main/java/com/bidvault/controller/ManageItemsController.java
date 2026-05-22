@@ -6,12 +6,16 @@ import com.bidvault.ITEM_HIERACHY.Electronics;
 import com.bidvault.ITEM_HIERACHY.Item;
 import com.bidvault.ITEM_HIERACHY.ItemCategory;
 import com.bidvault.USER_HIERACHY.User;
+import com.bidvault.USER_HIERACHY.UserRole;
 import com.bidvault.service.AuctionService;
 import com.bidvault.model.Auction;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.application.Platform;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -22,6 +26,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.DatePicker;
 import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 import java.text.DecimalFormat;
@@ -33,7 +38,7 @@ import java.util.Timer;
 import java.util.TimerTask;
 import java.util.stream.Collectors;
 
-public class ManageItemsController implements DashboardController {
+public class ManageItemsController implements DashboardController, ShellAware {
 
     /* ── FXML — header ──────────────────────── */
     @FXML private Label  lblClock;
@@ -59,16 +64,22 @@ public class ManageItemsController implements DashboardController {
     @FXML private VBox   tableRows;
     @FXML private TextField txtSearch;
     @FXML private Button filterAll, filterRunning, filterOpen, filterFinished, filterCanceled;
+    @FXML private TableView<SellerItem> itemTable;
+    @FXML private TableColumn<SellerItem, String> colItemName, colSeller, colCategory, colStatus, colPrice, colBidCount, colTime;
+    @FXML private TableColumn<SellerItem, SellerItem> colItemActions;
     @FXML private StackPane dialogOverlay;
     @FXML private Label  lblDialogTitle;
     @FXML private Button btnDialogSubmit;
     @FXML private TextField txtItemName, txtStartPrice, txtStartTime, txtEndTime;
+    @FXML private DatePicker dpStartDate, dpEndDate;
+    @FXML private ComboBox<String> cmbStartHour, cmbStartMinute, cmbEndHour, cmbEndMinute;
     @FXML private TextArea  txtDescription;
     @FXML private ComboBox<String> cmbCategory;
     @FXML private Label  lblItemError;
 
     /* ── State ──────────────────────────────── */
     private User   currentUser;
+    private MainShellController shell;
     private String activeFilter = "ALL";
     private Runnable pendingAction;
     private Timer  clockTimer;
@@ -83,7 +94,7 @@ public class ManageItemsController implements DashboardController {
     public enum ItemStatus { RUNNING, OPEN, FINISHED, CANCELED, DRAFT }
 
     public static class SellerItem {
-        public String id, itemId, name, category;
+        public String id, itemId, name, category, sellerName;
         public String priceLabel, baseLabel;
         public String timerLabel;
         public double timerRatio;
@@ -105,6 +116,12 @@ public class ManageItemsController implements DashboardController {
     @Override
     public void setCurrentUser(User user) {
         this.currentUser = user;
+        loadData();
+    }
+
+    @Override
+    public void setShell(MainShellController shell) {
+        this.shell = shell;
     }
 
     /* ══════════════════════════════════════════
@@ -114,6 +131,8 @@ public class ManageItemsController implements DashboardController {
     public void initialize() {
         updateClock();
         startClock();
+        setupTable();
+        setupDateTimeControls();
         loadData();
     }
 
@@ -144,14 +163,19 @@ public class ManageItemsController implements DashboardController {
             protected List<SellerItem> call() {
                 List<SellerItem> result = new ArrayList<>();
 
-                // Lấy tất cả items của seller
-                List<Item> items = itemRepo.findBySeller(currentUser.getId());
+                List<Item> items = currentUser.getRole() == UserRole.ADMIN
+                        ? itemRepo.findAll()
+                        : itemRepo.findBySeller(currentUser.getId());
 
                 for (Item item : items) {
                     SellerItem si = new SellerItem();
                     si.itemId   = item.getId();
                     si.name     = item.getName();
                     si.category = categoryShort(item.getCategory());
+                    User seller = new com.bidvault.DATA.UserRepository().findById(item.getSellerId());
+                    si.sellerName = seller != null
+                            ? (seller.getFullName() != null && !seller.getFullName().isBlank() ? seller.getFullName() : seller.getUsername())
+                            : item.getSellerId();
 
                     // Tìm auction tương ứng với item này
                     com.bidvault.AUCTION_CORE.Auction auction =
@@ -161,9 +185,9 @@ public class ManageItemsController implements DashboardController {
                         // Chưa có phiên = DRAFT
                         si.id          = item.getId().substring(0, 8);
                         si.auctionId   = null;
-                        si.status      = ItemStatus.DRAFT;
+                        si.status      = ItemStatus.OPEN;
                         si.priceLabel  = FMT.format((long) item.getStartPrice()) + "đ";
-                        si.baseLabel   = "Chưa tạo phiên đấu giá";
+                        si.baseLabel   = "Chưa có phiên";
                         si.timerLabel  = "";
                         si.timerRatio  = 0;
                         si.bidCount    = 0;
@@ -269,14 +293,13 @@ public class ManageItemsController implements DashboardController {
     private void onFilter(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
         for (Button b : new Button[]{tabAll, tabLive, tabOpen, tabFinished, tabDraft}) {
-            b.getStyleClass().remove("ftab-on");
+            if (b != null) b.getStyleClass().remove("ftab-on");
         }
         clicked.getStyleClass().add("ftab-on");
 
         if      (clicked == tabLive)     activeFilter = "RUNNING";
         else if (clicked == tabOpen)     activeFilter = "OPEN";
         else if (clicked == tabFinished) activeFilter = "FINISHED";
-        else if (clicked == tabDraft)    activeFilter = "DRAFT";
         else                             activeFilter = "ALL";
 
         renderList();
@@ -290,13 +313,59 @@ public class ManageItemsController implements DashboardController {
                 .filter(i -> "ALL".equals(activeFilter) || i.status.name().equals(activeFilter))
                 .collect(Collectors.toList());
 
-        cardContainer.getChildren().clear();
+        if (cardContainer != null) cardContainer.getChildren().clear();
         boolean empty = filtered.isEmpty();
         emptyState.setVisible(empty);
         emptyState.setManaged(empty);
 
-        for (SellerItem item : filtered) {
-            cardContainer.getChildren().add(buildCard(item));
+        if (itemTable != null) {
+            itemTable.setItems(FXCollections.observableArrayList(filtered));
+        } else if (cardContainer != null) {
+            for (SellerItem item : filtered) {
+                cardContainer.getChildren().add(buildCard(item));
+            }
+        }
+    }
+
+    private void setupTable() {
+        if (itemTable == null) return;
+        colItemName.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().name));
+        colSeller.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().sellerName));
+        colCategory.setCellValueFactory(c -> new SimpleStringProperty(catLabel(c.getValue().category)));
+        colStatus.setCellValueFactory(c -> new SimpleStringProperty(statusText(c.getValue().status)));
+        colPrice.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().priceLabel));
+        colBidCount.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().bidCount)));
+        colTime.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().timerLabel == null || c.getValue().timerLabel.isBlank() ? "-" : c.getValue().timerLabel));
+        colItemActions.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
+        colItemActions.setCellFactory(col -> new TableCell<>() {
+            private final Button delete = new Button("Xóa");
+            {
+                delete.setTextFill(Color.web("#b91c1c"));
+                delete.setOnAction(e -> {
+                    SellerItem item = getItem();
+                    if (item == null) return;
+                    showModal("Xóa sản phẩm?", "Xóa \"" + item.name + "\" và phiên đấu giá liên quan.", () -> doDeleteWithAuction(item));
+                });
+            }
+            @Override protected void updateItem(SellerItem item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty || item == null ? null : delete);
+            }
+        });
+    }
+
+    private void setupDateTimeControls() {
+        if (dpStartDate != null) dpStartDate.setValue(LocalDate.now());
+        if (dpEndDate != null) dpEndDate.setValue(LocalDate.now().plusDays(1));
+        List<String> hours = new ArrayList<>();
+        for (int i = 0; i < 24; i++) hours.add(String.format("%02d", i));
+        List<String> minutes = new ArrayList<>();
+        for (int i = 0; i < 60; i += 5) minutes.add(String.format("%02d", i));
+        for (ComboBox<String> cb : new ComboBox[]{cmbStartHour, cmbEndHour}) {
+            if (cb != null) { cb.setItems(FXCollections.observableArrayList(hours)); cb.setValue("08"); }
+        }
+        for (ComboBox<String> cb : new ComboBox[]{cmbStartMinute, cmbEndMinute}) {
+            if (cb != null) { cb.setItems(FXCollections.observableArrayList(minutes)); cb.setValue("00"); }
         }
     }
 
@@ -673,11 +742,6 @@ public class ManageItemsController implements DashboardController {
         dialog.setTitle("Sửa thông tin sản phẩm");
         dialog.setHeaderText(item.name);
 
-        try {
-            java.net.URL cssUrl = getClass().getResource("/css/add-item-dialog.css");
-            if (cssUrl != null) dialog.getDialogPane().getStylesheets().add(cssUrl.toExternalForm());
-        } catch (Exception ignored) {}
-
         ButtonType btnOk = new ButtonType("Lưu", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnOk, ButtonType.CANCEL);
 
@@ -751,6 +815,7 @@ public class ManageItemsController implements DashboardController {
             if (txtStartPrice   != null) txtStartPrice.clear();
             if (txtStartTime    != null) txtStartTime.clear();
             if (txtEndTime      != null) txtEndTime.clear();
+            setupDateTimeControls();
             if (cmbCategory     != null && cmbCategory.getItems().isEmpty())
                 cmbCategory.getItems().addAll("Điện tử", "Nghệ thuật", "Xe cộ");
             if (lblItemError    != null) { lblItemError.setVisible(false); lblItemError.setManaged(false); }
@@ -767,11 +832,6 @@ public class ManageItemsController implements DashboardController {
         Dialog<String[]> dialog = new Dialog<>();
         dialog.setTitle("Thêm sản phẩm mới");
         dialog.setHeaderText("Nhập thông tin sản phẩm");
-
-        // Apply dark theme CSS
-        dialog.getDialogPane().getStylesheets().add(
-                getClass().getResource("/css/add-item-dialog.css").toExternalForm()
-        );
 
         ButtonType btnOk = new ButtonType("Thêm & Tạo phiên", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnOk, ButtonType.CANCEL);
@@ -933,11 +993,6 @@ public class ManageItemsController implements DashboardController {
         dialog.setTitle("Lên lịch phiên đấu giá");
         dialog.setHeaderText("Sản phẩm: " + itemName);
 
-        // Apply dark theme CSS
-        dialog.getDialogPane().getStylesheets().add(
-                getClass().getResource("/css/add-item-dialog.css").toExternalForm()
-        );
-
         ButtonType btnOk = new ButtonType("Tạo phiên", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnOk, ButtonType.CANCEL);
 
@@ -971,7 +1026,6 @@ public class ManageItemsController implements DashboardController {
             int hours = dur[0];
             String label = hours < 24 ? hours + "g" : (hours/24) + " ngày";
             Button btn = new Button(label);
-            btn.setStyle("-fx-font-size:11px; -fx-padding:3 8;");
             btn.setOnAction(e -> {
                 try {
                     int sH = Integer.parseInt(tfSH.getText().trim());
@@ -1071,8 +1125,11 @@ public class ManageItemsController implements DashboardController {
                 stage = (Stage) tableRows.getScene().getWindow();
             else if (dialogOverlay != null && dialogOverlay.getScene() != null)
                 stage = (Stage) dialogOverlay.getScene().getWindow();
-            if (stage != null)
+            if (shell != null) {
+                shell.loadScreen(fxmlPath);
+            } else if (stage != null) {
                 stage.setScene(new Scene(root, stage.getWidth(), stage.getHeight()));
+            }
         } catch (Exception ex) {
             ex.printStackTrace();
         }
@@ -1154,28 +1211,19 @@ public class ManageItemsController implements DashboardController {
 
         javafx.concurrent.Task<Void> task = new javafx.concurrent.Task<>() {
             @Override protected Void call() throws Exception {
-                com.bidvault.ITEM_HIERACHY.ItemCategory itemCat =
-                        switch (finalCat) {
-                            case "Art", "Nghệ thuật" -> com.bidvault.ITEM_HIERACHY.ItemCategory.ART;
-                            case "Vehicle", "Xe cộ"  -> com.bidvault.ITEM_HIERACHY.ItemCategory.VEHICLE;
-                            default                   -> com.bidvault.ITEM_HIERACHY.ItemCategory.ELECTRONICS;
-                        };
-
-                com.bidvault.ITEM_HIERACHY.Electronics item =
-                        new com.bidvault.ITEM_HIERACHY.Electronics(finalName, finalPrice, finalDesc);
+                com.bidvault.ITEM_HIERACHY.Item item = switch (finalCat) {
+                    case "Art", "Nghệ thuật" -> new com.bidvault.ITEM_HIERACHY.Art(finalName, finalPrice, finalDesc.isBlank() ? "N/A" : finalDesc);
+                    case "Vehicle", "Xe cộ", "Xe" -> new com.bidvault.ITEM_HIERACHY.Vehicle(finalName, finalPrice, finalDesc.isBlank() ? "N/A" : finalDesc);
+                    default -> new com.bidvault.ITEM_HIERACHY.Electronics(finalName, finalPrice, finalDesc.isBlank() ? "N/A" : finalDesc);
+                };
+                item.setSellerId(currentUser.getId());
+                item.setDescription(finalDesc);
                 itemRepo.save(item);
 
                 // Create auction
-                java.time.LocalDateTime start = java.time.LocalDateTime.now().plusMinutes(5);
-                java.time.LocalDateTime end   = start.plusHours(24);
-                try {
-                    if (txtStartTime != null && !txtStartTime.getText().isBlank())
-                        start = java.time.LocalDateTime.parse(txtStartTime.getText().trim(),
-                                java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
-                    if (txtEndTime != null && !txtEndTime.getText().isBlank())
-                        end = java.time.LocalDateTime.parse(txtEndTime.getText().trim(),
-                                java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
-                } catch (Exception ignored) {}
+                java.time.LocalDateTime start = readDateTime(dpStartDate, cmbStartHour, cmbStartMinute);
+                java.time.LocalDateTime end = readDateTime(dpEndDate, cmbEndHour, cmbEndMinute);
+                if (!end.isAfter(start)) throw new RuntimeException("Thời gian kết thúc phải sau thời gian bắt đầu");
 
                 auctionService.createAuction(item.getId(), start, end);
                 return null;
@@ -1192,6 +1240,13 @@ public class ManageItemsController implements DashboardController {
             }
         });
         new Thread(task, "submit-item").start();
+    }
+
+    private LocalDateTime readDateTime(DatePicker datePicker, ComboBox<String> hourBox, ComboBox<String> minuteBox) {
+        LocalDate date = datePicker != null && datePicker.getValue() != null ? datePicker.getValue() : LocalDate.now();
+        int hour = hourBox != null && hourBox.getValue() != null ? Integer.parseInt(hourBox.getValue()) : 8;
+        int minute = minuteBox != null && minuteBox.getValue() != null ? Integer.parseInt(minuteBox.getValue()) : 0;
+        return LocalDateTime.of(date, LocalTime.of(hour, minute));
     }
 
 

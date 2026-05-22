@@ -6,68 +6,86 @@
 <?import javafx.scene.shape.Circle?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane prefHeight="680.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.ProfileController">
+<BorderPane prefHeight="720.0" prefWidth="1080.0" style="-fx-background-color: linear-gradient(to bottom right, #eef5ff, #f8fafc 52%, #fff7ed);" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.ProfileController">
     <top>
-        <HBox alignment="CENTER_LEFT" spacing="10.0">
-            <padding><Insets bottom="12.0" left="18.0" right="18.0" top="18.0" /></padding>
-            <Button mnemonicParsing="false" onAction="#onBack" text="Quay lại" />
-            <Label text="Tài khoản">
+        <HBox alignment="CENTER_LEFT" spacing="12.0" style="-fx-background-color: rgba(255,255,255,0.9); -fx-border-color: transparent transparent #dbe5f0 transparent;">
+            <padding><Insets bottom="14.0" left="24.0" right="24.0" top="18.0" /></padding>
+            <Button mnemonicParsing="false" onAction="#onBack" style="-fx-background-color: #e2e8f0; -fx-text-fill: #0f172a; -fx-background-radius: 7; -fx-font-weight: bold; -fx-padding: 9 14;" text="Quay lại" />
+            <VBox spacing="2.0">
+            <Label text="Tài khoản" style="-fx-text-fill: #102a43;">
                 <font><Font name="System Bold" size="22.0" /></font>
             </Label>
+                <Label text="Quản lý hồ sơ, bảo mật và hoạt động tài khoản" style="-fx-text-fill: #64748b;" />
+            </VBox>
             <Region HBox.hgrow="ALWAYS" />
-            <Label fx:id="lblClock" text="--:--" />
+            <Label fx:id="lblClock" style="-fx-background-color: #e0f2fe; -fx-background-radius: 8; -fx-padding: 7 12; -fx-font-weight: bold; -fx-text-fill: #0f172a;" text="--:--" />
+            <Button mnemonicParsing="false" onAction="#onLogout" style="-fx-background-color: #fee2e2; -fx-text-fill: #b91c1c; -fx-background-radius: 7; -fx-font-weight: bold; -fx-padding: 9 14;" text="Đăng xuất" />
         </HBox>
     </top>
     <center>
-        <ScrollPane fitToWidth="true">
-            <VBox spacing="16.0">
-                <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
-                <HBox spacing="16.0">
-                    <StackPane>
+        <ScrollPane fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;">
+            <VBox spacing="18.0">
+                <padding><Insets bottom="28.0" left="24.0" right="24.0" top="22.0" /></padding>
+                <HBox spacing="18.0" alignment="TOP_LEFT">
+                    <VBox spacing="18.0" HBox.hgrow="ALWAYS">
+                <HBox spacing="18.0" alignment="CENTER_LEFT" style="-fx-background-color: linear-gradient(to right, #ffffff, #eff6ff); -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-padding: 18;">
+                    <StackPane minHeight="84.0" minWidth="84.0">
                         <Circle fx:id="avatarCircle" radius="36.0" />
-                        <Label fx:id="lblInitials" text="U" />
+                        <Label fx:id="lblInitials" style="-fx-text-fill: white; -fx-font-size: 22; -fx-font-weight: bold;" text="U" />
                     </StackPane>
-                    <VBox spacing="4.0">
+                    <VBox spacing="6.0" HBox.hgrow="ALWAYS">
                         <Label fx:id="lblFullName" text="Người dùng">
                             <font><Font name="System Bold" size="22.0" /></font>
                         </Label>
-                        <Label fx:id="lblUsername" text="@username" />
-                        <Label fx:id="lblRolePill" text="BIDDER" />
+                        <Label fx:id="lblUsername" style="-fx-text-fill: #64748b;" text="@username" />
+                        <Label fx:id="lblRolePill" style="-fx-background-color: #dbeafe; -fx-background-radius: 999; -fx-text-fill: #1d4ed8; -fx-font-weight: bold; -fx-padding: 5 12;" text="BIDDER" />
                     </VBox>
                 </HBox>
-                <GridPane hgap="14.0" vgap="8.0">
-                    <Label text="Email" GridPane.rowIndex="0" /><Label fx:id="lblEmail" text="-" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                    <Label text="Vai trò" GridPane.rowIndex="1" /><Label fx:id="lblRole" text="-" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                    <Label text="Trạng thái" GridPane.rowIndex="2" /><Label fx:id="lblStatus" text="Hoạt động" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-                    <Label text="ID" GridPane.rowIndex="3" /><Label fx:id="lblId" text="-" GridPane.columnIndex="1" GridPane.rowIndex="3" />
-                </GridPane>
-                <HBox spacing="10.0">
-                    <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label fx:id="lblStat1Key" text="Thống kê 1" /><Label fx:id="lblStat1Val" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                    <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label fx:id="lblStat2Key" text="Thống kê 2" /><Label fx:id="lblStat2Val" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                    <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label fx:id="lblStat3Key" text="Thống kê 3" /><Label fx:id="lblStat3Val" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                    <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label fx:id="lblStat4Key" text="Thống kê 4" /><Label fx:id="lblStat4Val" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                <HBox spacing="12.0">
+                    <VBox spacing="5.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #2563eb; -fx-border-width: 0 0 0 4; -fx-padding: 14;" HBox.hgrow="ALWAYS"><Label fx:id="lblStat1Key" style="-fx-text-fill: #64748b;" text="Thống kê 1" /><Label fx:id="lblStat1Val" style="-fx-text-fill: #0f172a; -fx-font-weight: bold;" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                    <VBox spacing="5.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #16a34a; -fx-border-width: 0 0 0 4; -fx-padding: 14;" HBox.hgrow="ALWAYS"><Label fx:id="lblStat2Key" style="-fx-text-fill: #64748b;" text="Thống kê 2" /><Label fx:id="lblStat2Val" style="-fx-text-fill: #0f172a; -fx-font-weight: bold;" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                    <VBox spacing="5.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #d97706; -fx-border-width: 0 0 0 4; -fx-padding: 14;" HBox.hgrow="ALWAYS"><Label fx:id="lblStat3Key" style="-fx-text-fill: #64748b;" text="Thống kê 3" /><Label fx:id="lblStat3Val" style="-fx-text-fill: #0f172a; -fx-font-weight: bold;" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                    <VBox spacing="5.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #e11d48; -fx-border-width: 0 0 0 4; -fx-padding: 14;" HBox.hgrow="ALWAYS"><Label fx:id="lblStat4Key" style="-fx-text-fill: #64748b;" text="Thống kê 4" /><Label fx:id="lblStat4Val" style="-fx-text-fill: #0f172a; -fx-font-weight: bold;" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
                 </HBox>
                 <TitledPane expanded="true" text="Cập nhật hồ sơ">
                     <GridPane hgap="10.0" vgap="10.0">
                         <padding><Insets bottom="12.0" left="12.0" right="12.0" top="12.0" /></padding>
-                        <Label text="Họ tên" GridPane.rowIndex="0" /><TextField fx:id="txtEditFullName" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                        <Label text="Username" GridPane.rowIndex="1" /><TextField fx:id="txtEditUsername" disable="true" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                        <Label text="Email" GridPane.rowIndex="2" /><TextField fx:id="txtEditEmail" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-                        <Label text="Vai trò" GridPane.rowIndex="3" /><TextField fx:id="txtEditRole" disable="true" GridPane.columnIndex="1" GridPane.rowIndex="3" />
-                        <Label text="Mật khẩu cũ" GridPane.rowIndex="4" /><PasswordField fx:id="txtOldPass" GridPane.columnIndex="1" GridPane.rowIndex="4" />
-                        <Label text="Mật khẩu mới" GridPane.rowIndex="5" /><PasswordField fx:id="txtNewPass" GridPane.columnIndex="1" GridPane.rowIndex="5" />
-                        <Label text="Nhập lại" GridPane.rowIndex="6" /><PasswordField fx:id="txtConfirmPass" GridPane.columnIndex="1" GridPane.rowIndex="6" />
+                        <columnConstraints>
+                            <ColumnConstraints minWidth="120.0" />
+                            <ColumnConstraints hgrow="ALWAYS" />
+                        </columnConstraints>
+                        <Label text="Họ tên" GridPane.rowIndex="0" /><TextField fx:id="txtEditFullName" promptText="Nhập họ tên hiển thị" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                        <Label text="Username" GridPane.rowIndex="1" /><TextField fx:id="txtEditUsername" disable="true" promptText="Tên đăng nhập không thể đổi" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                        <Label text="Email" GridPane.rowIndex="2" /><TextField fx:id="txtEditEmail" promptText="Nhập email liên hệ" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                        <Label text="Vai trò" GridPane.rowIndex="3" /><TextField fx:id="txtEditRole" disable="true" promptText="Vai trò tài khoản" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                        <Label text="Mật khẩu cũ" GridPane.rowIndex="4" /><PasswordField fx:id="txtOldPass" promptText="Bắt buộc nếu đổi mật khẩu" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                        <Label text="Mật khẩu mới" GridPane.rowIndex="5" /><PasswordField fx:id="txtNewPass" promptText="Để trống nếu không đổi mật khẩu" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+                        <Label text="Nhập lại" GridPane.rowIndex="6" /><PasswordField fx:id="txtConfirmPass" promptText="Nhập lại mật khẩu mới" GridPane.columnIndex="1" GridPane.rowIndex="6" />
                         <Label fx:id="lblProfileError" managed="false" visible="false" wrapText="true" GridPane.columnIndex="0" GridPane.columnSpan="2" GridPane.rowIndex="7" />
-                        <Button mnemonicParsing="false" onAction="#onSave" text="Lưu thay đổi" GridPane.columnIndex="1" GridPane.rowIndex="8" />
+                        <Button mnemonicParsing="false" onAction="#onSave" style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 7; -fx-font-weight: bold; -fx-padding: 9 14;" text="Lưu thay đổi" GridPane.columnIndex="1" GridPane.rowIndex="8" />
                     </GridPane>
                 </TitledPane>
-                <TitledPane expanded="true" text="Hoạt động gần đây">
+                    </VBox>
+                    <VBox spacing="18.0" prefWidth="330.0">
+                <GridPane hgap="14.0" vgap="10.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-padding: 18;">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="88.0" />
+                        <ColumnConstraints hgrow="ALWAYS" />
+                    </columnConstraints>
+                    <Label style="-fx-text-fill: #64748b; -fx-font-weight: bold;" text="Email" GridPane.rowIndex="0" /><Label fx:id="lblEmail" style="-fx-text-fill: #0f172a; -fx-font-weight: bold;" text="-" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                    <Label style="-fx-text-fill: #64748b; -fx-font-weight: bold;" text="Vai trò" GridPane.rowIndex="1" /><Label fx:id="lblRole" style="-fx-text-fill: #0f172a; -fx-font-weight: bold;" text="-" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                    <Label style="-fx-text-fill: #64748b; -fx-font-weight: bold;" text="Trạng thái" GridPane.rowIndex="2" /><Label fx:id="lblStatus" style="-fx-text-fill: #15803d; -fx-font-weight: bold;" text="Hoạt động" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                    <Label style="-fx-text-fill: #64748b; -fx-font-weight: bold;" text="ID" GridPane.rowIndex="3" /><Label fx:id="lblId" style="-fx-text-fill: #0f172a; -fx-font-family: Consolas; -fx-font-size: 11; -fx-font-weight: bold;" text="-" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                </GridPane>
+                <TitledPane expanded="true" prefHeight="360.0" text="Hoạt động gần đây">
                     <VBox spacing="8.0">
                         <padding><Insets bottom="12.0" left="12.0" right="12.0" top="12.0" /></padding>
-                        <Label fx:id="lblEmptyActivity" text="Chưa có hoạt động" />
+                        <Label fx:id="lblEmptyActivity" style="-fx-text-fill: #64748b;" text="Chưa có hoạt động" />
                         <VBox fx:id="activityList" spacing="6.0" />
                     </VBox>
                 </TitledPane>
+                    </VBox>
+                </HBox>
                 <VBox fx:id="balanceCard" managed="false" visible="false"><Label fx:id="lblFinanceLabel" /><Label fx:id="lblFinanceVal" /><Label fx:id="lblFinanceSub" /></VBox>
                 <HBox managed="false" visible="false"><VBox fx:id="navHome" /><VBox fx:id="navAuction" /><VBox fx:id="navMine" /><VBox fx:id="navProfile" /></HBox>
             </VBox>
