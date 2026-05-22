@@ -220,6 +220,7 @@ public class UserRepository {
         String id       = rs.getString("id");
         String username = rs.getString("username");
         String password = rs.getString("password"); // hashed — chỉ dùng nội bộ
+        String email    = rs.getString("email");
         String fullName = rs.getString("full_name");
         String roleStr  = rs.getString("role");
 
@@ -231,6 +232,7 @@ public class UserRepository {
             case ADMIN  -> new Admin(id, username, password);
         };
 
+        if (email != null) user.setEmail(email);
         if (fullName != null) user.setFullName(fullName);
 
         try {
