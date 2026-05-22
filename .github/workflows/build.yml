@@ -5,22 +5,22 @@
 # Cách đọc file này:
 #   - "on": khi nào chạy  →  push lên main/dev, hoặc tạo pull request
 #   - "jobs": làm gì      →  1 job tên "build", chạy trên Ubuntu
-#   - "steps": các bước   →  checkout code → cài Java → build → test
+#   - "steps": các bước   →  checkout → cài Java → build → test → coverage
 #
 name: Build & Test
 
 # ── Khi nào trigger ────────────────────────────────────────────
 on:
   push:
-    branches: [ main, dev, master ]   # push lên các nhánh này
+    branches: [ main, dev, master ]
   pull_request:
-    branches: [ main, dev, master ]   # hoặc tạo PR vào các nhánh này
+    branches: [ main, dev, master ]
 
 # ── Job chính ──────────────────────────────────────────────────
 jobs:
   build:
     name: Build & Run Tests
-    runs-on: ubuntu-latest            # máy ảo Ubuntu do GitHub cung cấp miễn phí
+    runs-on: ubuntu-latest
 
     steps:
 
@@ -33,10 +33,10 @@ jobs:
         uses: actions/setup-java@v4
         with:
           java-version: '21'
-          distribution: 'temurin'     # OpenJDK do Eclipse Temurin cung cấp, miễn phí
+          distribution: 'temurin'
 
       # Bước 3: Cache Maven dependencies
-      # → lần đầu chạy sẽ tải ~100MB thư viện, lần sau dùng cache, nhanh hơn nhiều
+      # → lần đầu chạy tải ~100MB thư viện, lần sau dùng cache
       - name: Cache Maven packages
         uses: actions/cache@v4
         with:
@@ -45,22 +45,29 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-maven-
 
-      # Bước 4: Build project + chạy tất cả unit test
-      # -B: batch mode (không hỏi gì, chạy thẳng)
-      # --no-transfer-progress: bỏ progress bar cho log gọn hơn
-      # JavaFX cần headless mode khi chạy trên server không có màn hình
+      # Bước 4: Build + chạy test + sinh JaCoCo coverage report
+      # JaCoCo plugin tự chạy trong phase "test" (xem pom.xml)
+      # JavaFX cần headless mode vì CI không có màn hình
       - name: Build and test
         run: mvn -B test --no-transfer-progress
         env:
-          # JavaFX cần biến này để chạy trên CI (không có display)
           JAVA_TOOL_OPTIONS: "-Djava.awt.headless=true -Dtestfx.robot=glass -Dtestfx.headless=true -Dprism.order=sw -Dprism.text=t2k"
 
-      # Bước 5: Upload kết quả test để xem chi tiết trên GitHub
-      # Hiện ngay cả khi test fail (if: always())
+      # Bước 5: Upload JaCoCo coverage report
+      # Tải về từ tab Actions → chọn run → Artifacts → jacoco-report
+      - name: Upload JaCoCo coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+          retention-days: 14
+
+      # Bước 6: Upload kết quả test (XML) để xem chi tiết từng test case
       - name: Upload test results
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-results
           path: target/surefire-reports/
-          retention-days: 7           # giữ 7 ngày rồi tự xóa
+          retention-days: 7

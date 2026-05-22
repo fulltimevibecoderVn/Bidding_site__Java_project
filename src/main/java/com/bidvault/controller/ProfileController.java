@@ -15,6 +15,8 @@ import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.control.PasswordField;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Circle;
 import javafx.stage.Stage;
@@ -23,6 +25,8 @@ import java.text.DecimalFormat;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import com.bidvault.NETWORKING.ServerClient;
+import com.bidvault.NETWORKING.Response;
 
 public class ProfileController implements DashboardController {
 
@@ -37,6 +41,13 @@ public class ProfileController implements DashboardController {
     @FXML private VBox  activityList;
     @FXML private Label lblEmptyActivity;
     @FXML private Circle avatarCircle;
+
+    // New desktop Profile.fxml fields
+    @FXML private VBox   balanceCard;
+    @FXML private Label  lblFinanceLabel, lblFinanceVal, lblFinanceSub;
+    @FXML private Label  lblProfileError;
+    @FXML private TextField txtEditFullName, txtEditUsername, txtEditEmail, txtEditRole;
+    @FXML private PasswordField txtOldPass, txtNewPass, txtConfirmPass;
     @FXML private VBox  navHome, navAuction, navMine, navProfile;
 
     /* ── State ── */
@@ -55,7 +66,7 @@ public class ProfileController implements DashboardController {
 
     @FXML
     public void initialize() {
-        lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
+        if (lblClock != null) if (lblClock != null) lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
     }
 
     @FXML
@@ -105,14 +116,13 @@ public class ProfileController implements DashboardController {
         String initials = parts.length >= 2
                 ? "" + parts[0].charAt(0) + parts[parts.length - 1].charAt(0)
                 : name.substring(0, Math.min(2, name.length()));
-        lblInitials.setText(initials.toUpperCase());
-
-        lblFullName.setText(name);
-        lblUsername.setText("@" + currentUser.getUsername());
-        lblEmail.setText(currentUser.getEmail() != null
+        if (lblInitials != null) lblInitials.setText(initials.toUpperCase());
+        if (lblFullName != null) lblFullName.setText(name);
+        if (lblUsername != null) lblUsername.setText("@" + currentUser.getUsername());
+        if (lblEmail    != null) lblEmail.setText(currentUser.getEmail() != null
                 && !currentUser.getEmail().isBlank()
                 ? currentUser.getEmail() : "—");
-        lblId.setText(currentUser.getId());
+        if (lblId       != null) lblId.setText(currentUser.getId());
 
         UserRole role = currentUser.getRole();
         String roleStr = switch (role) {
@@ -120,28 +130,26 @@ public class ProfileController implements DashboardController {
             case SELLER -> "Seller";
             case ADMIN  -> "Admin";
         };
-        lblRole.setText(roleStr);
-        lblRolePill.setText(roleStr);
+        if (lblRole    != null) lblRole.setText(roleStr);
+        if (lblRolePill != null) lblRolePill.setText(roleStr);
 
         // Màu avatar + role pill theo role
         switch (role) {
             case SELLER -> {
-                avatarCircle.setStyle("-fx-fill: #E65100;");
-                lblRolePill.getStyleClass().add("role-pill-seller");
+                if (avatarCircle != null) avatarCircle.setStyle("-fx-fill: #E65100;");
+                if (lblRolePill  != null) lblRolePill.getStyleClass().add("role-pill-seller");
             }
             case ADMIN -> {
-                avatarCircle.setStyle("-fx-fill: #C62828;");
+                if (avatarCircle != null) avatarCircle.setStyle("-fx-fill: #C62828;");
                 lblRolePill.getStyleClass().add("role-pill-admin");
             }
             default -> {}  // BIDDER: default purple
         }
 
         if (currentUser.isBanned()) {
-            lblStatus.setText("Bị khóa");
-            lblStatus.getStyleClass().remove("info-val-ok");
-            lblStatus.getStyleClass().add("info-val-warn");
+            if (lblStatus != null) { lblStatus.setText("Bị khóa"); lblStatus.getStyleClass().remove("info-val-ok"); lblStatus.getStyleClass().add("info-val-warn"); }
         } else {
-            lblStatus.setText("Hoạt động");
+            if (lblStatus != null) lblStatus.setText("Hoạt động");
         }
     }
 
@@ -295,14 +303,14 @@ public class ProfileController implements DashboardController {
 
     /* ── Điền stats vào UI ── */
     private void fillStats(ProfileData data) {
-        lblStat1Val.setText(String.valueOf(data.stat1));
-        lblStat2Val.setText(String.valueOf(data.stat2));
-        lblStat3Val.setText(data.stat3 > 0 ? FMT.format(data.stat3) + "đ" : "0đ");
-        lblStat4Val.setText(String.valueOf(data.stat4));
-        lblStat1Key.setText(data.stat1Key);
-        lblStat2Key.setText(data.stat2Key);
-        lblStat3Key.setText(data.stat3Key);
-        lblStat4Key.setText(data.stat4Key);
+        if (lblStat1Val != null) lblStat1Val.setText(String.valueOf(data.stat1));
+        if (lblStat2Val != null) lblStat2Val.setText(String.valueOf(data.stat2));
+        if (lblStat3Val != null) lblStat3Val.setText(data.stat3 > 0 ? FMT.format(data.stat3) + "đ" : "0đ");
+        if (lblStat4Val != null) lblStat4Val.setText(String.valueOf(data.stat4));
+        if (lblStat1Key != null) lblStat1Key.setText(data.stat1Key);
+        if (lblStat2Key != null) lblStat2Key.setText(data.stat2Key);
+        if (lblStat3Key != null) lblStat3Key.setText(data.stat3Key);
+        if (lblStat4Key != null) lblStat4Key.setText(data.stat4Key);
     }
 
     /* ── Render activity list ── */
@@ -454,13 +462,11 @@ public class ProfileController implements DashboardController {
     @FXML
     private void onLogout() {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/LoginMobile.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Login.fxml"));
             Parent root = loader.load();
-            Stage stage = (Stage) lblClock.getScene().getWindow();
-            stage.setScene(new Scene(root, 390, 844));
-        } catch (Exception ex) {
-            ex.printStackTrace();
-        }
+            Stage stage = getStage();
+            if (stage != null) { stage.setScene(new Scene(root, 900, 620)); stage.setMinWidth(900); stage.setMinHeight(620); }
+        } catch (Exception ex) { ex.printStackTrace(); }
     }
 
     private void navigateTo(String path) {
@@ -470,10 +476,104 @@ public class ProfileController implements DashboardController {
             Object ctrl = loader.getController();
             if (ctrl instanceof DashboardController dc && currentUser != null)
                 dc.setCurrentUser(currentUser);
-            Stage stage = (Stage) lblClock.getScene().getWindow();
-            stage.setScene(new Scene(root, 390, 844));
-        } catch (Exception ex) {
-            ex.printStackTrace();
+            Stage stage = getStage();
+            if (stage != null) stage.setScene(new Scene(root, stage.getWidth(), stage.getHeight()));
+        } catch (Exception ex) { ex.printStackTrace(); }
+    }
+
+    private Stage getStage() {
+        try {
+            if (lblClock    != null && lblClock.getScene()    != null) return (Stage) lblClock.getScene().getWindow();
+            if (lblFullName != null && lblFullName.getScene() != null) return (Stage) lblFullName.getScene().getWindow();
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    // ── Methods for new desktop Profile.fxml ──
+
+    @FXML
+    private void onTabSwitch(javafx.event.ActionEvent e) {
+        // Khi người dùng bấm tab (Thông tin / Bảo mật / Hoạt động...)
+        // Placeholder: có thể mở rộng để show/hide từng section
+    }
+
+    @FXML private void onSave() {
+        if (currentUser == null) return;
+        showError(null); // ẩn lỗi cũ
+
+        // Lấy giá trị từ form
+        String fullName    = txtEditFullName  != null ? txtEditFullName.getText().trim()  : "";
+        String email       = txtEditEmail     != null ? txtEditEmail.getText().trim()      : "";
+        String oldPassword = txtOldPass       != null ? txtOldPass.getText()               : "";
+        String newPassword = txtNewPass       != null ? txtNewPass.getText()               : "";
+        String confirmPass = txtConfirmPass   != null ? txtConfirmPass.getText()           : "";
+
+        // Dùng giá trị hiện tại nếu field bỏ trống
+        if (fullName.isBlank()) fullName = currentUser.getFullName() != null
+                ? currentUser.getFullName() : currentUser.getUsername();
+        if (email.isBlank())    email    = currentUser.getEmail() != null
+                ? currentUser.getEmail() : "";
+
+        // Validate mật khẩu xác nhận
+        if (!newPassword.isBlank() && !newPassword.equals(confirmPass)) {
+            showError("Mật khẩu xác nhận không khớp");
+            return;
+        }
+
+        final String fFullName    = fullName;
+        final String fEmail       = email;
+        final String fOldPassword = newPassword.isBlank() ? null : oldPassword;
+        final String fNewPassword = newPassword.isBlank() ? null : newPassword;
+
+        javafx.concurrent.Task<Response> task = new javafx.concurrent.Task<>() {
+            @Override protected Response call() {
+                return ServerClient.getInstance().updateProfile(
+                        currentUser.getId(), fFullName, fEmail, fOldPassword, fNewPassword);
+            }
+        };
+
+        task.setOnSucceeded(e -> {
+            Response res = task.getValue();
+            if (res != null && res.isSuccess()) {
+                // Cập nhật object trong memory
+                currentUser.setFullName(fFullName);
+                currentUser.setEmail(fEmail);
+                // Refresh UI
+                if (lblFullName  != null) lblFullName.setText(fFullName);
+                if (lblEmail     != null) lblEmail.setText(fEmail);
+                if (lblInitials  != null && !fFullName.isBlank())
+                    lblInitials.setText(String.valueOf(fFullName.charAt(0)).toUpperCase());
+                // Xoá field mật khẩu
+                if (txtOldPass     != null) txtOldPass.clear();
+                if (txtNewPass     != null) txtNewPass.clear();
+                if (txtConfirmPass != null) txtConfirmPass.clear();
+
+                javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+                        javafx.scene.control.Alert.AlertType.INFORMATION,
+                        "Đã lưu thông tin thành công", javafx.scene.control.ButtonType.OK);
+                alert.setHeaderText(null);
+                alert.showAndWait();
+            } else {
+                showError(res != null ? res.getMessage() : "Lưu thất bại, thử lại");
+            }
+        });
+
+        task.setOnFailed(e ->
+                showError("Lỗi kết nối: " + task.getException().getMessage()));
+
+        new Thread(task, "profile-save").start();
+    }
+
+    private void showError(String msg) {
+        if (lblProfileError == null) return;
+        if (msg == null || msg.isBlank()) {
+            lblProfileError.setVisible(false);
+            lblProfileError.setManaged(false);
+        } else {
+            lblProfileError.setText(msg);
+            lblProfileError.setVisible(true);
+            lblProfileError.setManaged(true);
         }
     }
+
 }

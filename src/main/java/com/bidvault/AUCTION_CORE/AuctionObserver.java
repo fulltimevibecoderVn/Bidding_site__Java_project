@@ -1,6 +1,5 @@
 package com.bidvault.AUCTION_CORE; // Khai báo package chứa toàn bộ logic trung tâm của hệ thống đấu giá
 
-import com.bidvault.AUCTION_CORE.Auction;
 
 /**
  * Interface AuctionObserver - định nghĩa hợp đồng (contract) cho Observer Pattern.

@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class AuctionService {
 
-    private static AuctionService instance;
+    private static volatile AuctionService instance; // volatile: bắt buộc cho Double-Checked Locking
 
     private final AuctionRepository auctionRepo;
     private final ItemRepository    itemRepo;
@@ -41,8 +41,12 @@ public class AuctionService {
     }
 
     public static AuctionService getInstance() {
-        if (instance == null) {
-            instance = new AuctionService();
+        if (instance == null) { // Kiểm tra lần 1: không lock nếu đã có
+            synchronized (AuctionService.class) {
+                if (instance == null) { // Kiểm tra lần 2: trong lock
+                    instance = new AuctionService();
+                }
+            }
         }
         return instance;
     }
@@ -289,16 +293,23 @@ public class AuctionService {
      * Persist qua restart — tắt app vẫn còn.
      */
 
-    /** Seller kết thúc phiên thủ công */
+    /** Kết thúc phiên — dùng bởi Scheduler (auto-close) và Seller (thủ công). */
     public void finishAuction(String auctionId) {
         com.bidvault.AUCTION_CORE.Auction auction = getOrLoadAuction(auctionId);
         if (auction == null) throw new RuntimeException("Không tìm thấy phiên");
-        if (!auction.isActive()) throw new RuntimeException("Phiên không đang chạy");
-        auction.finish();
+        // BUG FIX: Phiên có thể ở OPEN nếu chưa có ai vào — auto-start trước khi finish
+        // để trạng thái chuyển đúng OPEN → RUNNING → FINISHED thay vì bỏ qua
+        com.bidvault.AUCTION_CORE.AuctionStatus status = auction.getStatus();
+        if (status == com.bidvault.AUCTION_CORE.AuctionStatus.OPEN) {
+            auction.start(); // OPEN → RUNNING
+        }
+        if (!auction.isActive()) throw new RuntimeException("Phiên không thể kết thúc ở trạng thái: " + auction.getStatus());
+        auction.finish(); // RUNNING → FINISHED
         auctionRepo.update(auction);
-        // Xóa khỏi cache để reload mới
         evictFromCache(auctionId);
-        System.out.println("[AuctionService] Seller kết thúc phiên: " + auctionId);
+        System.out.println("[AuctionService] Kết thúc phiên: " + auctionId
+                + " | Winner: " + auction.getCurrentWinnerId()
+                + " | Giá: " + auction.getCurrentPrice());
     }
 
     public boolean saveAutoBid(String auctionId, String bidderId,

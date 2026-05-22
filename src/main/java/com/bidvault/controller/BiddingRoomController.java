@@ -1,5 +1,7 @@
 package com.bidvault.controller;
 
+import com.bidvault.controller.MainShellController;
+
 import com.bidvault.USER_HIERACHY.User;
 import com.bidvault.service.AuctionService;
 import com.bidvault.NETWORKING.ServerClient;
@@ -118,6 +120,21 @@ public class BiddingRoomController implements DashboardController {
     @FXML private Button btnEndAuction;
     @FXML private Label lblSnipeMsg;
 
+    // New desktop FXML fields
+    @FXML private Label  liveDot;
+    @FXML private Label  lblCategoryBadge;
+    @FXML private VBox   bidderPanel;
+    @FXML private VBox   sellerPanel;
+    @FXML private VBox   autoBidConfig;
+    @FXML private Label  lblBidError;
+    @FXML private Label  lblMinBid;
+    @FXML private VBox   leaderList;
+    @FXML private Label  lblSeller;
+    @FXML private Label  lblCategory;
+    @FXML private Label  lblStartPrice;
+    @FXML private Label  lblEndTime;
+
+
     // Feed
     @FXML private VBox  feedList;
     @FXML private Label lblFeedCount;
@@ -201,6 +218,10 @@ public class BiddingRoomController implements DashboardController {
                                     nm, init, "#0C447C22", "#85B7EB",
                                     newPrice, "vừa xong", false);
                             applyBidToUI(newPrice, entry);
+                            // Push thông báo hệ thống
+                            MainShellController.pushNotification(
+                                    nm + " vừa đặt " + String.format("%,.0f₫", (double)newPrice)
+                                            + " trong phiên [" + room.itemName + "]");
                         }
                         System.out.println("[BiddingRoom] Realtime: " + bidderName + " đặt " + newPrice);
                     });
@@ -325,15 +346,15 @@ public class BiddingRoomController implements DashboardController {
 
         if (isSeller) {
             // Ẩn hoàn toàn bid bar, hiện seller bar
-            if (bidBar    != null) { bidBar.setVisible(false);    bidBar.setManaged(false); }
-            if (sellerBar != null) { sellerBar.setVisible(true);  sellerBar.setManaged(true); }
+            if (bidBar    != null) { if (bidBar != null) bidBar.setVisible(false);    if (bidBar != null) bidBar.setManaged(false); }
+            if (sellerBar != null) { if (sellerBar != null) sellerBar.setVisible(true);  if (sellerBar != null) sellerBar.setManaged(true); }
             // Seller chỉ có thể kết thúc khi phiên đang LIVE
             if (btnEndAuction != null)
                 btnEndAuction.setDisable(room.state != RoomState.LIVE);
         } else {
             // Bidder: ẩn seller bar, hiện bid bar
-            if (bidBar    != null) { bidBar.setVisible(true);     bidBar.setManaged(true); }
-            if (sellerBar != null) { sellerBar.setVisible(false); sellerBar.setManaged(false); }
+            if (bidBar    != null) { if (bidBar != null) bidBar.setVisible(true);     if (bidBar != null) bidBar.setManaged(true); }
+            if (sellerBar != null) { if (sellerBar != null) sellerBar.setVisible(false); if (sellerBar != null) sellerBar.setManaged(false); }
         }
 
         switch (room.state) {
@@ -569,7 +590,26 @@ public class BiddingRoomController implements DashboardController {
             b.getStyleClass().remove("rb-on");
         }
         clicked.getStyleClass().add("rb-on");
-        // TODO: lọc priceHistory theo khoảng thời gian và re-render chart
+
+        if (room == null || room.priceHistory.isEmpty()) return;
+
+        java.util.List<long[]> filtered;
+        int totalPoints = room.priceHistory.size();
+
+        if (clicked == range30m) {
+            // Giữ lại 30% điểm cuối (đại diện 30 phút gần nhất)
+            int keep = Math.max(1, totalPoints * 30 / 100);
+            filtered = room.priceHistory.subList(totalPoints - keep, totalPoints);
+        } else if (clicked == range1h) {
+            // Giữ lại 60% điểm cuối (đại diện 1 giờ gần nhất)
+            int keep = Math.max(1, totalPoints * 60 / 100);
+            filtered = room.priceHistory.subList(totalPoints - keep, totalPoints);
+        } else {
+            // rangeAll — hiển thị toàn bộ lịch sử giá
+            filtered = room.priceHistory;
+        }
+
+        renderChart(new java.util.ArrayList<>(filtered));
     }
 
     /* ══ Auto-bid ══════════════════════════════════ */
@@ -700,6 +740,14 @@ public class BiddingRoomController implements DashboardController {
             txtBid.setText(String.valueOf(amt));
         }
     }
+
+    /** Alias cho FXML mới dùng onPlaceBid thay vì onOpenBidSheet */
+    @FXML
+    private void onPlaceBid() { onOpenBidSheet(); }
+
+    /** Alias cho FXML mới dùng onQuickBid thay vì onQuick */
+    @FXML
+    private void onQuickBid(javafx.event.ActionEvent e) { onQuick(e); }
 
     @FXML
     private void onConfirmBid() {
@@ -881,14 +929,22 @@ public class BiddingRoomController implements DashboardController {
         }
         stopAll();
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/AuctionList.fxml"));
-            Parent root = loader.load();
-            Object ctrl = loader.getController();
-            if (ctrl instanceof DashboardController dc && currentUser != null) {
-                dc.setCurrentUser(currentUser);
-            }
+            // Navigate back — nếu MainShell thì dùng shell, không thì fallback
             Stage stage = (Stage) lblClock.getScene().getWindow();
-            stage.setScene(new Scene(root, 390, 844));
+            // Try load MainShell
+            try {
+                FXMLLoader shellLoader = new FXMLLoader(getClass().getResource("/fxml/MainShell.fxml"));
+                Parent shellRoot = shellLoader.load();
+                MainShellController shell = shellLoader.getController();
+                shell.setCurrentUser(currentUser);
+                stage.setScene(new Scene(shellRoot, stage.getWidth(), stage.getHeight()));
+            } catch (Exception ex2) {
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Dashboard.fxml"));
+                Parent root = loader.load();
+                Object ctrl = loader.getController();
+                if (ctrl instanceof DashboardController dc && currentUser != null) dc.setCurrentUser(currentUser);
+                stage.setScene(new Scene(root, stage.getWidth(), stage.getHeight()));
+            }
         } catch (Exception ex) { ex.printStackTrace(); }
     }
 

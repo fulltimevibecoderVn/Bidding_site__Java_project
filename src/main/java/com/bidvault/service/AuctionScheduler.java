@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class AuctionScheduler {
 
-    private static AuctionScheduler instance;
+    private static volatile AuctionScheduler instance; // volatile: bắt buộc cho Double-Checked Locking
     private final ScheduledExecutorService executor;
     private final AuctionRepository auctionRepo;
     private final AuctionService    auctionService;
@@ -36,7 +36,11 @@ public class AuctionScheduler {
 
     public static AuctionScheduler getInstance() {
         if (instance == null) {
-            instance = new AuctionScheduler();
+            synchronized (AuctionScheduler.class) {
+                if (instance == null) {
+                    instance = new AuctionScheduler();
+                }
+            }
         }
         return instance;
     }
@@ -60,19 +64,25 @@ public class AuctionScheduler {
             LocalDateTime now    = LocalDateTime.now();
             int closed = 0;
 
-            for (Auction auction : active) {
-                if (auction.getStatus() != AuctionStatus.RUNNING) continue;
-                if (auction.getEndTime() == null) continue;
+            for (Auction dbAuction : active) {
+                if (dbAuction.getStatus() != AuctionStatus.RUNNING) continue;
+                if (dbAuction.getEndTime() == null) continue;
 
-                if (now.isAfter(auction.getEndTime())) {
-                    // Phiên đã hết giờ → đóng lại
-                    auction.finish();
-                    auctionRepo.update(auction);
-                    auctionService.evictFromCache(auction.getId()); // xóa khỏi cache
+                if (now.isAfter(dbAuction.getEndTime())) {
+                    // BUG FIX: phải finish() trên object đang có trong cache (nếu có),
+                    // không phải object mới load từ DB — để bidLock thực sự ngăn race condition.
+                    // Dùng finishAuction() của AuctionService để đồng thời update DB + cache.
+                    try {
+                        auctionService.finishAuction(dbAuction.getId());
+                    } catch (Exception e) {
+                        // Phiên đã kết thúc trước đó hoặc không tồn tại trong cache → update DB trực tiếp
+                        dbAuction.finish();
+                        auctionRepo.update(dbAuction);
+                        auctionService.evictFromCache(dbAuction.getId());
+                    }
                     closed++;
-                    System.out.println("[Scheduler] Đã đóng phiên: " + auction.getId()
-                            + " | Người thắng: " + auction.getCurrentWinnerId()
-                            + " | Giá: " + auction.getCurrentPrice());
+                    System.out.println("[Scheduler] Đã đóng phiên: " + dbAuction.getId()
+                            + " | Giá: " + dbAuction.getCurrentPrice());
                 }
             }
 

@@ -115,6 +115,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
             case GET_ITEMS           -> handleGetItems();
             case CREATE_AUCTION      -> handleCreateAuction(req);
             case GET_PROFILE         -> handleGetProfile();
+            case UPDATE_PROFILE      -> handleUpdateProfile(req);
             case SET_AUTO_BID        -> handleSetAutoBid(req);
             default                  -> Response.error("Request không hỗ trợ", 400);
         };
@@ -194,13 +195,17 @@ public class ClientHandler implements Runnable, AuctionObserver {
             String desc       = (String) req.getParam("description");
             double startPrice = ((Number) req.getParam("startPrice")).doubleValue();
             ItemCategory cat  = ItemCategory.valueOf((String) req.getParam("category"));
-            String detail     = (desc != null && !desc.isBlank()) ? desc : "N/A";
+
+            // Lấy tham số đặc thù theo từng loại sản phẩm (BUG FIX: trước đây truyền nhầm desc vào slot brand/artist/make)
+            String brand  = getStringParam(req, "brand",  "Không rõ");
+            String artist = getStringParam(req, "artist", "Không rõ");
+            String make   = getStringParam(req, "make",   "Không rõ");
 
             Item item = switch (cat) {
-                case ELECTRONICS -> new Electronics(null, name, startPrice, detail);
-                case ART         -> new Art(null, name, startPrice, detail);
-                case VEHICLE     -> new Vehicle(null, name, startPrice, detail);
-                default          -> new Electronics(null, name, startPrice, detail);
+                case ELECTRONICS -> new Electronics(null, name, startPrice, brand);
+                case ART         -> new Art(null, name, startPrice, artist);
+                case VEHICLE     -> new Vehicle(null, name, startPrice, make);
+                default          -> new Electronics(null, name, startPrice, brand);
             };
             item.setDescription(desc != null ? desc : "");
             item.setSellerId(currentUser.getId());
@@ -305,6 +310,38 @@ public class ClientHandler implements Runnable, AuctionObserver {
 
     // ── Set Auto-Bid ─────────────────────────────────────────────
 
+    private Response handleUpdateProfile(Request req) {
+        if (currentUser == null) return Response.error("Chưa đăng nhập", 401);
+        try {
+            String fullName    = getStringParam(req, "fullName",    currentUser.getFullName());
+            String email       = getStringParam(req, "email",       currentUser.getEmail());
+            String oldPassword = getStringParam(req, "oldPassword", null);
+            String newPassword = getStringParam(req, "newPassword", null);
+
+            UserRepository userRepo = new UserRepository();
+
+            // Đổi mật khẩu nếu người dùng điền mật khẩu mới
+            if (newPassword != null && !newPassword.isBlank()) {
+                if (oldPassword == null || oldPassword.isBlank())
+                    return Response.error("Vui lòng nhập mật khẩu hiện tại");
+                boolean changed = userRepo.changePassword(currentUser.getId(), oldPassword, newPassword);
+                if (!changed) return Response.error("Mật khẩu hiện tại không đúng");
+            }
+
+            // Cập nhật fullName và email
+            boolean updated = userRepo.updateProfile(currentUser.getId(), fullName, email);
+            if (!updated) return Response.error("Cập nhật thất bại");
+
+            // Đồng bộ object trong memory
+            currentUser.setFullName(fullName);
+            currentUser.setEmail(email);
+
+            return Response.ok("Cập nhật thành công", currentUser);
+        } catch (Exception e) {
+            return Response.error("Lỗi cập nhật: " + e.getMessage());
+        }
+    }
+
     private Response handleSetAutoBid(Request req) {
         if (currentUser == null) return Response.error("Chưa đăng nhập", 401);
         try {
@@ -319,6 +356,16 @@ public class ClientHandler implements Runnable, AuctionObserver {
         } catch (Exception e) {
             return Response.error("Lỗi auto-bid: " + e.getMessage());
         }
+    }
+
+
+    // ── Helpers ──────────────────────────────────────────────────
+
+    /** Lấy String param từ Request, trả về defaultValue nếu null/blank. */
+    private String getStringParam(Request req, String key, String defaultValue) {
+        Object val = req.getParam(key);
+        if (val instanceof String s && !s.isBlank()) return s;
+        return defaultValue;
     }
 
     // ── Cleanup ──────────────────────────────────────────────────

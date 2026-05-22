@@ -11,8 +11,6 @@ import javafx.stage.Stage;
 
 public class App extends Application {
 
-    public static final double APP_WIDTH  = 390;
-    public static final double APP_HEIGHT = 844;
 
     @Override
     public void start(Stage stage) throws Exception {
@@ -39,11 +37,13 @@ public class App extends Application {
         stage.setOnCloseRequest(e -> ServerClient.getInstance().disconnect());
 
         FXMLLoader loader = new FXMLLoader(
-                getClass().getResource("/fxml/LoginMobile.fxml"));
-        Scene scene = new Scene(loader.load(), APP_WIDTH, APP_HEIGHT);
+                getClass().getResource("/fxml/Login.fxml"));
+        Scene scene = new Scene(loader.load(), 900, 620);
         stage.setTitle("BidVault System");
         stage.setScene(scene);
-        stage.setResizable(false);
+        stage.setMinWidth(900);
+        stage.setMinHeight(620);
+
         stage.show();
     }
 

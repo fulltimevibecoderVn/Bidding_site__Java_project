@@ -1,6 +1,5 @@
 package com.bidvault.USER_HIERACHY; // Khai báo package chứa các lớp thực thể
 
-import com.bidvault.USER_HIERACHY.AdminAction;
 import com.bidvault.abstract_base_cases.Entity;
 
 import java.util.ArrayList;   // Import ArrayList để tạo danh sách quyền động

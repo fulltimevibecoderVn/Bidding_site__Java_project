@@ -5,6 +5,7 @@ import com.bidvault.USER_HIERACHY.UserRole;
 import com.bidvault.model.Auction;
 import com.bidvault.service.AuctionService;
 import com.bidvault.service.AuthService;
+import com.bidvault.DATA.UserRepository;
 
 import java.io.*;
 import java.net.Socket;
@@ -28,9 +29,13 @@ import java.util.function.Consumer;
 public class ServerClient {
 
     // ── Singleton ────────────────────────────────────────────────
-    private static ServerClient instance;
+    private static volatile ServerClient instance; // volatile cho Double-Checked Locking
     public static ServerClient getInstance() {
-        if (instance == null) instance = new ServerClient();
+        if (instance == null) {
+            synchronized (ServerClient.class) {
+                if (instance == null) instance = new ServerClient();
+            }
+        }
         return instance;
     }
 
@@ -206,6 +211,40 @@ public class ServerClient {
             return null;
         }
         return localAuctionService.createAuction(itemId, durationHours);
+    }
+
+    /**
+     * Cập nhật thông tin cá nhân (fullName, email) và tuỳ chọn đổi mật khẩu.
+     * @return Response với data là User đã cập nhật nếu thành công
+     */
+    public Response updateProfile(String fullName, String email,
+                                  String oldPassword, String newPassword) {
+        if (isConnected()) {
+            Request req = new Request(RequestType.UPDATE_PROFILE);
+            if (fullName    != null) req.addParam("fullName",    fullName);
+            if (email       != null) req.addParam("email",       email);
+            if (oldPassword != null) req.addParam("oldPassword", oldPassword);
+            if (newPassword != null) req.addParam("newPassword", newPassword);
+            return sendRequest(req);
+        }
+        // LOCAL fallback — không thể dùng, cần userId từ caller
+        return Response.error("Không thể kết nối server");
+    }
+
+    /**
+     * Overload cho LOCAL mode — truyền userId trực tiếp.
+     */
+    public Response updateProfile(String userId, String fullName, String email,
+                                  String oldPassword, String newPassword) {
+        if (isConnected()) return updateProfile(fullName, email, oldPassword, newPassword);
+        UserRepository repo = new UserRepository();
+        if (newPassword != null && !newPassword.isBlank()) {
+            if (oldPassword == null || !repo.changePassword(userId, oldPassword, newPassword))
+                return Response.error("Mật khẩu hiện tại không đúng");
+        }
+        boolean ok = repo.updateProfile(userId, fullName, email);
+        return ok ? Response.ok("Cập nhật thành công")
+                : Response.error("Cập nhật thất bại");
     }
 
     public boolean saveAutoBid(String auctionId, String bidderId,

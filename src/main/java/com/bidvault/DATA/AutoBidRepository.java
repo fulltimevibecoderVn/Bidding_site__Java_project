@@ -5,12 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * AutoBidRepository — CRUD bảng auto_bids trong SQLite.
- *
- * Mỗi hàng = 1 cấu hình auto-bid của 1 bidder trong 1 phiên.
- * Persist qua restart: tắt app/server rồi bật lại vẫn còn auto-bid.
- */
 public class AutoBidRepository {
 
     private final Connection conn;
@@ -22,13 +16,14 @@ public class AutoBidRepository {
     // ── Lưu hoặc cập nhật auto-bid (UPSERT) ─────────────────────
     public boolean save(String auctionId, String bidderId,
                         double maxBid, double increment) {
+        // MySQL UPSERT: ON DUPLICATE KEY UPDATE (thay vì ON CONFLICT của SQLite)
         String sql = """
             INSERT INTO auto_bids(id, auction_id, bidder_id, max_bid, increment, active)
             VALUES (?, ?, ?, ?, ?, 1)
-            ON CONFLICT(auction_id, bidder_id)
-            DO UPDATE SET max_bid=excluded.max_bid,
-                          increment=excluded.increment,
-                          active=1
+            ON DUPLICATE KEY UPDATE
+                max_bid   = VALUES(max_bid),
+                increment = VALUES(increment),
+                active    = 1
             """;
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, UUID.randomUUID().toString());
@@ -72,7 +67,7 @@ public class AutoBidRepository {
         return list;
     }
 
-    // ── Vô hiệu hóa auto-bid (khi vượt maxBid hoặc phiên kết thúc) ──
+    // ── Vô hiệu hóa auto-bid ─────────────────────────────────────
     public void deactivate(String auctionId, String bidderId) {
         String sql = "UPDATE auto_bids SET active=0 WHERE auction_id=? AND bidder_id=?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -84,7 +79,7 @@ public class AutoBidRepository {
         }
     }
 
-    // ── Xóa auto-bid của 1 bidder trong 1 phiên ─────────────────
+    // ── Xóa auto-bid ─────────────────────────────────────────────
     public void delete(String auctionId, String bidderId) {
         String sql = "DELETE FROM auto_bids WHERE auction_id=? AND bidder_id=?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -96,7 +91,6 @@ public class AutoBidRepository {
         }
     }
 
-    // ── Inner record đơn giản ────────────────────────────────────
     public record AutoBidRecord(String bidderId, String auctionId,
                                 double maxBid, double increment) {}
 }

@@ -24,6 +24,8 @@ import java.text.NumberFormat;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import com.bidvault.NETWORKING.ServerClient;
+import javafx.concurrent.Task;
 
 /**
  * Controller — Màn hình chi tiết sản phẩm đấu giá.
@@ -78,7 +80,7 @@ public class ItemDetailController implements DashboardController {
     @FXML private HBox   dotRow;
 
     @FXML private Label  lblItemName, lblItemId;
-    @FXML private Label  lblSellerInitial, lblSellerName, lblSellerRating;
+    @FXML private Label  lblSellerInitial, lblSellerName;
 
     @FXML private Label  lblPriceLabel, lblPrice, lblStartPrice;
     @FXML private Label  lblBidCount;
@@ -92,10 +94,22 @@ public class ItemDetailController implements DashboardController {
 
     @FXML private VBox bidHistoryList;
     @FXML private Label lblDescription;
-    @FXML private Label lblCondition, lblOrigin, lblPostedDate;
     @FXML private VBox  descContentBox;
     @FXML private Button btnToggleDesc;
     @FXML private GridPane specsGrid;
+
+    // New desktop ItemDetail.fxml fields
+    @FXML private Label  lblStatusBadge;
+    @FXML private Label  lblItemEmoji;
+    @FXML private Label  lblCurrentPrice;
+    @FXML private Label  lblPriceBase;
+    @FXML private Label  lblStartTime;
+    @FXML private Label  lblEndTime;
+    @FXML private Label  lblAuctionId;
+    @FXML private Label  lblNoBids;
+    @FXML private VBox   recentBidsList;
+    @FXML private Button btnBidNow;
+    @FXML private Button btnNotAvail;
 
     @FXML private Button  btnWatch,     btnAutoBid, btnPlaceBid;
     @FXML private Label   lblWatchIcon, lblBidInputPh, lblMinBid;
@@ -151,7 +165,7 @@ public class ItemDetailController implements DashboardController {
 
     /* ── Clock ──────────────────────────────── */
     private void updateClock() {
-        lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
+        if (lblClock != null) lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
     }
 
     /* ── Stub data ──────────────────────────── */
@@ -202,28 +216,37 @@ public class ItemDetailController implements DashboardController {
         if (auction == null) return;
 
         // Hero icon
-        lblHeroIcon.setText(categoryIcon(auction.category));
-        lblCategory.setText(auction.category);
+        if (lblHeroIcon  != null) lblHeroIcon.setText(categoryIcon(auction.category));
+        if (lblItemEmoji != null) lblItemEmoji.setText(categoryIcon(auction.category));
+        if (lblStatusBadge != null) {
+            lblStatusBadge.setText(auction.state == AuctionState.LIVE ? "● LIVE" :
+                    auction.state == AuctionState.OPEN ? "Sắp mở" : "Đã kết thúc");
+        }
+        if (lblCurrentPrice != null) lblCurrentPrice.setText(formatPrice(auction.currentPrice));
+        if (lblPriceBase    != null) lblPriceBase.setText("Khởi điểm: " + formatPrice(auction.startPrice));
+        if (lblAuctionId    != null) lblAuctionId.setText("#" + auction.id);
+        if (lblSellerName   != null) lblSellerName.setText(auction.sellerName);
+        if (lblCategory     != null) lblCategory.setText(auction.category);
+        if (lblCategory != null) lblCategory.setText(auction.category);
 
         // Image dots (stub: 3 dots)
-        dotRow.getChildren().clear();
+        if (dotRow != null) dotRow.getChildren().clear();
         for (int i = 0; i < 3; i++) {
             Rectangle dot = new Rectangle(i == 0 ? 12 : 5, 5);
             dot.setArcWidth(3); dot.setArcHeight(3);
             dot.setStyle(i == 0
                     ? "-fx-fill: #EF9F27;"
                     : "-fx-fill: #ffffff22;");
-            dotRow.getChildren().add(dot);
+            if (dotRow != null) dotRow.getChildren().add(dot);
         }
 
         // Name & ID
-        lblItemName.setText(auction.name);
-        lblItemId.setText("#" + auction.id + " · Đăng 2 giờ trước");
+        if (lblItemName != null) lblItemName.setText(auction.name);
+        if (lblItemId != null) lblItemId.setText("#" + auction.id + " · Đăng 2 giờ trước");
 
         // Seller
-        lblSellerInitial.setText(auction.sellerInitials);
-        lblSellerName.setText(auction.sellerName);
-        lblSellerRating.setText("★ " + auction.sellerRating);
+        if (lblSellerInitial != null) lblSellerInitial.setText(auction.sellerInitials);
+        if (lblSellerName != null) lblSellerName.setText(auction.sellerName);
 
         // Price
         updatePriceUI();
@@ -239,39 +262,29 @@ public class ItemDetailController implements DashboardController {
         renderBidHistory(auction.bidHistory);
 
         // Description
-        lblDescription.setText(auction.description);
-
-        // Description meta chips
-        if (lblCondition != null) lblCondition.setText(
-                (auction.condition != null && !auction.condition.isBlank()) ? auction.condition : "Mới");
-        if (lblOrigin != null) lblOrigin.setText(
-                (auction.origin != null && !auction.origin.isBlank()) ? auction.origin : "Việt Nam");
-        if (lblPostedDate != null && auction.postedDate != null)
-            lblPostedDate.setText(auction.postedDate
-                    .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy")));
-        else if (lblPostedDate != null) lblPostedDate.setText("—");
+        if (lblDescription != null) lblDescription.setText(auction.description);
 
         // Specs
-        renderSpecs(auction.specs);
+        if (specsGrid != null) renderSpecs(auction.specs);
 
         // Min bid hint
         long minBid = auction.currentPrice + auction.minIncrement;
-        lblMinBid.setText("≥ " + formatShort(minBid));
+        if (lblMinBid != null) lblMinBid.setText("≥ " + formatShort(minBid));
 
         // Sheet
-        lblSheetCurrent.setText("Giá hiện tại: " + formatPrice(auction.currentPrice)
+        if (lblSheetCurrent != null) lblSheetCurrent.setText("Giá hiện tại: " + formatPrice(auction.currentPrice)
                 + " · Tối thiểu: " + formatPrice(minBid));
 
         // Quick bid buttons
         long[] quicks = { minBid, minBid + auction.minIncrement * 2, minBid + auction.minIncrement * 5 };
-        qBtn1.setText(formatShort(quicks[0]));
-        qBtn2.setText(formatShort(quicks[1]));
-        qBtn3.setText(formatShort(quicks[2]));
+        if (qBtn1 != null) qBtn1.setText(formatShort(quicks[0]));
+        if (qBtn2 != null) qBtn2.setText(formatShort(quicks[1]));
+        if (qBtn3 != null) qBtn3.setText(formatShort(quicks[2]));
 
         // Quick bid tag values
-        qBtn1.setUserData(quicks[0]);
-        qBtn2.setUserData(quicks[1]);
-        qBtn3.setUserData(quicks[2]);
+        if (qBtn1 != null) qBtn1.setUserData(quicks[0]);
+        if (qBtn2 != null) qBtn2.setUserData(quicks[1]);
+        if (qBtn3 != null) qBtn3.setUserData(quicks[2]);
 
         // State-specific UI
         applyStateUI();
@@ -280,25 +293,32 @@ public class ItemDetailController implements DashboardController {
     private void updatePriceUI() {
         switch (auction.state) {
             case LIVE -> {
-                lblPriceLabel.setText("Giá hiện tại");
-                lblPrice.getStyleClass().removeAll("price-val-ended");
-                if (!lblPrice.getStyleClass().contains("price-val"))
-                    lblPrice.getStyleClass().add("price-val");
-                lblPrice.setText(formatPrice(auction.currentPrice));
+                if (lblPriceLabel != null) lblPriceLabel.setText("Giá hiện tại");
+                if (lblPrice != null) {
+                    lblPrice.getStyleClass().removeAll("price-val-ended");
+                    if (!lblPrice.getStyleClass().contains("price-val")) lblPrice.getStyleClass().add("price-val");
+                    lblPrice.setText(formatPrice(auction.currentPrice));
+                }
+                if (lblCurrentPrice != null) lblCurrentPrice.setText(formatPrice(auction.currentPrice));
             }
             case OPEN -> {
-                lblPriceLabel.setText("Giá khởi điểm");
-                lblPrice.setText(formatPrice(auction.startPrice));
+                if (lblPriceLabel != null) lblPriceLabel.setText("Giá khởi điểm");
+                if (lblPrice != null) lblPrice.setText(formatPrice(auction.startPrice));
+                if (lblCurrentPrice != null) lblCurrentPrice.setText(formatPrice(auction.startPrice));
             }
             case ENDED -> {
-                lblPriceLabel.setText("Giá bán cuối");
-                lblPrice.getStyleClass().removeAll("price-val");
-                lblPrice.getStyleClass().add("price-val-ended");
-                lblPrice.setText(formatPrice(auction.currentPrice));
+                if (lblPriceLabel != null) lblPriceLabel.setText("Giá bán cuối");
+                if (lblPrice != null) {
+                    lblPrice.getStyleClass().removeAll("price-val");
+                    lblPrice.getStyleClass().add("price-val-ended");
+                    lblPrice.setText(formatPrice(auction.currentPrice));
+                }
+                if (lblCurrentPrice != null) lblCurrentPrice.setText(formatPrice(auction.currentPrice));
             }
         }
-        lblStartPrice.setText("Khởi điểm: " + formatPrice(auction.startPrice));
-        lblBidCount.setText(String.valueOf(auction.bidCount));
+        if (lblStartPrice != null) lblStartPrice.setText("Khởi điểm: " + formatPrice(auction.startPrice));
+        if (lblPriceBase  != null) lblPriceBase.setText("Khởi điểm: " + formatPrice(auction.startPrice));
+        if (lblBidCount   != null) lblBidCount.setText(String.valueOf(auction.bidCount));
     }
 
     private void applyStateUI() {
@@ -309,24 +329,22 @@ public class ItemDetailController implements DashboardController {
 
         switch (auction.state) {
             case LIVE -> {
-                lblTimerKey.setText("Kết thúc sau");
+                if (lblTimerKey != null) lblTimerKey.setText("Kết thúc sau");
                 if (isSeller || isAdmin) {
                     // Seller/Admin: xem phòng đấu giá (không tự đặt giá)
-                    btnPlaceBid.setDisable(false);
-                    btnPlaceBid.setText("Xem phòng đấu giá");
+                    if (btnPlaceBid != null) { btnPlaceBid.setDisable(false); btnPlaceBid.setText("Xem phòng đấu giá"); }
                     if (btnAutoBid != null) { btnAutoBid.setVisible(false); btnAutoBid.setManaged(false); }
                 } else {
-                    btnPlaceBid.setDisable(false);
-                    btnPlaceBid.setText("Đặt giá");
+                    if (btnPlaceBid != null) { btnPlaceBid.setDisable(false); btnPlaceBid.setText("Đặt giá"); }
                 }
             }
             case OPEN -> {
-                lblTimerKey.setText("Bắt đầu sau");
+                if (lblTimerKey != null) lblTimerKey.setText("Bắt đầu sau");
                 btnPlaceBid.setDisable(isSeller || isAdmin);
                 btnPlaceBid.setText(isSeller || isAdmin ? "Xem phòng đấu giá" : "Chưa mở");
             }
             case ENDED -> {
-                lblTimerKey.setText("Đã kết thúc");
+                if (lblTimerKey != null) lblTimerKey.setText("Đã kết thúc");
                 lblHours.setText("00"); lblMins.setText("00"); lblSecs.setText("00");
                 timerBar.setProgress(0);
                 btnPlaceBid.setDisable(true);
@@ -342,6 +360,7 @@ public class ItemDetailController implements DashboardController {
         if (auction.state == AuctionState.ENDED) return;
 
         long totalSecs = auction.secondsRemaining;
+        if (timerBar != null) timerBar.setProgress(1.0);
 
         countdownTimer = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
             if (secondsLeft <= 0) {
@@ -354,15 +373,14 @@ public class ItemDetailController implements DashboardController {
             long h = secondsLeft / 3600;
             long m = (secondsLeft % 3600) / 60;
             long s = secondsLeft % 60;
-            lblHours.setText(String.format("%02d", h));
-            lblMins.setText(String.format("%02d",  m));
-            lblSecs.setText(String.format("%02d",  s));
-
+            if (lblHours != null) lblHours.setText(String.format("%02d", h));
+            if (lblMins  != null) lblMins.setText(String.format("%02d",  m));
+            if (lblSecs  != null) lblSecs.setText(String.format("%02d",  s));
             double ratio = totalSecs > 0 ? (double) secondsLeft / totalSecs : 0;
-            timerBar.setProgress(ratio);
+            if (timerBar != null) timerBar.setProgress(ratio);
 
             // Urgent: đổi màu thanh timer khi < 5 phút
-            if (secondsLeft <= 300) {
+            if (secondsLeft <= 300 && timerBar != null) {
                 timerBar.getStyleClass().add("timer-progress-urgent");
             }
         }));
@@ -372,18 +390,24 @@ public class ItemDetailController implements DashboardController {
 
     /* ══ Price chart ════════════════════════════ */
     private void setupChart() {
+        if (priceChart == null) return;
         priceChart.setCreateSymbols(false);
         priceChart.setAnimated(false);
         priceChart.setLegendVisible(false);
-        yAxis.setForceZeroInRange(false);
-        yAxis.setTickMarkVisible(false);
-        yAxis.setMinorTickVisible(false);
-        yAxis.setTickLabelsVisible(false);
-        xAxis.setTickMarkVisible(false);
-        xAxis.setTickLabelsVisible(false);
+        if (yAxis != null) {
+            yAxis.setForceZeroInRange(false);
+            yAxis.setTickMarkVisible(false);
+            yAxis.setMinorTickVisible(false);
+            yAxis.setTickLabelsVisible(false);
+        }
+        if (xAxis != null) {
+            xAxis.setTickMarkVisible(false);
+            xAxis.setTickLabelsVisible(false);
+        }
     }
 
     private void renderChart(List<long[]> history) {
+        if (priceChart == null) return;
         priceChart.getData().clear();
         XYChart.Series<String, Number> series = new XYChart.Series<>();
         for (long[] point : history) {
@@ -401,6 +425,7 @@ public class ItemDetailController implements DashboardController {
 
     /* ══ Bid history ════════════════════════════ */
     private void renderBidHistory(List<BidEntry> bids) {
+        if (bidHistoryList == null) return;
         bidHistoryList.getChildren().clear();
         for (int i = 0; i < bids.size(); i++) {
             bidHistoryList.getChildren().add(
@@ -446,6 +471,7 @@ public class ItemDetailController implements DashboardController {
 
     /* ══ Specs grid ══════════════════════════════ */
     private void renderSpecs(Map<String, String> specs) {
+        if (specsGrid == null) return;
         specsGrid.getChildren().clear();
         int col = 0, row = 0;
         for (Map.Entry<String, String> e : specs.entrySet()) {
@@ -506,18 +532,32 @@ public class ItemDetailController implements DashboardController {
             b.getStyleClass().remove("range-on");
         }
         clicked.getStyleClass().add("range-on");
-        // TODO: filter chart data by range
+
+        if (auction == null || auction.priceHistory.isEmpty()) return;
+
+        java.util.List<long[]> filtered;
+        int totalPoints = auction.priceHistory.size();
+
+        if (clicked == range30m) {
+            int keep = Math.max(1, totalPoints * 30 / 100);
+            filtered = auction.priceHistory.subList(totalPoints - keep, totalPoints);
+        } else if (clicked == range1h) {
+            int keep = Math.max(1, totalPoints * 60 / 100);
+            filtered = auction.priceHistory.subList(totalPoints - keep, totalPoints);
+        } else {
+            filtered = auction.priceHistory;
+        }
+
+        renderChart(new java.util.ArrayList<>(filtered));
     }
 
     /* ══ Bid sheet ════════════════════════════════ */
     @FXML
     private void onOpenBidInput() {
-        if (auction.state != AuctionState.LIVE) return;
-        txtBidAmount.clear();
-        lblBidError.setVisible(false);
-        lblBidError.setManaged(false);
-        bidOverlay.setVisible(true);
-        bidOverlay.setManaged(true);
+        if (auction == null || auction.state != AuctionState.LIVE) return;
+        if (txtBidAmount != null) txtBidAmount.clear();
+        if (lblBidError  != null) { lblBidError.setVisible(false); lblBidError.setManaged(false); }
+        if (bidOverlay   != null) { bidOverlay.setVisible(true);   bidOverlay.setManaged(true); }
     }
 
     @FXML private void onPlaceBid() {
@@ -544,7 +584,7 @@ public class ItemDetailController implements DashboardController {
             data.sellerName   = auction != null ? auction.sellerName : "";
             data.currentPrice = auction != null ? auction.currentPrice : 0;
             data.startPrice   = auctionStartPrice > 0 ? auctionStartPrice
-                                 : (auction != null ? auction.startPrice : 0);
+                    : (auction != null ? auction.startPrice : 0);
             data.minIncrement = auction != null ? auction.minIncrement : 100_000L;
             data.bidCount     = auction != null ? auction.bidCount : 0;
             data.viewers      = 3;
@@ -589,6 +629,7 @@ public class ItemDetailController implements DashboardController {
 
     @FXML
     private void onConfirmBid() {
+        if (txtBidAmount == null || auction == null) return;
         String raw = txtBidAmount.getText().trim().replaceAll("[^0-9]", "");
         if (raw.isBlank()) {
             showBidError("Vui lòng nhập số tiền");
@@ -604,35 +645,48 @@ public class ItemDetailController implements DashboardController {
             showBidError("Giá đặt phải ≥ " + formatPrice(minBid)); return;
         }
 
-        // TODO: gọi AuctionService.placeBid(auction.id, amount, currentUser.getId())
-        // Cập nhật UI ngay (optimistic update)
-        auction.currentPrice = amount;
+        // Optimistic update — cập nhật UI ngay lập tức trước khi chờ server
+        long finalAmount = amount;
+        auction.currentPrice = finalAmount;
         auction.bidCount++;
-        String myInitials = currentUser != null ? "ME" : "ME";
+        String myName = currentUser != null ? currentUser.getUsername() : "me";
+        String myInitials = myName.length() >= 2
+                ? myName.substring(0, 2).toUpperCase() : myName.toUpperCase();
         auction.bidHistory.add(0, new BidEntry(
-                currentUser != null ? currentUser.getUsername() : "me",
-                myInitials, "vừa xong",
+                myName, myInitials, "vừa xong",
                 "#EF9F2720", "#EF9F27",
-                amount, true));
-        // Cập nhật trạng thái Dẫn đầu/Bị vượt
+                finalAmount, true));
         for (int i = 1; i < auction.bidHistory.size(); i++) {
             auction.bidHistory.get(i).isLeading = false;
         }
-        // Cập nhật lịch sử giá
-        auction.priceHistory.add(new long[]{auction.priceHistory.size(), amount});
+        auction.priceHistory.add(new long[]{auction.priceHistory.size(), finalAmount});
 
         hideBidSheet();
         updatePriceUI();
         renderBidHistory(auction.bidHistory.subList(0, Math.min(5, auction.bidHistory.size())));
         renderChart(auction.priceHistory);
 
-        long newMin = amount + auction.minIncrement;
+        long newMin = finalAmount + auction.minIncrement;
         lblMinBid.setText("≥ " + formatShort(newMin));
-        lblSheetCurrent.setText("Giá hiện tại: " + formatPrice(amount)
+        lblSheetCurrent.setText("Giá hiện tại: " + formatPrice(finalAmount)
                 + " · Tối thiểu: " + formatPrice(newMin));
         qBtn1.setUserData(newMin);
         qBtn2.setUserData(newMin + auction.minIncrement * 2);
         qBtn3.setUserData(newMin + auction.minIncrement * 5);
+
+        // Gọi server trong background (không block UI)
+        if (auctionId != null && !auctionId.isBlank() && currentUser != null) {
+            String userId = currentUser.getId();
+            Task<Boolean> bidTask = new Task<>() {
+                @Override protected Boolean call() {
+                    return ServerClient.getInstance()
+                            .placeBid(auctionId, userId, (double) finalAmount);
+                }
+            };
+            bidTask.setOnFailed(ev ->
+                System.err.println("[ItemDetail] placeBid failed: " + bidTask.getException()));
+            new Thread(bidTask).start();
+        }
     }
 
     @FXML private void onCancelBid() { hideBidSheet(); }
@@ -643,20 +697,58 @@ public class ItemDetailController implements DashboardController {
     }
 
     private void hideBidSheet() {
-        bidOverlay.setVisible(false);
-        bidOverlay.setManaged(false);
+        if (bidOverlay != null) { bidOverlay.setVisible(false); bidOverlay.setManaged(false); }
     }
 
     private void showBidError(String msg) {
+        if (lblBidError == null) return;
         lblBidError.setText(msg);
         lblBidError.setVisible(true);
         lblBidError.setManaged(true);
     }
 
     /* ══ View all bids ════════════════════════════ */
-    @FXML private void onViewAllBids()  { /* TODO: navigate to full bid history screen */ }
-    @FXML private void onViewSeller()   { /* TODO: navigate to seller profile */ }
-    @FXML private void onShare()        { /* TODO: share auction link */ }
+    @FXML private void onViewAllBids() {
+        // Navigate sang MyBids để xem toàn bộ lịch sử
+        if (countdownTimer != null) countdownTimer.stop();
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/MyBids.fxml"));
+            Parent root = loader.load();
+            Object ctrl = loader.getController();
+            if (ctrl instanceof DashboardController dc) dc.setCurrentUser(currentUser);
+            Stage stage = (Stage) lblClock.getScene().getWindow();
+            stage.setScene(new Scene(root, 390, 844));
+        } catch (Exception ex) { ex.printStackTrace(); }
+    }
+
+    @FXML private void onViewSeller() {
+        // Hiện thông tin seller trong dialog đơn giản
+        if (auction == null) return;
+        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+                javafx.scene.control.Alert.AlertType.INFORMATION);
+        alert.setTitle("Thông tin người bán");
+        alert.setHeaderText(auction.sellerName);
+        alert.setContentText("Người bán: " + auction.sellerName
+                + "\nSản phẩm: " + auction.name);
+        alert.showAndWait();
+    }
+
+    @FXML private void onShare() {
+        // Copy thông tin phiên vào clipboard
+        if (auction == null) return;
+        String info = "[BidVault] " + auction.name
+                + " | Giá hiện tại: " + formatPrice(auction.currentPrice)
+                + " | ID: " + auction.id;
+        javafx.scene.input.ClipboardContent content = new javafx.scene.input.ClipboardContent();
+        content.putString(info);
+        javafx.scene.input.Clipboard.getSystemClipboard().setContent(content);
+        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+                javafx.scene.control.Alert.AlertType.INFORMATION);
+        alert.setTitle("Đã sao chép");
+        alert.setHeaderText(null);
+        alert.setContentText("Thông tin phiên đã được sao chép vào clipboard!");
+        alert.showAndWait();
+    }
 
     /* ══ Toggle description expand/collapse ════════ */
     @FXML
@@ -678,7 +770,7 @@ public class ItemDetailController implements DashboardController {
             Object ctrl = loader.getController();
             if (ctrl instanceof DashboardController dc && currentUser != null) dc.setCurrentUser(currentUser);
             Stage stage = (Stage) lblClock.getScene().getWindow();
-            stage.setScene(new Scene(root, 390, 844));
+            stage.setScene(new Scene(root, stage.getWidth(), stage.getHeight()));
         } catch (Exception ex) { ex.printStackTrace(); }
     }
 
@@ -705,5 +797,12 @@ public class ItemDetailController implements DashboardController {
 
     public void onClose() {
         if (countdownTimer != null) countdownTimer.stop();
+    }
+    @FXML private void onBidNow() {
+        if (auctionId != null && !auctionId.isBlank()) {
+            navigateToBiddingRoom();
+        } else {
+            onOpenBidInput();
+        }
     }
 }

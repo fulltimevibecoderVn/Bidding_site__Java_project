@@ -100,6 +100,17 @@ public class Auction implements Serializable {
         };
     }
 
+    /** CSS class cho filter chip trong DashboardBidderController (cat-elec / cat-art / cat-veh) */
+    public String getCategoryFilterKey() {
+        if (category == null) return "other";
+        return switch (category) {
+            case ELECTRONICS -> "cat-elec";
+            case ART         -> "cat-art";
+            case VEHICLE     -> "cat-veh";
+            default          -> "other";
+        };
+    }
+
     /** Giá hiện tại đã format: "32.500.000đ" */
     public String formatCurrentPrice() {
         return FMT.format((long) currentPrice) + "đ";
@@ -169,5 +180,14 @@ public class Auction implements Serializable {
 
     public boolean isLive() {
         return status == AuctionStatus.RUNNING;
+    }
+
+    public boolean isFinished() {
+        return status == AuctionStatus.FINISHED || status == AuctionStatus.PAID
+                || status == AuctionStatus.CANCELED;
+    }
+
+    public boolean isOpen() {
+        return status == AuctionStatus.OPEN;
     }
 }

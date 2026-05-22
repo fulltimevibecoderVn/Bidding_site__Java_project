@@ -43,8 +43,9 @@ public class AuctionListController implements DashboardController {
 
     /* ── State ── */
     private User   currentUser;
-    private String activeFilter = "all";
-    private String activeSort   = "new";
+    private String activeFilter  = "all";
+    private String activeSort    = "new";
+    private String searchKeyword = "";
     private final AuctionService    auctionService = AuctionService.getInstance();
     private final ServerClient      serverClient   = ServerClient.getInstance();
     private final ItemRepository    itemRepo       = new ItemRepository();
@@ -226,6 +227,10 @@ public class AuctionListController implements DashboardController {
                     case "veh"   -> a.category.equals("veh");
                     default      -> true;
                 })
+                .filter(a -> searchKeyword.isBlank()
+                        || a.name.toLowerCase().contains(searchKeyword)
+                        || a.seller.toLowerCase().contains(searchKeyword)
+                        || a.category.toLowerCase().contains(searchKeyword))
                 .sorted(switch (activeSort) {
                     case "end"   -> Comparator.comparingDouble((AuctionItem x) -> -x.timerRatio);
                     case "price" -> Comparator.comparingLong((AuctionItem x) -> x.priceValue);
@@ -435,8 +440,19 @@ public class AuctionListController implements DashboardController {
     }
     @FXML private void onNavProfile() { setActiveNav(navProfile); navigateTo("/fxml/Profile.fxml"); }
 
-    @FXML private void onSearch()       { /* TODO */ }
-    @FXML private void onToggleSort()   { /* TODO */ }
+    @FXML private void onSearch() {
+        javafx.scene.control.TextInputDialog dialog =
+                new javafx.scene.control.TextInputDialog(searchKeyword);
+        dialog.setTitle("Tìm kiếm");
+        dialog.setHeaderText(null);
+        dialog.setContentText("Tìm theo tên hoặc danh mục:");
+        dialog.showAndWait().ifPresent(kw -> {
+            searchKeyword = kw.trim().toLowerCase();
+            renderList();
+        });
+    }
+
+    @FXML private void onToggleSort() { /* sort handled by onSort buttons */ }
     @FXML private void onUrgentBanner() { activeFilter = "live"; renderList(); }
 
     private void openBiddingRoom(AuctionItem item) {

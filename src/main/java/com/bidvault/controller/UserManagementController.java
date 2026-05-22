@@ -7,7 +7,7 @@ import com.bidvault.DATA.ItemRepository;
 import javafx.concurrent.Task;
 import com.bidvault.USER_HIERACHY.User;
 import com.bidvault.DATA.UserRepository;
-import javafx.concurrent.Task;
+
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -455,10 +455,23 @@ public class UserManagementController implements DashboardController {
     }
 
     private void doChangeRole(AdminUserRecord rec) {
-        // Đổi role trong memory và UI — TODO: lưu DB nếu cần
-        rec.role = (rec.role == Role.BIDDER) ? Role.SELLER : Role.BIDDER;
-        refreshStats();
-        renderList();
+        // Đổi role trong DB rồi cập nhật memory và UI
+        com.bidvault.USER_HIERACHY.UserRole newRole =
+                (rec.role == Role.BIDDER) ? com.bidvault.USER_HIERACHY.UserRole.SELLER
+                                          : com.bidvault.USER_HIERACHY.UserRole.BIDDER;
+        Task<Boolean> t = new Task<>() {
+            @Override protected Boolean call() {
+                return userRepo.changeRole(rec.id, newRole);
+            }
+        };
+        t.setOnSucceeded(e -> {
+            if (Boolean.TRUE.equals(t.getValue())) {
+                rec.role = (rec.role == Role.BIDDER) ? Role.SELLER : Role.BIDDER;
+                refreshStats();
+                renderList();
+            }
+        });
+        new Thread(t).start();
     }
 
     /* ══ Modal helpers ════════════════════════════ */

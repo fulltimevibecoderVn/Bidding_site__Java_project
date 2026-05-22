@@ -144,6 +144,62 @@ public class UserRepository {
         }
     }
 
+    // CẬP NHẬT PROFILE — fullName và email
+    public boolean updateProfile(String userId, String fullName, String email) {
+        String sql = "UPDATE users SET full_name = ?, email = ? WHERE id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, fullName);
+            ps.setString(2, email);
+            ps.setString(3, userId);
+            return ps.executeUpdate() > 0;
+        } catch (java.sql.SQLException e) {
+            System.err.println("[UserRepo] updateProfile error: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // ĐỔI MẬT KHẨU — xác thực mật khẩu cũ trước khi đổi
+    public boolean changePassword(String userId, String oldPasswordPlain, String newPasswordPlain) {
+        // Xác nhận mật khẩu cũ đúng
+        String checkSql = "SELECT password FROM users WHERE id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
+            ps.setString(1, userId);
+            java.sql.ResultSet rs = ps.executeQuery();
+            if (!rs.next()) return false;
+            String storedHash = rs.getString("password");
+            String oldHash    = DatabaseManager.hashPassword(oldPasswordPlain);
+            if (!storedHash.equals(oldHash)) return false; // sai mật khẩu cũ
+        } catch (java.sql.SQLException e) {
+            System.err.println("[UserRepo] changePassword check error: " + e.getMessage());
+            return false;
+        }
+        // Cập nhật mật khẩu mới
+        String updateSql = "UPDATE users SET password = ? WHERE id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(updateSql)) {
+            ps.setString(1, DatabaseManager.hashPassword(newPasswordPlain));
+            ps.setString(2, userId);
+            return ps.executeUpdate() > 0;
+        } catch (java.sql.SQLException e) {
+            System.err.println("[UserRepo] changePassword update error: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // ĐỔI ROLE — Admin đổi role user trong DB
+    public boolean changeRole(String userId, com.bidvault.USER_HIERACHY.UserRole newRole) {
+        String sql = "UPDATE users SET role = ? WHERE id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, newRole.name());
+            ps.setString(2, userId);
+            boolean ok = ps.executeUpdate() > 0;
+            if (ok) System.out.println("[UserRepo] Changed role of " + userId + " to " + newRole);
+            return ok;
+        } catch (java.sql.SQLException e) {
+            System.err.println("[UserRepo] changeRole error: " + e.getMessage());
+            return false;
+        }
+    }
+
     // CHECK USERNAME EXISTS
 
     public boolean existsByUsername(String username) {

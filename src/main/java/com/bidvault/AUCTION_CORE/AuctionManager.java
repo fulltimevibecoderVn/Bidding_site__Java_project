@@ -3,7 +3,6 @@ package com.bidvault.AUCTION_CORE; // Khai báo package chứa toàn bộ logic 
 import com.bidvault.EXCEPTIONS.AuthenticationException;
 import com.bidvault.USER_HIERACHY.User;   // Import lớp User trừu tượng
 import com.bidvault.ITEM_HIERACHY.Item;          // Import lớp Item trừu tượng
-import com.bidvault.EXCEPTIONS.AuthenticationException; // Import exception đăng nhập
 
 import java.util.ArrayList;          // Import ArrayList: danh sách động
 import java.util.Collections;        // Import Collections: tạo unmodifiable list

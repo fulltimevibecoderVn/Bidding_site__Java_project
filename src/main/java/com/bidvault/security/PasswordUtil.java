@@ -1,42 +1,21 @@
 package com.bidvault.security;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
+import com.bidvault.DATA.DatabaseManager;
 
+/**
+ * PasswordUtil — thin wrapper tương thích ngược với các util class cũ.
+ * Delegate về DatabaseManager.hashPassword() (SHA-256).
+ */
 public class PasswordUtil {
 
-    public static String hashPassword(
-            String password
-    ) {
+    private PasswordUtil() {}
 
-        try {
-
-            MessageDigest md =
-                    MessageDigest.getInstance("SHA-256");
-
-            byte[] hash =
-                    md.digest(
-                            password.getBytes(
-                                    StandardCharsets.UTF_8
-                            )
-                    );
-
-            StringBuilder sb =
-                    new StringBuilder();
-
-            for (byte b : hash) {
-
-                sb.append(
-                        String.format("%02x", b)
-                );
-            }
-
-            return sb.toString();
-
-        } catch (Exception e) {
-
-            throw new RuntimeException(e);
-
-        }
+    /**
+     * Hash mật khẩu bằng SHA-256.
+     * @param plain mật khẩu dạng plaintext
+     * @return chuỗi hex SHA-256
+     */
+    public static String hashPassword(String plain) {
+        return DatabaseManager.hashPassword(plain);
     }
 }
