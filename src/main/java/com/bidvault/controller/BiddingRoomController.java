@@ -868,10 +868,17 @@ public class BiddingRoomController implements DashboardController, ShellAware {
                         entry.amount = acceptedPrice;
                         syncRoomFromAuction(updated);
                         applyAcceptedBidToUI(entry);
+                        // Thông báo khi bidder đặt giá thành công
+                        MainShellController.pushNotification(
+                                "✅ Đặt giá " + String.format("%,.0f₫", (double) acceptedPrice)
+                                        + " thành công trong phiên [" + room.itemName + "]");
                     } else {
                         // Server thành công nhưng không trả về Auction — dùng giá client-side
                         room.currentPrice = amount;
                         applyBidToUI(amount, entry);
+                        MainShellController.pushNotification(
+                                "✅ Đặt giá " + String.format("%,.0f₫", (double) amount)
+                                        + " thành công trong phiên [" + room.itemName + "]");
                     }
                 } else {
                     String message = response != null && response.getMessage() != null
@@ -992,6 +999,9 @@ public class BiddingRoomController implements DashboardController, ShellAware {
                         javafx.application.Platform.runLater(() -> {
                             room.state = RoomState.ENDED;
                             applyStateUI();
+                            // Thông báo khi seller kết thúc phiên
+                            MainShellController.pushNotification(
+                                    "🏁 Phiên đấu giá [" + room.itemName + "] đã kết thúc.");
                             javafx.scene.control.Alert done = new javafx.scene.control.Alert(
                                     javafx.scene.control.Alert.AlertType.INFORMATION,
                                     "Phiên đấu giá đã kết thúc.");
@@ -1027,6 +1037,9 @@ public class BiddingRoomController implements DashboardController, ShellAware {
                         javafx.application.Platform.runLater(() -> {
                             room.state = RoomState.ENDED;
                             applyStateUI();
+                            // Thông báo khi seller hủy phiên
+                            MainShellController.pushNotification(
+                                    "❌ Phiên đấu giá [" + room.itemName + "] đã bị dừng và hủy.");
                             new javafx.scene.control.Alert(
                                     javafx.scene.control.Alert.AlertType.INFORMATION,
                                     "Phiên đấu giá đã bị dừng.").showAndWait();

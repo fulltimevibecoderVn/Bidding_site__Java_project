@@ -93,15 +93,128 @@
             </SplitPane>
         </center>
     </BorderPane>
-    <StackPane fx:id="bidSheetOverlay" managed="false" style="-fx-background-color: rgba(15,23,42,0.46);" visible="false">
-        <VBox alignment="CENTER" maxWidth="420.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-effect: dropshadow(gaussian,rgba(15,23,42,0.25),22,0,0,8);">
-            <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
-            <Label fx:id="lblSheetTitle" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #172033;" text="Đặt giá" />
-            <Label fx:id="lblSheetInfo" text="" wrapText="true" />
-            <TextField fx:id="txtBid" promptText="Số tiền" />
-            <HBox spacing="6.0"><Button fx:id="qb1" onAction="#onQuick" text="+1" /><Button fx:id="qb2" onAction="#onQuick" text="+2" /><Button fx:id="qb3" onAction="#onQuick" text="+5" /></HBox>
-            <Label fx:id="lblBidErr" managed="false" visible="false" />
-            <HBox alignment="CENTER_RIGHT" spacing="8.0"><Button onAction="#onCancelBid" text="Hủy" /><Button onAction="#onConfirmBid" text="Xác nhận" /></HBox>
+    <!-- ══════════════════════════════════════════════════
+         Popup Đặt Giá — thiết kế lại giao diện
+    ══════════════════════════════════════════════════ -->
+    <StackPane fx:id="bidSheetOverlay" managed="false" visible="false"
+               onMouseClicked="#onOverlayClick"
+               style="-fx-background-color: rgba(10,15,35,0.62);">
+        <!-- Card container — click INSIDE không đóng popup -->
+        <VBox alignment="TOP_CENTER" maxWidth="460.0" spacing="0.0"
+              style="-fx-background-color: #ffffff;
+                     -fx-background-radius: 18;
+                     -fx-effect: dropshadow(gaussian,rgba(15,23,42,0.45),48,0,0,20);">
+
+            <!-- ── Header (gradient xanh) ───────────────────── -->
+            <HBox alignment="CENTER_LEFT" spacing="10.0"
+                  style="-fx-background-color: linear-gradient(to right, #1d4ed8, #2563eb);
+                         -fx-background-radius: 18 18 0 0;
+                         -fx-padding: 18 22 18 22;">
+                <Label text="💰" style="-fx-font-size: 22px;" />
+                <Label fx:id="lblSheetTitle" text="Đặt giá" HBox.hgrow="ALWAYS"
+                       style="-fx-font-size: 19px; -fx-font-weight: bold;
+                              -fx-text-fill: #ffffff;" />
+                <!-- Nút đóng (X) -->
+                <Button onAction="#onCancelBid" text="✕"
+                        style="-fx-background-color: rgba(255,255,255,0.20);
+                               -fx-text-fill: #ffffff; -fx-font-size: 13px;
+                               -fx-font-weight: bold; -fx-padding: 3 9;
+                               -fx-background-radius: 50; -fx-cursor: hand;" />
+            </HBox>
+
+            <!-- ── Body ─────────────────────────────────────── -->
+            <VBox spacing="18.0" style="-fx-padding: 24 26 26 26;">
+
+                <!-- Thẻ thông tin phiên (giá hiện tại / tối thiểu) -->
+                <VBox spacing="6.0"
+                      style="-fx-background-color: #f0f9ff;
+                             -fx-background-radius: 10;
+                             -fx-border-color: #bae6fd;
+                             -fx-border-radius: 10;
+                             -fx-padding: 14 16;">
+                    <Label text="THÔNG TIN PHIÊN ĐẤU GIÁ"
+                           style="-fx-font-size: 10px; -fx-font-weight: bold;
+                                  -fx-text-fill: #0369a1;" />
+                    <Label fx:id="lblSheetInfo" wrapText="true"
+                           style="-fx-font-size: 13px; -fx-text-fill: #0c4a6e;
+                                  -fx-line-spacing: 2;" />
+                </VBox>
+
+                <!-- Ô nhập giá -->
+                <VBox spacing="7.0">
+                    <Label text="Nhập giá của bạn (VNĐ)"
+                           style="-fx-font-size: 12px; -fx-font-weight: bold;
+                                  -fx-text-fill: #374151;" />
+                    <TextField fx:id="txtBid" promptText="Ví dụ: 35000000"
+                               style="-fx-font-size: 18px; -fx-font-weight: bold;
+                                      -fx-text-fill: #1e3a8a;
+                                      -fx-padding: 13 16;
+                                      -fx-background-color: #f8fafc;
+                                      -fx-border-color: #93c5fd;
+                                      -fx-border-width: 2;
+                                      -fx-border-radius: 10;
+                                      -fx-background-radius: 10;" />
+                </VBox>
+
+                <!-- Nút chọn giá nhanh -->
+                <VBox spacing="7.0">
+                    <Label text="Chọn nhanh:"
+                           style="-fx-font-size: 11px; -fx-text-fill: #6b7280;" />
+                    <HBox spacing="8.0">
+                        <Button fx:id="qb1" onAction="#onQuick" text="+1M"
+                                HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308"
+                                style="-fx-background-color: #eff6ff;
+                                       -fx-text-fill: #1d4ed8;
+                                       -fx-font-weight: bold; -fx-font-size: 12px;
+                                       -fx-border-color: #bfdbfe;
+                                       -fx-border-radius: 20; -fx-background-radius: 20;
+                                       -fx-padding: 9 6; -fx-cursor: hand;" />
+                        <Button fx:id="qb2" onAction="#onQuick" text="+3M"
+                                HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308"
+                                style="-fx-background-color: #eff6ff;
+                                       -fx-text-fill: #1d4ed8;
+                                       -fx-font-weight: bold; -fx-font-size: 12px;
+                                       -fx-border-color: #bfdbfe;
+                                       -fx-border-radius: 20; -fx-background-radius: 20;
+                                       -fx-padding: 9 6; -fx-cursor: hand;" />
+                        <Button fx:id="qb3" onAction="#onQuick" text="+5M"
+                                HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308"
+                                style="-fx-background-color: #eff6ff;
+                                       -fx-text-fill: #1d4ed8;
+                                       -fx-font-weight: bold; -fx-font-size: 12px;
+                                       -fx-border-color: #bfdbfe;
+                                       -fx-border-radius: 20; -fx-background-radius: 20;
+                                       -fx-padding: 9 6; -fx-cursor: hand;" />
+                    </HBox>
+                </VBox>
+
+                <!-- Nhãn lỗi (ẩn mặc định) -->
+                <Label fx:id="lblBidErr" managed="false" visible="false"
+                       wrapText="true" maxWidth="1.7976931348623157E308"
+                       style="-fx-text-fill: #dc2626; -fx-font-size: 12px;
+                              -fx-background-color: #fef2f2;
+                              -fx-background-radius: 8;
+                              -fx-border-color: #fecaca; -fx-border-radius: 8;
+                              -fx-padding: 9 14;" />
+
+                <!-- Divider -->
+                <Separator />
+
+                <!-- Nút hành động -->
+                <HBox spacing="10.0" alignment="CENTER_RIGHT">
+                    <Button onAction="#onCancelBid" text="Hủy bỏ"
+                            style="-fx-background-color: #f1f5f9;
+                                   -fx-text-fill: #475569; -fx-font-weight: bold;
+                                   -fx-font-size: 13px; -fx-padding: 11 22;
+                                   -fx-background-radius: 9; -fx-cursor: hand;" />
+                    <Button onAction="#onConfirmBid" text="✓   Đặt giá ngay"
+                            style="-fx-background-color: #1d4ed8;
+                                   -fx-text-fill: #ffffff; -fx-font-weight: bold;
+                                   -fx-font-size: 13px; -fx-padding: 11 26;
+                                   -fx-background-radius: 9; -fx-cursor: hand;
+                                   -fx-effect: dropshadow(gaussian,rgba(29,78,216,0.40),12,0,0,4);" />
+                </HBox>
+            </VBox>
         </VBox>
     </StackPane>
     <StackPane fx:id="autoBidOverlay" managed="false" style="-fx-background-color: rgba(15,23,42,0.46);" visible="false">

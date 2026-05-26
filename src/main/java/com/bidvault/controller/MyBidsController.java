@@ -401,7 +401,9 @@ public class MyBidsController implements DashboardController, ShellAware {
     private BidStatus mapStatus(com.bidvault.DATA.AuctionRepository.BidRecord r) {
         return switch (r.status) {
             case "RUNNING" -> r.isLeading() ? BidStatus.LEADING : BidStatus.LOSING;
-            case "FINISHED", "PAID" -> r.isLeading() ? BidStatus.WON : BidStatus.LOST;
+            // isLeading() yêu cầu status == "RUNNING" nên không dùng được cho phiên FINISHED/PAID.
+            // Thay bằng so sánh trực tiếp: nếu giá đặt của user >= giá hiện tại cuối cùng → thắng.
+            case "FINISHED", "PAID" -> (r.myBid >= r.currentPrice) ? BidStatus.WON : BidStatus.LOST;
             case "CANCELED" -> BidStatus.LOST;
             default -> BidStatus.OPEN;
         };

@@ -339,18 +339,87 @@ public class ManageItemsController implements DashboardController, ShellAware {
         colTime.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().timerLabel == null || c.getValue().timerLabel.isBlank() ? "-" : c.getValue().timerLabel));
         colItemActions.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         colItemActions.setCellFactory(col -> new TableCell<>() {
-            private final Button delete = new Button("Xóa");
-            {
-                delete.setTextFill(Color.web("#b91c1c"));
-                delete.setOnAction(e -> {
-                    SellerItem item = getItem();
-                    if (item == null) return;
-                    showModal("Xóa sản phẩm?", "Xóa \"" + item.name + "\" và phiên đấu giá liên quan.", () -> doDeleteWithAuction(item));
-                });
-            }
-            @Override protected void updateItem(SellerItem item, boolean empty) {
+            @Override
+            protected void updateItem(SellerItem item, boolean empty) {
                 super.updateItem(item, empty);
-                setGraphic(empty || item == null ? null : delete);
+                if (empty || item == null) { setGraphic(null); return; }
+
+                HBox actions = new HBox(4);
+                actions.setAlignment(Pos.CENTER_LEFT);
+
+                // ── Nút chỉnh sửa thông tin sản phẩm (RUNNING / OPEN / DRAFT) ──
+                if (item.status == ItemStatus.RUNNING
+                        || item.status == ItemStatus.OPEN
+                        || item.status == ItemStatus.DRAFT) {
+                    Button btnEdit = makeActionBtn("✏", "#e0f2fe", "#0369a1",
+                            "Chỉnh sửa thông tin sản phẩm");
+                    btnEdit.setOnAction(e -> doEditInfo(item));
+                    actions.getChildren().add(btnEdit);
+                }
+
+                // ── Nút chỉnh sửa thời gian kết thúc (RUNNING / OPEN) ──
+                if (item.status == ItemStatus.RUNNING || item.status == ItemStatus.OPEN) {
+                    Button btnTime = makeActionBtn("🕐", "#f0fdf4", "#166534",
+                            "Chỉnh sửa thời gian kết thúc");
+                    btnTime.setOnAction(e -> doEditEndTime(item));
+                    actions.getChildren().add(btnTime);
+                }
+
+                // ── Nút theo trạng thái ──
+                switch (item.status) {
+                    case RUNNING -> {
+                        String hint = item.bidCount > 0
+                                ? "Người thắng: " + (item.winnerName != null ? item.winnerName : "—")
+                                  + " · " + item.priceLabel
+                                : "Chưa có lượt đặt giá nào.";
+
+                        Button btnFinish = makeActionBtn("🏁", "#fef3c7", "#92400e",
+                                "Kết thúc phiên ngay (người dẫn đầu thắng)");
+                        btnFinish.setOnAction(e -> showModal(
+                                "Kết thúc phiên đấu giá?",
+                                "\"" + item.name + "\" sẽ kết thúc ngay.\n" + hint,
+                                () -> doFinish(item)));
+
+                        Button btnStop = makeActionBtn("⏹", "#fee2e2", "#b91c1c",
+                                "Dừng và hủy phiên (không có người thắng)");
+                        btnStop.setOnAction(e -> showModal(
+                                "Dừng phiên đấu giá?",
+                                "Phiên \"" + item.name + "\" sẽ bị hủy. Không có người thắng.",
+                                () -> doStop(item)));
+
+                        actions.getChildren().addAll(btnFinish, btnStop);
+                    }
+                    case OPEN -> {
+                        Button btnCancel = makeActionBtn("⏹", "#fee2e2", "#b91c1c",
+                                "Hủy phiên đấu giá");
+                        btnCancel.setOnAction(e -> showModal(
+                                "Hủy phiên đấu giá?",
+                                "Phiên \"" + item.name + "\" sẽ bị hủy, sản phẩm về nháp.",
+                                () -> doCancel(item)));
+                        actions.getChildren().add(btnCancel);
+                    }
+                    case DRAFT -> {
+                        Button btnLaunch = makeActionBtn("🚀", "#dcfce7", "#166534",
+                                "Tạo phiên đấu giá");
+                        btnLaunch.setOnAction(e -> showModal(
+                                "Tạo phiên đấu giá?",
+                                "Chọn thời gian bắt đầu và kết thúc cho \"" + item.name + "\".",
+                                () -> doLaunch(item)));
+                        actions.getChildren().add(btnLaunch);
+                    }
+                    default -> {}
+                }
+
+                // ── Nút xóa (luôn có mặt) ──
+                Button btnDelete = makeActionBtn("🗑", "#fee2e2", "#b91c1c",
+                        "Xóa sản phẩm và phiên đấu giá");
+                btnDelete.setOnAction(e -> showModal(
+                        "Xóa sản phẩm?",
+                        "Xóa \"" + item.name + "\" và phiên đấu giá liên quan.",
+                        () -> doDeleteWithAuction(item)));
+                actions.getChildren().add(btnDelete);
+
+                setGraphic(actions);
             }
         });
     }
@@ -708,9 +777,14 @@ public class ManageItemsController implements DashboardController, ShellAware {
             }
         };
         task.setOnSucceeded(e -> {
+            String winnerMsg = item.bidCount > 0
+                    ? " Người thắng: " + item.winnerName
+                    : " Không có lượt đặt giá.";
+            // Thông báo khi kết thúc phiên từ màn hình quản lý
+            MainShellController.pushNotification(
+                    "🏁 Phiên \"" + item.name + "\" đã kết thúc." + winnerMsg);
             loadData();
-            showAlert("✅ Phiên đấu giá đã kết thúc."
-                    + (item.bidCount > 0 ? " Người thắng: " + item.winnerName : " Không có lượt đặt giá."));
+            showAlert("✅ Phiên đấu giá đã kết thúc." + winnerMsg);
         });
         task.setOnFailed(e -> showAlert("Lỗi: " + task.getException().getMessage()));
         new Thread(task, "finish-auction").start();
@@ -729,7 +803,12 @@ public class ManageItemsController implements DashboardController, ShellAware {
                 return null;
             }
         };
-        task.setOnSucceeded(e -> loadData());
+        task.setOnSucceeded(e -> {
+            // Thông báo khi dừng phiên đang chạy
+            MainShellController.pushNotification(
+                    "❌ Phiên \"" + item.name + "\" đã bị dừng và hủy.");
+            loadData();
+        });
         task.setOnFailed(e -> showAlert("Lỗi: " + task.getException().getMessage()));
         new Thread(task).start();
     }
@@ -747,7 +826,12 @@ public class ManageItemsController implements DashboardController, ShellAware {
                 return null;
             }
         };
-        task.setOnSucceeded(e -> loadData());
+        task.setOnSucceeded(e -> {
+            // Thông báo khi hủy phiên đang ở OPEN
+            MainShellController.pushNotification(
+                    "❌ Phiên \"" + item.name + "\" đã bị hủy.");
+            loadData();
+        });
         task.setOnFailed(e -> showAlert("Lỗi: " + task.getException().getMessage()));
         new Thread(task).start();
     }
@@ -762,7 +846,12 @@ public class ManageItemsController implements DashboardController, ShellAware {
                     return null;
                 }
             };
-            task.setOnSucceeded(e -> loadData());
+            task.setOnSucceeded(e -> {
+                // Thông báo khi tạo phiên đấu giá mới
+                MainShellController.pushNotification(
+                        "🚀 Phiên đấu giá mới cho \"" + item.name + "\" đã được tạo.");
+                loadData();
+            });
             task.setOnFailed(e -> Platform.runLater(() ->
                     showAlert("Lỗi: " + task.getException().getMessage())));
             new Thread(task).start();
@@ -805,14 +894,28 @@ public class ManageItemsController implements DashboardController, ShellAware {
         new Thread(task).start();
     }
 
-    /** Dialog chỉnh sửa thông tin sản phẩm: tên, giá khởi điểm, mô tả */
+    /**
+     * Dialog tổng hợp chỉnh sửa sản phẩm: tên, giá khởi điểm, mô tả,
+     * thời gian bắt đầu (chỉ phiên OPEN) và thời gian kết thúc (RUNNING/OPEN).
+     */
     private void doEditInfo(SellerItem item) {
         // Lấy thông tin gốc từ DB (startPrice thật, không phải giá auction)
         com.bidvault.ITEM_HIERACHY.Item dbItem = itemRepo.findById(item.itemId);
         if (dbItem == null) { showAlert("Không tìm thấy sản phẩm trong cơ sở dữ liệu."); return; }
 
-        String currentDesc  = dbItem.getDescription() != null ? dbItem.getDescription() : "";
-        long   startPrice   = (long) dbItem.getStartPrice();
+        String currentDesc = dbItem.getDescription() != null ? dbItem.getDescription() : "";
+        long   startPrice  = (long) dbItem.getStartPrice();
+
+        // Đọc thời gian hiện tại của phiên từ DB
+        LocalDateTime curStartTime = null;
+        LocalDateTime curEndTime   = null;
+        if (item.auctionId != null) {
+            curStartTime = auctionRepo.getStartTime(item.auctionId);
+            com.bidvault.AUCTION_CORE.Auction auc = auctionRepo.findById(item.auctionId);
+            if (auc != null) curEndTime = auc.getEndTime();
+        }
+        final LocalDateTime finalCurStart = curStartTime;
+        final LocalDateTime finalCurEnd   = curEndTime;
 
         Dialog<String[]> dialog = new Dialog<>();
         dialog.setTitle("Chỉnh sửa sản phẩm");
@@ -825,49 +928,149 @@ public class ManageItemsController implements DashboardController, ShellAware {
         grid.setHgap(12); grid.setVgap(12);
         grid.setPadding(new Insets(16));
 
-        TextField tfName  = new TextField(item.name);
-        tfName.setPrefWidth(260);
+        // ── Tên sản phẩm ──────────────────────────
+        TextField tfName = new TextField(item.name);
+        tfName.setPrefWidth(280);
         tfName.setPromptText("Tên sản phẩm");
 
-        // Giá khởi điểm — lấy từ DB, không phải giá bid hiện tại
+        // ── Giá khởi điểm ─────────────────────────
         TextField tfPrice = new TextField(String.valueOf(startPrice));
         tfPrice.setPromptText("VD: 500000");
+        Label notePrice = new Label("Chỉ thay đổi được khi chưa có lượt đặt giá.");
+        notePrice.setStyle("-fx-text-fill: #94a3b8; -fx-font-size: 11px;");
+        if (item.bidCount > 0) tfPrice.setDisable(true);
 
+        // ── Mô tả ─────────────────────────────────
         TextArea tfDesc = new TextArea(currentDesc);
-        tfDesc.setPrefRowCount(4);
+        tfDesc.setPrefRowCount(3);
         tfDesc.setWrapText(true);
-        tfDesc.setPrefWidth(260);
+        tfDesc.setPrefWidth(280);
         tfDesc.setPromptText("Mô tả chi tiết sản phẩm...");
 
-        Label notePrice = new Label("Lưu ý: chỉ thay đổi được khi chưa có lượt đặt giá.");
-        notePrice.setStyle("-fx-text-fill: #94a3b8; -fx-font-size: 11px;");
-        if (item.bidCount > 0) tfPrice.setDisable(true); // Khóa giá nếu đã có bid
+        int row = 0;
+        grid.add(new Label("Tên sản phẩm:"),  0, row); grid.add(tfName,  1, row++);
+        grid.add(new Label("Giá khởi điểm:"), 0, row); grid.add(tfPrice, 1, row++);
+        grid.add(notePrice,                    1, row++);
+        grid.add(new Label("Mô tả:"),          0, row); grid.add(tfDesc,  1, row++);
 
-        grid.add(new Label("Tên sản phẩm:"), 0, 0); grid.add(tfName,      1, 0);
-        grid.add(new Label("Giá khởi điểm:"), 0, 1); grid.add(tfPrice,     1, 1);
-        grid.add(notePrice,                    1, 2);
-        grid.add(new Label("Mô tả:"),          0, 3); grid.add(tfDesc,      1, 3);
+        // ── Thời gian bắt đầu (chỉ phiên OPEN) ───
+        DatePicker dpStartDate = null; TextField tfStartH = null, tfStartM = null;
+        if (item.auctionId != null && item.status == ItemStatus.OPEN) {
+            LocalDate initDate = finalCurStart != null
+                    ? finalCurStart.toLocalDate() : LocalDate.now();
+            String initH = finalCurStart != null
+                    ? String.format("%02d", finalCurStart.getHour()) : "08";
+            String initM = finalCurStart != null
+                    ? String.format("%02d", finalCurStart.getMinute()) : "00";
+
+            dpStartDate = new DatePicker(initDate);
+            tfStartH = new TextField(initH); tfStartH.setPrefWidth(48); tfStartH.setMaxWidth(48);
+            tfStartM = new TextField(initM); tfStartM.setPrefWidth(48); tfStartM.setMaxWidth(48);
+
+            HBox startRow = new HBox(6, dpStartDate,
+                    new Label("lúc"), tfStartH, new Label(":"), tfStartM);
+            startRow.setAlignment(Pos.CENTER_LEFT);
+
+            grid.add(new Label("Bắt đầu:"), 0, row); grid.add(startRow, 1, row++);
+        }
+
+        // ── Thời gian kết thúc (RUNNING hoặc OPEN) ──
+        DatePicker dpEndDate = null; TextField tfEndH = null, tfEndM = null;
+        if (item.auctionId != null
+                && (item.status == ItemStatus.RUNNING || item.status == ItemStatus.OPEN)) {
+            LocalDate initDate = finalCurEnd != null
+                    ? finalCurEnd.toLocalDate() : LocalDate.now().plusDays(1);
+            String initH = finalCurEnd != null
+                    ? String.format("%02d", finalCurEnd.getHour()) : "23";
+            String initM = finalCurEnd != null
+                    ? String.format("%02d", finalCurEnd.getMinute()) : "59";
+
+            dpEndDate = new DatePicker(initDate);
+            tfEndH = new TextField(initH); tfEndH.setPrefWidth(48); tfEndH.setMaxWidth(48);
+            tfEndM = new TextField(initM); tfEndM.setPrefWidth(48); tfEndM.setMaxWidth(48);
+
+            HBox endRow = new HBox(6, dpEndDate,
+                    new Label("lúc"), tfEndH, new Label(":"), tfEndM);
+            endRow.setAlignment(Pos.CENTER_LEFT);
+
+            grid.add(new Label("Kết thúc:"), 0, row); grid.add(endRow, 1, row++);
+        }
 
         dialog.getDialogPane().setContent(grid);
-        dialog.getDialogPane().setMinWidth(440);
+        dialog.getDialogPane().setMinWidth(480);
 
-        dialog.setResultConverter(btn -> btn == btnOk
-                ? new String[]{tfName.getText().trim(), tfPrice.getText().trim(), tfDesc.getText().trim()}
-                : null);
+        // Capture tham chiếu để dùng trong lambda (phải là effectively final)
+        final DatePicker fDpStart = dpStartDate;
+        final TextField  fTfSH   = tfStartH,  fTfSM = tfStartM;
+        final DatePicker fDpEnd   = dpEndDate;
+        final TextField  fTfEH   = tfEndH,    fTfEM = tfEndM;
+
+        dialog.setResultConverter(btn -> {
+            if (btn != btnOk) return null;
+            // index 0=name, 1=price, 2=desc, 3=startDT(nullable), 4=endDT(nullable)
+            String startDT = "";
+            if (fDpStart != null && fTfSH != null && fTfSM != null) {
+                startDT = fDpStart.getValue() + "T"
+                        + fTfSH.getText().trim() + ":" + fTfSM.getText().trim();
+            }
+            String endDT = "";
+            if (fDpEnd != null && fTfEH != null && fTfEM != null) {
+                endDT = fDpEnd.getValue() + "T"
+                        + fTfEH.getText().trim() + ":" + fTfEM.getText().trim();
+            }
+            return new String[]{
+                    tfName.getText().trim(),
+                    tfPrice.getText().trim(),
+                    tfDesc.getText().trim(),
+                    startDT,
+                    endDT
+            };
+        });
 
         dialog.showAndWait().ifPresent(result -> {
-            String newName  = result[0];
-            String newPrice = result[1];
-            String newDesc  = result[2];
+            String newName   = result[0];
+            String newPrice  = result[1];
+            String newDesc   = result[2];
+            String startDTRaw = result[3];
+            String endDTRaw   = result[4];
+
             if (newName.isBlank()) { showAlert("Tên sản phẩm không được để trống."); return; }
+
+            // Parse start/end times nếu có
+            LocalDateTime newStart = null, newEnd = null;
+            try {
+                if (!startDTRaw.isBlank()) {
+                    String[] parts = startDTRaw.split("T");
+                    String[] hm    = parts[1].split(":");
+                    newStart = LocalDateTime.of(LocalDate.parse(parts[0]),
+                            LocalTime.of(Integer.parseInt(hm[0]), Integer.parseInt(hm[1])));
+                }
+                if (!endDTRaw.isBlank()) {
+                    String[] parts = endDTRaw.split("T");
+                    String[] hm    = parts[1].split(":");
+                    newEnd = LocalDateTime.of(LocalDate.parse(parts[0]),
+                            LocalTime.of(Integer.parseInt(hm[0]), Integer.parseInt(hm[1])));
+                }
+            } catch (Exception ex) {
+                showAlert("Thời gian không hợp lệ. Vui lòng kiểm tra lại."); return;
+            }
+            if (newEnd != null && newEnd.isBefore(LocalDateTime.now())) {
+                showAlert("Thời gian kết thúc phải sau thời điểm hiện tại."); return;
+            }
+            if (newStart != null && newEnd != null && !newEnd.isAfter(newStart)) {
+                showAlert("Thời gian kết thúc phải sau thời gian bắt đầu."); return;
+            }
+
+            final LocalDateTime finalNewStart = newStart;
+            final LocalDateTime finalNewEnd   = newEnd;
 
             Task<Void> task = new Task<>() {
                 @Override protected Void call() {
+                    // Cập nhật thông tin item
                     com.bidvault.ITEM_HIERACHY.Item it = itemRepo.findById(item.itemId);
                     if (it == null) throw new RuntimeException("Không tìm thấy sản phẩm");
                     it.setName(newName);
                     it.setDescription(newDesc);
-                    // Chỉ cập nhật giá nếu chưa có bid
                     if (item.bidCount == 0 && !newPrice.isBlank()) {
                         try {
                             double p = Double.parseDouble(newPrice.replaceAll("[^0-9]", ""));
@@ -875,6 +1078,14 @@ public class ManageItemsController implements DashboardController, ShellAware {
                         } catch (NumberFormatException ignored) {}
                     }
                     itemRepo.update(it);
+
+                    // Cập nhật thời gian nếu có phiên
+                    if (item.auctionId != null) {
+                        if (finalNewStart != null)
+                            auctionRepo.updateStartTime(item.auctionId, finalNewStart);
+                        if (finalNewEnd != null)
+                            auctionRepo.updateEndTime(item.auctionId, finalNewEnd);
+                    }
                     return null;
                 }
             };
@@ -1176,11 +1387,28 @@ public class ManageItemsController implements DashboardController, ShellAware {
         });
     }
 
-    /* ── Action button helper ───────────────── */
+    /* ── Action button helper (mobile card) ────────────────── */
     private Button actionBtn(String text, String style) {
         Button btn = new Button(text);
         btn.getStyleClass().addAll("action-btn", style);
         btn.setMaxWidth(Double.MAX_VALUE);
+        return btn;
+    }
+
+    /**
+     * Tạo nút hành động nhỏ dùng trong cột Actions của TableView desktop.
+     * Tooltip hiển thị mô tả đầy đủ khi hover.
+     *
+     * @param icon     ký tự / emoji hiển thị trên nút
+     * @param bgColor  màu nền (hex CSS)
+     * @param fgColor  màu chữ (hex CSS)
+     * @param tooltip  mô tả hiển thị khi hover
+     */
+    private Button makeActionBtn(String icon, String bgColor, String fgColor, String tooltip) {
+        Button btn = new Button(icon);
+        btn.setStyle("-fx-background-color: " + bgColor + "; -fx-text-fill: " + fgColor
+                + "; -fx-padding: 3 7; -fx-background-radius: 4; -fx-cursor: hand;");
+        btn.setTooltip(new Tooltip(tooltip));
         return btn;
     }
 

@@ -15,7 +15,6 @@ import javafx.stage.Stage;
  * <p>Kế thừa {@link Application} của JavaFX. Khi chạy, thực hiện theo thứ tự:</p>
  * <ol>
  *   <li>Seed dữ liệu mẫu vào database (nếu cần)</li>
- *   <li>Reset thời gian kết thúc các phiên đang chạy về 24 giờ tới</li>
  *   <li>Khởi động {@link AuctionServer} nhúng trong background thread</li>
  *   <li>Kết nối {@link ServerClient} (client) vào server vừa khởi động</li>
  *   <li>Hiển thị màn hình đăng nhập (Login.fxml)</li>
@@ -36,7 +35,6 @@ public class App extends Application {
     @Override
     public void start(Stage stage) throws Exception {
         SeedData.run();
-        resetAuctionEndTimes();
         startEmbeddedServer();
 
         // Kết nối Client đến Server, thử tối đa 3 lần (Server cần thời gian bind port)
@@ -81,26 +79,6 @@ public class App extends Application {
 
         // Chờ Server bind port xong trước khi Client kết nối
         try { Thread.sleep(800); } catch (InterruptedException ignored) {}
-    }
-
-    /**
-     * Reset thời gian kết thúc của các phiên RUNNING/OPEN về 24 giờ tới.
-     *
-     * <p>Được gọi mỗi lần khởi động để tránh tình huống tất cả phiên
-     * đã hết hạn khi app được bật lại sau một thời gian dừng.</p>
-     */
-    private void resetAuctionEndTimes() {
-        try {
-            java.sql.Connection conn = com.bidvault.DATA.DatabaseManager.getInstance().getConnection();
-            try (java.sql.PreparedStatement ps = conn.prepareStatement(
-                    "UPDATE auctions SET end_time = DATE_ADD(NOW(), INTERVAL 24 HOUR) " +
-                    "WHERE status IN ('RUNNING', 'OPEN')")) {
-                int rows = ps.executeUpdate();
-                if (rows > 0) System.out.println("[App] Reset endTime cho " + rows + " phiên.");
-            }
-        } catch (Exception e) {
-            System.err.println("[App] resetAuctionEndTimes lỗi: " + e.getMessage());
-        }
     }
 
     /**

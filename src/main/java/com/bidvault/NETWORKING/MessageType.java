@@ -21,5 +21,8 @@ public enum MessageType { // Khai báo enum loại thông điệp từ Server đ
     USER_NOTIFICATION, // Thông báo cho một người dùng cụ thể
 
     /** Server gửi thông báo hệ thống (bảo trì, lỗi kết nối, shutdown...). */
-    SYSTEM_MESSAGE // Thông báo hệ thống
+    SYSTEM_MESSAGE, // Thông báo hệ thống
+
+    /** Người dùng đã cập nhật thông tin cá nhân (senderId = username, payload = fullName). */
+    PROFILE_UPDATED // Dùng để Admin biết ai đã thay đổi profile
 }

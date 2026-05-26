@@ -2,7 +2,10 @@ package com.bidvault.controller;
 
 import com.bidvault.USER_HIERACHY.User;
 import com.bidvault.USER_HIERACHY.UserRole;
+import com.bidvault.NETWORKING.Message;
+import com.bidvault.NETWORKING.MessageType;
 import com.bidvault.NETWORKING.ServerClient;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -16,6 +19,9 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Controller cho màn hình shell chính (MainShell.fxml).
@@ -113,12 +119,81 @@ public class MainShellController {
     private User currentUser;
 
     /**
+     * Cache lưu người dẫn đầu (winner ID) của từng phiên đấu giá.
+     * Dùng để phát hiện khi bidder bị vượt giá (outbid).
+     * Key = auctionId, Value = winnerId lần push trước.
+     */
+    private final Map<String, String> lastWinnerCache = new ConcurrentHashMap<>();
+
+    /**
+     * Listener nhận Message push từ server theo thời gian thực.
+     * Được đăng ký khi người dùng đăng nhập và hủy khi đăng xuất.
+     */
+    private Consumer<Message> globalMsgListener;
+
+    /**
      * Thiết lập người dùng hiện tại, cập nhật topbar và tải màn hình mặc định.
      *
      * @param user người dùng đã đăng nhập thành công
      */
     public void setCurrentUser(User user) {
         this.currentUser = user;
+
+        // Hủy listener cũ (nếu có) trước khi đăng ký mới
+        if (globalMsgListener != null) {
+            ServerClient.getInstance().removeMessageListener(globalMsgListener);
+        }
+        lastWinnerCache.clear();
+
+        // Đăng ký listener nhận push từ server để xử lý thông báo theo vai trò
+        globalMsgListener = msg -> {
+            if (msg.getType() == MessageType.BID_UPDATE
+                    && msg.getPayload() instanceof com.bidvault.model.Auction auction) {
+
+                String bidderName = msg.getSenderId() != null ? msg.getSenderId() : "Ai đó";
+                String priceStr   = String.format("%,.0f₫", auction.getCurrentPriceRaw());
+                String itemName   = auction.getItemName();
+                String newWinner  = auction.getCurrentWinnerId();
+
+                if (currentUser.getRole() == UserRole.SELLER
+                        && currentUser.getId().equals(auction.getSellerId())) {
+                    // Seller: thông báo khi có người đặt giá vào phiên của mình
+                    Platform.runLater(() -> pushNotification(
+                            "💰 " + bidderName + " vừa đặt " + priceStr
+                                    + " trong phiên [" + itemName + "]"));
+
+                } else if (currentUser.getRole() == UserRole.ADMIN) {
+                    // Admin: thông báo tất cả bid trong hệ thống
+                    Platform.runLater(() -> pushNotification(
+                            "💰 " + bidderName + " vừa đặt " + priceStr
+                                    + " trong phiên [" + itemName + "]"));
+
+                } else if (currentUser.getRole() == UserRole.BIDDER) {
+                    // Bidder: phát hiện dẫn đầu hoặc bị vượt giá
+                    String myId      = currentUser.getId();
+                    String prevWinner = lastWinnerCache.get(auction.getAuctionId());
+                    lastWinnerCache.put(auction.getAuctionId(),
+                            newWinner != null ? newWinner : "");
+
+                    if (newWinner != null && newWinner.equals(myId)) {
+                        Platform.runLater(() -> pushNotification(
+                                "🥇 Bạn đang dẫn đầu phiên [" + itemName + "]!"));
+                    } else if (prevWinner != null && prevWinner.equals(myId)
+                            && newWinner != null && !newWinner.equals(myId)) {
+                        Platform.runLater(() -> pushNotification(
+                                "⚡ Bạn bị vượt giá trong phiên [" + itemName + "]!"));
+                    }
+                }
+
+            } else if (msg.getType() == MessageType.PROFILE_UPDATED
+                    && currentUser.getRole() == UserRole.ADMIN) {
+                // Admin: thông báo khi bất kỳ người dùng nào thay đổi thông tin cá nhân
+                String who = msg.getSenderId() != null ? msg.getSenderId() : "Ai đó";
+                Platform.runLater(() -> pushNotification(
+                        "👤 " + who + " đã thay đổi thông tin cá nhân"));
+            }
+        };
+        ServerClient.getInstance().addMessageListener(globalMsgListener);
 
         if (lblUserName != null)
             lblUserName.setText(user.getFullName() != null && !user.getFullName().isBlank()
@@ -193,6 +268,12 @@ public class MainShellController {
      */
     @FXML private void onLogout() {
         try {
+            // Hủy đăng ký listener trước khi đăng xuất
+            if (globalMsgListener != null) {
+                ServerClient.getInstance().removeMessageListener(globalMsgListener);
+                globalMsgListener = null;
+            }
+            lastWinnerCache.clear();
             if (currentUser != null) currentUser.logout();
             ServerClient.getInstance().disconnect();
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Login.fxml"));

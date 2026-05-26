@@ -511,6 +511,11 @@ public class ClientHandler implements Runnable, AuctionObserver {
             currentUser.setFullName(fullName);
             currentUser.setEmail(email);
 
+            // Broadcast để Admin nhận thông báo ai đã thay đổi thông tin cá nhân
+            server.broadcast(new Message(MessageType.PROFILE_UPDATED,
+                    fullName != null ? fullName : currentUser.getUsername(),
+                    currentUser.getUsername()));
+
             return Response.ok("Cập nhật thành công", currentUser);
         } catch (Exception e) {
             return Response.error("Lỗi cập nhật: " + e.getMessage());

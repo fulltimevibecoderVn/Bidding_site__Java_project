@@ -210,6 +210,49 @@ public class AuctionRepository {
     }
 
     /**
+     * Đọc {@code start_time} của một phiên đấu giá trực tiếp từ DB.
+     *
+     * @param auctionId ID phiên cần đọc
+     * @return {@link LocalDateTime} hoặc {@code null} nếu chưa có / không tồn tại
+     */
+    public LocalDateTime getStartTime(String auctionId) {
+        String sql = "SELECT start_time FROM auctions WHERE id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, auctionId);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                String raw = rs.getString("start_time");
+                return raw != null ? LocalDateTime.parse(raw, FMT) : null;
+            }
+        } catch (SQLException e) {
+            System.err.println("[AuctionRepo] getStartTime error: " + e.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * Cập nhật riêng trường {@code start_time} của một phiên.
+     * Dùng khi Seller thay đổi thời gian bắt đầu phiên chưa chạy (OPEN).
+     *
+     * @param auctionId    ID phiên cần cập nhật
+     * @param newStartTime Thời gian bắt đầu mới
+     * @return {@code true} nếu cập nhật thành công
+     */
+    public boolean updateStartTime(String auctionId, LocalDateTime newStartTime) {
+        String sql = "UPDATE auctions SET start_time = ? WHERE id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, newStartTime.format(FMT));
+            ps.setString(2, auctionId);
+            int rows = ps.executeUpdate();
+            System.out.println("[AuctionRepo] Updated startTime: " + auctionId + " → " + newStartTime);
+            return rows > 0;
+        } catch (SQLException e) {
+            System.err.println("[AuctionRepo] updateStartTime error: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Xóa toàn bộ lịch sử đặt giá của một bidder trong bảng {@code bids}.
      * Dùng khi Admin xóa tài khoản bidder.
      *

@@ -790,6 +790,8 @@ public class ProfileController implements DashboardController, ShellAware {
                         "Đã lưu thông tin thành công", javafx.scene.control.ButtonType.OK);
                 alertOk.setHeaderText(null);
                 alertOk.showAndWait();
+                MainShellController.pushNotification(
+                        "✅ Thông tin cá nhân đã được cập nhật thành công");
             } else {
                 showError(res != null ? res.getMessage() : "Lưu thất bại, thử lại");
             }
