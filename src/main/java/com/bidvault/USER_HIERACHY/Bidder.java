@@ -1,222 +1,192 @@
-package com.bidvault.USER_HIERACHY; // Khai báo package chứa class Bidder
+package com.bidvault.USER_HIERACHY;
 
-import com.bidvault.abstract_base_cases.Entity; // Import lớp cha Entity (thông qua User)
-import com.bidvault.AUCTION_CORE.AutoBid; // Import class AutoBid dùng cho auto bidding
-import com.bidvault.AUCTION_CORE.BidTransaction; // Import class BidTransaction lưu lịch sử bid
+import com.bidvault.AUCTION_CORE.AutoBid;
+import com.bidvault.AUCTION_CORE.BidTransaction;
 
-import java.util.ArrayList;   // Import ArrayList để tạo danh sách động
-import java.util.Collections; // Import Collections để tạo danh sách chỉ đọc
-import java.util.List;        // Import interface List
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
- * =========================================================
- * CLASS: Bidder
- * =========================================================
+ * Lớp Bidder — đại diện cho người đặt giá trong hệ thống đấu giá.
  *
- * <p>Đại diện cho người dùng tham gia đấu giá trong hệ thống.</p>
- *
- * <p><b>Kế thừa:</b></p>
- * <pre>
- * Entity → User → Bidder
- * </pre>
- *
- * <p><b>Chức năng chính:</b></p>
+ * <p>Kế thừa từ {@link User}, bổ sung các chức năng:</p>
  * <ul>
- *   <li>Đặt giá thủ công</li>
- *   <li>Thiết lập auto-bid</li>
- *   <li>Quản lý số dư</li>
- *   <li>Lưu lịch sử giao dịch</li>
+ *   <li>Đặt giá thủ công ({@link #placeBid(Object, double)})</li>
+ *   <li>Thiết lập / hủy auto-bid ({@link #setAutoBid}, {@link #removeAutoBid})</li>
+ *   <li>Quản lý số dư tài khoản ({@link #addBalance}, {@link #deductBalance})</li>
+ *   <li>Lưu lịch sử giao dịch ({@link #getBidHistory()})</li>
  * </ul>
+ *
+ * <p>Cây kế thừa: {@code Entity → User → Bidder}</p>
+ *
+ * @author Nhóm sinh viên
+ * @version 1.0
  */
-public class Bidder extends User { // Class Bidder kế thừa từ User
+public class Bidder extends User {
 
-    // FIELDS
+    /** Danh sách lịch sử đặt giá, lưu các {@link BidTransaction} đã được chấp nhận. */
+    private List<BidTransaction> bidHistory;
 
-    /** Danh sách lịch sử đặt giá của bidder */
-    private List<BidTransaction> bidHistory; // Lưu các giao dịch đặt giá
+    /** Số dư tài khoản hiện tại (đơn vị: VNĐ). */
+    private double balance;
 
-    /** Số dư tài khoản hiện tại */
-    private double balance; // Giá trị tiền trong tài khoản
-
-    /** Danh sách cấu hình auto-bid */
-    private List<AutoBid> autoBids; // Lưu các cấu hình tự động đặt giá
-
-    // =========================================================
-    // CONSTRUCTORS
-    // =========================================================
+    /** Danh sách cấu hình auto-bid đang hoạt động cho các phiên khác nhau. */
+    private List<AutoBid> autoBids;
 
     /**
-     * Constructor đầy đủ
+     * Tạo Bidder với ID, username và password.
+     * Role tự động đặt là {@link UserRole#BIDDER}.
      *
-     * @param id ID của user
-     * @param username tên đăng nhập
-     * @param password mật khẩu
+     * @param id       ID người dùng (null → tự sinh UUID)
+     * @param username Tên đăng nhập
+     * @param password Mật khẩu (đã hash)
      */
-    public Bidder(String id, String username, String password) { // Constructor chính
-        super(id, username, password, UserRole.BIDDER); // Gọi constructor của User với role BIDDER
-        this.bidHistory = new ArrayList<>(); // Khởi tạo danh sách lịch sử rỗng
-        this.autoBids = new ArrayList<>();   // Khởi tạo danh sách auto-bid rỗng
-        this.balance = 0.0;                  // Khởi tạo số dư = 0
+    public Bidder(String id, String username, String password) {
+        super(id, username, password, UserRole.BIDDER);
+        this.bidHistory = new ArrayList<>();
+        this.autoBids   = new ArrayList<>();
+        this.balance    = 0.0;
     }
 
     /**
-     * Constructor rút gọn (tự sinh ID)
+     * Tạo Bidder không cần ID (tự sinh UUID).
      *
-     * @param username tên đăng nhập
-     * @param password mật khẩu
+     * @param username Tên đăng nhập
+     * @param password Mật khẩu
      */
-    public Bidder(String username, String password) { // Constructor không cần ID
-        this(null, username, password); // Gọi constructor chính
-    }
-
-    // =========================================================
-    // BUSINESS METHODS
-    // =========================================================
-
-    /**
-     * Đặt giá vào phiên đấu giá
-     *
-     * @param auction phiên đấu giá (tạm thời dùng Object)
-     * @param amount số tiền đặt
-     * @return true nếu thành công
-     */
-    public boolean placeBid(Object auction, double amount) { // Method đặt giá
-
-        if (!this.isLoggedIn()) { // Kiểm tra user đã đăng nhập chưa
-            System.out.println("[BID] Lỗi: Vui lòng đăng nhập trước khi đặt giá!"); // In lỗi
-            return false; // Kết thúc nếu chưa đăng nhập
-        }
-
-        if (this.balance < amount) { // Kiểm tra đủ tiền không
-            System.out.println("[BID] Lỗi: Số dư không đủ! Số dư hiện tại: " + balance); // In lỗi
-            return false; // Kết thúc nếu không đủ tiền
-        }
-
-        // TODO: Gọi Auction.placeBid khi class Auction hoàn chỉnh
-
-        System.out.println("[BID] " + username + " đặt giá " + amount + " thành công!"); // Thông báo thành công
-        return true; // Trả về true
+    public Bidder(String username, String password) {
+        this(null, username, password);
     }
 
     /**
-     * Thiết lập auto bid cho một phiên đấu giá
-     * 
-     * @param auctionId ID phiên đấu giá
-     * @param maxBid Giá tối đa sẵn sàng trả
-     * @param increment Bước tăng giá mỗi lần
+     * Đặt giá vào phiên đấu giá.
+     *
+     * <p><b>Lưu ý:</b> Phương thức này là prototype OOP. Trong hệ thống thực,
+     * việc đặt giá được xử lý qua {@code AuctionService} ở tầng server.</p>
+     *
+     * @param auction Phiên đấu giá muốn tham gia
+     * @param amount  Số tiền muốn đặt
+     * @return {@code true} nếu đặt giá hợp lệ (đủ điều kiện)
      */
-    public void setAutoBid(String auctionId, double maxBid, double increment) { // Method auto bid
-
-        if (maxBid <= 0) { // Kiểm tra maxBid hợp lệ
-            System.out.println("[AUTO-BID] Lỗi: maxBid phải lớn hơn 0!"); // In lỗi
-            return; // Thoát
+    public boolean placeBid(Object auction, double amount) {
+        if (!this.isLoggedIn()) {
+            System.out.println("[BID] Lỗi: Vui lòng đăng nhập trước khi đặt giá!");
+            return false;
         }
-
-        if (increment <= 0) { // Kiểm tra increment hợp lệ
-            System.out.println("[AUTO-BID] Lỗi: increment phải lớn hơn 0!"); // In lỗi
-            return; // Thoát
+        if (this.balance < amount) {
+            System.out.println("[BID] Lỗi: Số dư không đủ! Số dư hiện tại: " + balance);
+            return false;
         }
+        System.out.println("[BID] " + username + " đặt giá " + amount + " thành công!");
+        return true;
+    }
 
-        // Xóa auto-bid cũ cho phiên này nếu có
+    /**
+     * Thiết lập auto-bid cho một phiên đấu giá.
+     * Hệ thống sẽ tự động đặt giá thay Bidder khi có người vượt qua,
+     * cho đến khi chạm giới hạn {@code maxBid}.
+     *
+     * @param auctionId ID phiên đấu giá muốn đặt auto-bid
+     * @param maxBid    Giá tối đa sẵn sàng trả — phải lớn hơn 0
+     * @param increment Bước tăng giá tối thiểu mỗi lần — phải lớn hơn 0
+     */
+    public void setAutoBid(String auctionId, double maxBid, double increment) {
+        if (maxBid <= 0) {
+            System.out.println("[AUTO-BID] Lỗi: maxBid phải lớn hơn 0!");
+            return;
+        }
+        if (increment <= 0) {
+            System.out.println("[AUTO-BID] Lỗi: increment phải lớn hơn 0!");
+            return;
+        }
+        // Xóa auto-bid cũ cho phiên này nếu có, tránh trùng lặp
         autoBids.removeIf(ab -> ab.getAuctionId().equals(auctionId));
-        
-        // Tạo AutoBid mới và thêm vào danh sách
-        AutoBid autoBid = new AutoBid(this.id, auctionId, maxBid, increment);
-        autoBids.add(autoBid);
-        markUpdated(); // Đánh dấu cập nhật
-
-        System.out.println("[AUTO-BID] Đã thiết lập auto-bid: maxBid=" + maxBid + ", increment=" + increment); // Thông báo
+        autoBids.add(new AutoBid(this.id, auctionId, maxBid, increment));
+        markUpdated();
+        System.out.println("[AUTO-BID] Đã thiết lập: maxBid=" + maxBid + ", increment=" + increment);
     }
 
     /**
-     * Xóa auto bid theo auctionId
-     * 
+     * Hủy auto-bid cho một phiên đấu giá cụ thể.
+     *
      * @param auctionId ID phiên đấu giá cần hủy auto-bid
      */
-    public void removeAutoBid(String auctionId) { // Method xóa auto bid
-        autoBids.removeIf(ab -> ab.getAuctionId().equals(auctionId)); // Xóa AutoBid theo auctionId
-        markUpdated(); // Đánh dấu cập nhật
-        System.out.println("[AUTO-BID] Đã hủy auto-bid cho phiên: " + auctionId); // Thông báo
-    }
-
-    // =========================================================
-    // BALANCE METHODS
-    // =========================================================
-
-    /**
-     * Nạp tiền vào tài khoản
-     */
-    public void addBalance(double amount) { // Method nạp tiền
-
-        if (amount <= 0) { // Kiểm tra số tiền hợp lệ
-            System.out.println("[BALANCE] Lỗi: Số tiền nạp phải lớn hơn 0!"); // In lỗi
-            return; // Thoát
-        }
-
-        this.balance += amount; // Cộng tiền vào số dư
-        markUpdated(); // Đánh dấu object đã thay đổi
-        System.out.println("[BALANCE] Nạp tiền thành công! Số dư mới: " + balance); // In thông báo
+    public void removeAutoBid(String auctionId) {
+        autoBids.removeIf(ab -> ab.getAuctionId().equals(auctionId));
+        markUpdated();
+        System.out.println("[AUTO-BID] Đã hủy auto-bid cho phiên: " + auctionId);
     }
 
     /**
-     * Trừ tiền khỏi tài khoản
+     * Nạp tiền vào tài khoản.
+     *
+     * @param amount Số tiền nạp — phải lớn hơn 0
      */
-    public boolean deductBalance(double amount) { // Method trừ tiền
-
-        if (amount <= 0) { // Kiểm tra hợp lệ
-            System.out.println("[BALANCE] Lỗi: Số tiền trừ phải lớn hơn 0!"); // In lỗi
-            return false; // Thất bại
+    public void addBalance(double amount) {
+        if (amount <= 0) {
+            System.out.println("[BALANCE] Lỗi: Số tiền nạp phải lớn hơn 0!");
+            return;
         }
+        this.balance += amount;
+        markUpdated();
+        System.out.println("[BALANCE] Nạp tiền thành công! Số dư mới: " + balance);
+    }
 
-        if (this.balance < amount) { // Kiểm tra đủ tiền
-            System.out.println("[BALANCE] Lỗi: Số dư không đủ!"); // In lỗi
-            return false; // Thất bại
+    /**
+     * Trừ tiền khỏi tài khoản (ví dụ: khi thắng đấu giá và thanh toán).
+     *
+     * @param amount Số tiền trừ — phải lớn hơn 0 và không vượt quá số dư
+     * @return {@code true} nếu trừ thành công, {@code false} nếu không đủ tiền
+     */
+    public boolean deductBalance(double amount) {
+        if (amount <= 0) {
+            System.out.println("[BALANCE] Lỗi: Số tiền trừ phải lớn hơn 0!");
+            return false;
         }
-
-        this.balance -= amount; // Trừ tiền
-        markUpdated(); // Đánh dấu cập nhật
-        return true; // Thành công
+        if (this.balance < amount) {
+            System.out.println("[BALANCE] Lỗi: Số dư không đủ!");
+            return false;
+        }
+        this.balance -= amount;
+        markUpdated();
+        return true;
     }
 
-    // =========================================================
-    // OVERRIDE METHODS
-    // =========================================================
-
+    /** In thông tin Bidder ra console, bao gồm số dư và số lần đặt giá. */
     @Override
-    public void printInfo() { // In thông tin bidder
-        System.out.println("====== THÔNG TIN BIDDER ======"); // Tiêu đề
-        System.out.println("ID       : " + id); // In ID
-        System.out.println("Username : " + username); // In username
-        System.out.println("Email    : " + email); // In email
-        System.out.println("Họ tên   : " + fullName); // In tên
-        System.out.println("Số dư    : " + balance + " VNĐ"); // In số dư
-        System.out.println("Số lần đặt giá: " + bidHistory.size()); // In số lần bid
-        System.out.println("Đăng nhập: " + (loggedIn ? "Có" : "Không")); // In trạng thái login
-        System.out.println("=============================="); // Kết thúc
+    public void printInfo() {
+        System.out.println("====== THÔNG TIN BIDDER ======");
+        System.out.println("ID       : " + id);
+        System.out.println("Username : " + username);
+        System.out.println("Email    : " + email);
+        System.out.println("Họ tên   : " + fullName);
+        System.out.println("Số dư    : " + balance + " VNĐ");
+        System.out.println("Số lần đặt giá: " + bidHistory.size());
+        System.out.println("Đăng nhập: " + (loggedIn ? "Có" : "Không"));
+        System.out.println("==============================");
     }
 
-    // =========================================================
-    // GETTERS
-    // =========================================================
-
-    public List<BidTransaction> getBidHistory() { // Getter lịch sử
-        return Collections.unmodifiableList(bidHistory); // Trả danh sách chỉ đọc
+    /**
+     * @return Danh sách lịch sử đặt giá (chỉ đọc, không thể sửa từ ngoài).
+     */
+    public List<BidTransaction> getBidHistory() {
+        return Collections.unmodifiableList(bidHistory);
     }
 
-    public double getBalance() { // Getter balance
-        return balance; // Trả về số dư
+    /** @return Số dư tài khoản hiện tại (VNĐ). */
+    public double getBalance() { return balance; }
+
+    /**
+     * @return Danh sách cấu hình auto-bid đang hoạt động (chỉ đọc).
+     */
+    public List<AutoBid> getAutoBids() {
+        return Collections.unmodifiableList(autoBids);
     }
 
-    public List<AutoBid> getAutoBids() { // Getter auto bids
-        return Collections.unmodifiableList(autoBids); // Trả danh sách chỉ đọc
-    }
-
+    /** @return Chuỗi dạng {@code "Bidder{id='...', username='...', balance=...}"}. */
     @Override
-    public String toString() { // Override toString
-        return "Bidder{" + // Chuỗi bắt đầu
-                "id='" + id + '\'' + // Thêm ID
-                ", username='" + username + '\'' + // Thêm username
-                ", balance=" + balance + // Thêm balance
-                '}'; // Kết thúc chuỗi
+    public String toString() {
+        return "Bidder{id='" + id + "', username='" + username + "', balance=" + balance + '}';
     }
 }

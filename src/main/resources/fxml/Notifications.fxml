@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane prefHeight="680.0" prefWidth="960.0" style="-fx-background-color: #f5f7fb;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.NotificationsController">
+    <top>
+        <VBox spacing="10.0" style="-fx-background-color: #ffffff; -fx-border-color: transparent transparent #d9e2ef transparent;">
+            <padding>
+                <Insets bottom="12.0" left="18.0" right="18.0" top="18.0" />
+            </padding>
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <VBox spacing="2.0">
+                    <Label text="Thông báo">
+                        <font><Font name="System Bold" size="22.0" /></font>
+                    </Label>
+                    <Label fx:id="lblSummary" text="0 thông báo" />
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="btnMarkAllRead" mnemonicParsing="false" onAction="#onMarkAllRead" style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-padding: 8 12;" text="Đánh dấu tất cả đã đọc" />
+                <Button mnemonicParsing="false" onAction="#onRefresh" style="-fx-background-color: #eaf1fb; -fx-text-fill: #172033; -fx-padding: 8 12;" text="Tải lại" />
+            </HBox>
+        </VBox>
+    </top>
+    <center>
+        <ScrollPane fitToWidth="true">
+            <VBox spacing="8.0">
+                <padding>
+                    <Insets bottom="18.0" left="18.0" right="18.0" top="6.0" />
+                </padding>
+                <VBox fx:id="notificationList" spacing="8.0" />
+                <VBox fx:id="emptyState" alignment="CENTER" spacing="10.0">
+                    <padding>
+                        <Insets bottom="80.0" left="18.0" right="18.0" top="80.0" />
+                    </padding>
+                    <Label text="Chưa có thông báo nào">
+                        <font><Font name="System Bold" size="18.0" /></font>
+                    </Label>
+                    <Label text="Các cập nhật về phiên đấu giá và lượt bid sẽ xuất hiện tại đây." />
+                    <Button mnemonicParsing="false" onAction="#onBackToAuctions" text="Về phiên đấu giá" />
+                </VBox>
+            </VBox>
+        </ScrollPane>
+    </center>
+</BorderPane>

@@ -1,15 +1,15 @@
-package com.bidvault.AUCTION_CORE; // Khai báo package chứa toàn bộ logic trung tâm của hệ thống đấu giá
+package com.bidvault.AUCTION_CORE;
 
-import com.bidvault.ITEM_HIERACHY.Art;          // Import lớp sản phẩm Art
-import com.bidvault.ITEM_HIERACHY.Electronics;  // Import lớp sản phẩm Electronics
-import com.bidvault.ITEM_HIERACHY.Item;          // Import lớp trừu tượng Item
-import com.bidvault.ITEM_HIERACHY.ItemCategory;  // Import enum phân loại sản phẩm
-import com.bidvault.ITEM_HIERACHY.Vehicle;       // Import lớp sản phẩm Vehicle
+import com.bidvault.ITEM_HIERACHY.Art;
+import com.bidvault.ITEM_HIERACHY.Electronics;
+import com.bidvault.ITEM_HIERACHY.Item;
+import com.bidvault.ITEM_HIERACHY.ItemCategory;
+import com.bidvault.ITEM_HIERACHY.Vehicle;
 
-import java.util.Map; // Import Map để nhận tham số mở rộng
+import java.util.Map;
 
 /**
- * Lớp ItemFactory - triển khai <b>Factory Method Pattern</b> để tạo các loại {@link Item}.
+ * Lớp ItemFactory — triển khai <b>Factory Method Pattern</b> để tạo các loại {@link Item}.
  *
  * <p>Thay vì code gọi trực tiếp {@code new Electronics(...)}, {@code new Art(...)},
  * v.v., tất cả đều đi qua {@link #createItem(ItemCategory, String, double, Map)}.
@@ -38,13 +38,15 @@ import java.util.Map; // Import Map để nhận tham số mở rộng
  * @see Vehicle
  * @see ItemCategory
  */
-public class ItemFactory { // Factory class: chỉ có static methods, không cần khởi tạo
+public class ItemFactory {
 
     /**
-     * Constructor private: ngăn tạo đối tượng ItemFactory (đây là utility class thuần static).
+     * Constructor private — ngăn tạo đối tượng ItemFactory (đây là utility class thuần static).
+     *
+     * @throws UnsupportedOperationException luôn luôn, nếu ai cố gọi constructor này
      */
-    private ItemFactory() { // Ngăn khởi tạo: ItemFactory là utility class, chỉ dùng static methods
-        throw new UnsupportedOperationException("ItemFactory là utility class, không thể khởi tạo."); // Ném lỗi nếu ai cố gọi
+    private ItemFactory() {
+        throw new UnsupportedOperationException("ItemFactory là utility class, không thể khởi tạo.");
     }
 
     /**
@@ -67,23 +69,20 @@ public class ItemFactory { // Factory class: chỉ có static methods, không c�
      * @return Đối tượng {@link Item} đúng loại
      * @throws IllegalArgumentException nếu {@code category} null, {@code name} rỗng, hoặc {@code startPrice} <= 0
      */
-    public static Item createItem(ItemCategory category, String name, // Factory method: tạo Item theo loại
+    public static Item createItem(ItemCategory category, String name,
                                   double startPrice, Map<String, Object> params) {
-        if (category == null) { // Kiểm tra category không null
-            throw new IllegalArgumentException("Loại sản phẩm (category) không được null."); // Lỗi đầu vào
-        }
-        if (name == null || name.isBlank()) { // Kiểm tra tên sản phẩm hợp lệ
-            throw new IllegalArgumentException("Tên sản phẩm không được null hoặc rỗng."); // Lỗi đầu vào
-        }
-        if (startPrice <= 0) { // Kiểm tra giá khởi điểm hợp lệ
-            throw new IllegalArgumentException("Giá khởi điểm phải lớn hơn 0, nhận được: " + startPrice); // Lỗi đầu vào
-        }
+        if (category == null)
+            throw new IllegalArgumentException("Loại sản phẩm (category) không được null.");
+        if (name == null || name.isBlank())
+            throw new IllegalArgumentException("Tên sản phẩm không được null hoặc rỗng.");
+        if (startPrice <= 0)
+            throw new IllegalArgumentException("Giá khởi điểm phải lớn hơn 0, nhận được: " + startPrice);
 
-        return switch (category) { // Phân phối tạo đối tượng theo từng loại danh mục
-            case ELECTRONICS -> createElectronics(name, startPrice, params); // Tạo Electronics
-            case ART         -> createArt(name, startPrice, params);         // Tạo Art
-            case VEHICLE     -> createVehicle(name, startPrice, params);     // Tạo Vehicle
-            default          -> throw new IllegalArgumentException("Loại sản phẩm không được hỗ trợ: " + category); // Loại chưa xử lý
+        return switch (category) {
+            case ELECTRONICS -> createElectronics(name, startPrice, params);
+            case ART         -> createArt(name, startPrice, params);
+            case VEHICLE     -> createVehicle(name, startPrice, params);
+            default          -> throw new IllegalArgumentException("Loại sản phẩm không được hỗ trợ: " + category);
         };
     }
 
@@ -95,21 +94,12 @@ public class ItemFactory { // Factory class: chỉ có static methods, không c�
      * @param params     Map tham số: {@code "brand"} bắt buộc
      * @return Đối tượng {@link Electronics} đã khởi tạo
      */
-    private static Electronics createElectronics(String name, double startPrice, Map<String, Object> params) { // Tạo sản phẩm điện tử
-        String brand = getStringParam(params, "brand", "Unknown Brand"); // Lấy brand từ params, mặc định "Unknown Brand"
-        Electronics item = new Electronics(name, startPrice, brand); // Tạo đối tượng Electronics
-
-        if (params != null && params.containsKey("model")) { // Kiểm tra có truyền model không
-            item.setModel((String) params.get("model")); // Gán model nếu có
-        }
-        if (params != null && params.containsKey("warrantyMonths")) { // Kiểm tra có truyền bảo hành không
-            item.setWarrantyMonths((Integer) params.get("warrantyMonths")); // Gán thời gian bảo hành nếu có
-        }
-        if (params != null && params.containsKey("condition")) { // Kiểm tra có truyền tình trạng không
-            item.setCondition((String) params.get("condition")); // Gán tình trạng máy nếu có
-        }
-
-        return item; // Trả về Electronics đã tạo
+    private static Electronics createElectronics(String name, double startPrice, Map<String, Object> params) {
+        Electronics item = new Electronics(name, startPrice, getStringParam(params, "brand", "Unknown Brand"));
+        if (params != null && params.containsKey("model"))          item.setModel((String) params.get("model"));
+        if (params != null && params.containsKey("warrantyMonths")) item.setWarrantyMonths((Integer) params.get("warrantyMonths"));
+        if (params != null && params.containsKey("condition"))      item.setCondition((String) params.get("condition"));
+        return item;
     }
 
     /**
@@ -120,21 +110,12 @@ public class ItemFactory { // Factory class: chỉ có static methods, không c�
      * @param params     Map tham số: {@code "artist"} bắt buộc
      * @return Đối tượng {@link Art} đã khởi tạo
      */
-    private static Art createArt(String name, double startPrice, Map<String, Object> params) { // Tạo sản phẩm nghệ thuật
-        String artist = getStringParam(params, "artist", "Unknown Artist"); // Lấy tên nghệ sĩ, mặc định "Unknown Artist"
-        Art item = new Art(name, startPrice, artist); // Tạo đối tượng Art
-
-        if (params != null && params.containsKey("year")) { // Kiểm tra có truyền năm sáng tác không
-            item.setYear((Integer) params.get("year")); // Gán năm sáng tác nếu có
-        }
-        if (params != null && params.containsKey("medium")) { // Kiểm tra có truyền chất liệu không
-            item.setMedium((String) params.get("medium")); // Gán chất liệu tác phẩm nếu có
-        }
-        if (params != null && params.containsKey("dimensions")) { // Kiểm tra có truyền kích thước không
-            item.setDimensions((String) params.get("dimensions")); // Gán kích thước tác phẩm nếu có
-        }
-
-        return item; // Trả về Art đã tạo
+    private static Art createArt(String name, double startPrice, Map<String, Object> params) {
+        Art item = new Art(name, startPrice, getStringParam(params, "artist", "Unknown Artist"));
+        if (params != null && params.containsKey("year"))       item.setYear((Integer) params.get("year"));
+        if (params != null && params.containsKey("medium"))     item.setMedium((String) params.get("medium"));
+        if (params != null && params.containsKey("dimensions")) item.setDimensions((String) params.get("dimensions"));
+        return item;
     }
 
     /**
@@ -145,24 +126,13 @@ public class ItemFactory { // Factory class: chỉ có static methods, không c�
      * @param params     Map tham số: {@code "make"} bắt buộc
      * @return Đối tượng {@link Vehicle} đã khởi tạo
      */
-    private static Vehicle createVehicle(String name, double startPrice, Map<String, Object> params) { // Tạo sản phẩm phương tiện
-        String make = getStringParam(params, "make", "Unknown Make"); // Lấy hãng xe, mặc định "Unknown Make"
-        Vehicle item = new Vehicle(name, startPrice, make); // Tạo đối tượng Vehicle
-
-        if (params != null && params.containsKey("model")) { // Kiểm tra có truyền model không
-            item.setModel((String) params.get("model")); // Gán model xe nếu có
-        }
-        if (params != null && params.containsKey("year")) { // Kiểm tra có truyền năm sản xuất không
-            item.setYear((Integer) params.get("year")); // Gán năm sản xuất nếu có
-        }
-        if (params != null && params.containsKey("mileage")) { // Kiểm tra có truyền số km không
-            item.setMileage((Integer) params.get("mileage")); // Gán số km đã đi nếu có
-        }
-        if (params != null && params.containsKey("fuelType")) { // Kiểm tra có truyền loại nhiên liệu không
-            item.setFuelType((String) params.get("fuelType")); // Gán loại nhiên liệu nếu có
-        }
-
-        return item; // Trả về Vehicle đã tạo
+    private static Vehicle createVehicle(String name, double startPrice, Map<String, Object> params) {
+        Vehicle item = new Vehicle(name, startPrice, getStringParam(params, "make", "Unknown Make"));
+        if (params != null && params.containsKey("model"))    item.setModel((String) params.get("model"));
+        if (params != null && params.containsKey("year"))     item.setYear((Integer) params.get("year"));
+        if (params != null && params.containsKey("mileage"))  item.setMileage((Integer) params.get("mileage"));
+        if (params != null && params.containsKey("fuelType")) item.setFuelType((String) params.get("fuelType"));
+        return item;
     }
 
     /**
@@ -176,11 +146,9 @@ public class ItemFactory { // Factory class: chỉ có static methods, không c�
      * @param defaultValue Giá trị mặc định nếu không tìm thấy
      * @return Giá trị String của key, hoặc defaultValue
      */
-    private static String getStringParam(Map<String, Object> params, String key, String defaultValue) { // Lấy String từ map với giá trị mặc định
-        if (params == null || !params.containsKey(key)) { // Kiểm tra map null hoặc không có key
-            return defaultValue; // Trả về giá trị mặc định
-        }
-        Object value = params.get(key); // Lấy giá trị từ map
-        return (value instanceof String s) ? s : defaultValue; // Trả về String nếu đúng kiểu, ngược lại dùng mặc định
+    private static String getStringParam(Map<String, Object> params, String key, String defaultValue) {
+        if (params == null || !params.containsKey(key)) return defaultValue;
+        Object value = params.get(key);
+        return (value instanceof String s) ? s : defaultValue;
     }
 }

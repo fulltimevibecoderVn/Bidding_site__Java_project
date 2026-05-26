@@ -4,86 +4,81 @@ import java.util.HashMap;
 import java.util.UUID;
 
 /**
- * Lớp Electronics đại diện cho sản phẩm điện tử trong hệ thống đấu giá.
+ * Lớp Electronics — sản phẩm điện tử trong hệ thống đấu giá.
  *
- * <p>Kế thừa từ {@link Item} và bổ sung các thuộc tính riêng:
- * brand, model, warranty, condition.</p>
+ * <p>Kế thừa từ {@link Item} và bổ sung các thuộc tính đặc thù:
+ * thương hiệu, model, số tháng bảo hành, tình trạng máy.</p>
+ *
+ * <p>Cây kế thừa: {@code Entity → Item → Electronics}</p>
+ *
+ * @author Nhóm sinh viên
+ * @version 1.0
  */
 public class Electronics extends Item {
 
-    /** Thương hiệu sản phẩm (Apple, Samsung...) */
+    /** Thương hiệu sản phẩm, ví dụ: "Apple", "Samsung", "Sony". */
     private String brand;
 
-    /** Model sản phẩm (MacBook M1, iPhone 15...) */
+    /** Tên model cụ thể, ví dụ: "MacBook M3 Pro", "Galaxy S24 Ultra". */
     private String model;
 
-    /** Số tháng bảo hành còn lại */
+    /** Số tháng bảo hành còn lại. 0 nếu hết bảo hành hoặc chưa có thông tin. */
     private int warrantyMonths;
 
-    /** Tình trạng sản phẩm */
+    /** Tình trạng sản phẩm, ví dụ: "Mới 100%", "Đã qua sử dụng", "Còn bảo hành". */
     private String condition;
 
     /**
-     * Constructor đầy đủ.
+     * Tạo Electronics với id, tên, giá và thương hiệu.
      *
-     * @param id ID sản phẩm (có thể null → sẽ tự sinh)
-     * @param name tên sản phẩm
-     * @param startPrice giá khởi điểm
-     * @param brand thương hiệu
+     * @param id         ID sản phẩm (null → tự sinh UUID)
+     * @param name       Tên sản phẩm — không được null/rỗng
+     * @param startPrice Giá khởi điểm — phải > 0
+     * @param brand      Thương hiệu — không được null/rỗng
+     * @throws IllegalArgumentException nếu brand null hoặc rỗng
      */
     public Electronics(String id, String name, double startPrice, String brand) {
-        super(id, name, startPrice); // gọi constructor của Item
-
-        if (brand == null || brand.isBlank()) {
+        super(id, name, startPrice);
+        if (brand == null || brand.isBlank())
             throw new IllegalArgumentException("Thương hiệu không được để trống!");
-        }
-
-        this.brand = brand;
-        this.category = ItemCategory.ELECTRONICS;
+        this.brand          = brand;
+        this.category       = ItemCategory.ELECTRONICS;
         this.warrantyMonths = 0;
-        this.condition = "Chưa xác định";
+        this.condition      = "Chưa xác định";
     }
 
     /**
-     * Constructor rút gọn (tự sinh ID).
+     * Tạo Electronics không cần ID (tự sinh UUID).
+     *
+     * @param name       Tên sản phẩm
+     * @param startPrice Giá khởi điểm
+     * @param brand      Thương hiệu
      */
     public Electronics(String name, double startPrice, String brand) {
         this(UUID.randomUUID().toString(), name, startPrice, brand);
     }
 
     /**
-     * Constructor dùng cho UI (truyền params dạng map).
+     * Tạo Electronics từ params dạng map — thường dùng khi nhận dữ liệu từ form UI.
      *
-     * @param name tên sản phẩm
-     * @param startPrice giá khởi điểm
-     * @param params map chứa thông tin bổ sung:
-     *               brand, model, condition, warranty
+     * @param name       Tên sản phẩm
+     * @param startPrice Giá khởi điểm
+     * @param params     Map chứa: {@code brand}, {@code model}, {@code condition}, {@code warranty}
      */
     public Electronics(String name, int startPrice, HashMap<String, String> params) {
-
-        // Tạo ID tự động
         super(UUID.randomUUID().toString(), name, startPrice);
-
-        // Lấy dữ liệu từ params (nếu không có → default)
-        this.brand = params.getOrDefault("brand", "Unknown");
-        this.model = params.getOrDefault("model", "Unknown");
+        this.brand     = params.getOrDefault("brand", "Unknown");
+        this.model     = params.getOrDefault("model", "Unknown");
         this.condition = params.getOrDefault("condition", "Unknown");
-
-        // Parse warranty từ String → int
         try {
-            this.warrantyMonths = Integer.parseInt(
-                    params.getOrDefault("warranty", "0")
-            );
-        } catch (Exception e) {
-            this.warrantyMonths = 0; // fallback nếu lỗi
+            this.warrantyMonths = Integer.parseInt(params.getOrDefault("warranty", "0"));
+        } catch (NumberFormatException e) {
+            this.warrantyMonths = 0;
         }
-
         this.category = ItemCategory.ELECTRONICS;
     }
 
-    /**
-     * In thông tin sản phẩm ra console.
-     */
+    /** In thông tin sản phẩm điện tử ra console. */
     @Override
     public void printInfo() {
         System.out.println("====== SẢN PHẨM ĐIỆN TỬ ======");
@@ -98,58 +93,52 @@ public class Electronics extends Item {
     }
 
     /**
-     * Trả về chuỗi mô tả chi tiết riêng của Electronics.
+     * @return Chuỗi thông tin đặc thù: brand, model, warranty, condition.
      */
     @Override
     public String getSpecificDetails() {
-        return "Brand: " + brand +
-                " | Model: " + model +
-                " | Warranty: " + warrantyMonths +
-                " | Condition: " + condition;
+        return "Brand: " + brand + " | Model: " + model
+                + " | Warranty: " + warrantyMonths + " | Condition: " + condition;
     }
 
-    /** Getter brand */
+    /** @return Thương hiệu sản phẩm. */
     public String getBrand() { return brand; }
 
-    /** Getter model */
+    /** @return Tên model sản phẩm. */
     public String getModel() { return model; }
 
-    /** Setter model */
-    public void setModel(String model) {
-        this.model = model;
-        markUpdated(); // đánh dấu object đã thay đổi
-    }
+    /**
+     * Cập nhật model sản phẩm.
+     * @param model Tên model mới.
+     */
+    public void setModel(String model) { this.model = model; markUpdated(); }
 
-    /** Getter warranty */
+    /** @return Số tháng bảo hành còn lại. */
     public int getWarrantyMonths() { return warrantyMonths; }
 
-    /** Setter warranty */
+    /**
+     * Cập nhật số tháng bảo hành.
+     * @param warrantyMonths Số tháng — phải >= 0.
+     * @throws IllegalArgumentException nếu âm.
+     */
     public void setWarrantyMonths(int warrantyMonths) {
-        if (warrantyMonths < 0) {
-            throw new IllegalArgumentException("Không được âm!");
-        }
+        if (warrantyMonths < 0) throw new IllegalArgumentException("Số tháng bảo hành không được âm!");
         this.warrantyMonths = warrantyMonths;
         markUpdated();
     }
 
-    /** Getter condition */
+    /** @return Tình trạng sản phẩm. */
     public String getCondition() { return condition; }
 
-    /** Setter condition */
-    public void setCondition(String condition) {
-        this.condition = condition;
-        markUpdated();
-    }
-
     /**
-     * Override toString để debug dễ hơn
+     * Cập nhật tình trạng sản phẩm.
+     * @param condition Tình trạng mới.
      */
+    public void setCondition(String condition) { this.condition = condition; markUpdated(); }
+
+    /** @return Chuỗi dạng {@code "Electronics{id='...', name='...', brand='...'}"}. */
     @Override
     public String toString() {
-        return "Electronics{" +
-                "id='" + id + '\'' +
-                ", name='" + name + '\'' +
-                ", brand='" + brand + '\'' +
-                '}';
+        return "Electronics{id='" + id + "', name='" + name + "', brand='" + brand + "'}";
     }
 }

@@ -5,52 +5,100 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane prefHeight="720.0" prefWidth="1180.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.MainShellController">
+<BorderPane prefHeight="720.0" prefWidth="1180.0" style="-fx-background-color: #f1f5f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.MainShellController">
     <left>
-        <VBox prefWidth="220.0" spacing="8.0">
-            <padding>
-                <Insets bottom="16.0" left="14.0" right="14.0" top="16.0" />
-            </padding>
-            <Label text="BidVault">
-                <font><Font name="System Bold" size="22.0" /></font>
-            </Label>
-            <Separator />
-            <Button fx:id="navAuctions" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAuctions" text="Auctions  Phiên đấu giá" />
-            <Button fx:id="navHistory" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavHistory" text="Bids      Lịch sử bid" />
-            <Button fx:id="navNotif" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavNotif" text="Alerts    Thông báo" />
-            <Button fx:id="navAccount" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAccount" text="Account   Tài khoản" />
-            <Separator />
-            <Button fx:id="navSeller" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavSeller" text="Seller    Quản lý bán" visible="false" />
-            <Button fx:id="navAdminUsers" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAdminUsers" text="Admin     Người dùng" visible="false" />
-            <Button fx:id="navAdminAuctions" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAdminAuctions" text="Admin     Phiên đấu giá" visible="false" />
-            <Button fx:id="navAdminMod" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAdminMod" text="Admin     Duyệt sản phẩm" visible="false" />
-            <Button fx:id="navAdminReports" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAdminReports" text="Admin     Báo cáo" visible="false" />
+        <!-- ═══ SIDEBAR ═══ -->
+        <VBox prefWidth="228.0" spacing="4.0" style="-fx-background-color: #0f172a;">
+            <padding><Insets bottom="20.0" left="12.0" right="12.0" top="20.0" /></padding>
+
+            <!-- Brand -->
+            <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-padding: 4 8 12 8;">
+                <Label style="-fx-text-fill: #2563eb; -fx-font-size: 22px;" text="🏛" />
+                <VBox spacing="0.0">
+                    <Label style="-fx-text-fill: #f8fafc; -fx-font-size: 17px; -fx-font-weight: bold;" text="BidVault" />
+                    <Label style="-fx-text-fill: #64748b; -fx-font-size: 10px;" text="Sàn đấu giá trực tuyến" />
+                </VBox>
+            </HBox>
+
+            <!-- Divider -->
+            <Separator style="-fx-opacity: 0.2;" />
+            <Label style="-fx-text-fill: #475569; -fx-font-size: 10px; -fx-font-weight: bold; -fx-padding: 8 8 2 8;" text="ĐIỀU HƯỚNG" />
+
+            <!-- Nav buttons -->
+            <Button fx:id="navAuctions" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAuctions"
+                    style="-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-padding: 10 12; -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px;"
+                    text="🏷  Phiên đấu giá" />
+            <Button fx:id="navHistory" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavHistory"
+                    style="-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-padding: 10 12; -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px;"
+                    text="📋  Lịch sử bid" />
+            <Button fx:id="navNotif" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavNotif"
+                    style="-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-padding: 10 12; -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px;"
+                    text="🔔  Thông báo" />
+            <Button fx:id="navAccount" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAccount"
+                    style="-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-padding: 10 12; -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px;"
+                    text="👤  Tài khoản" />
+
+            <!-- Seller / Admin section -->
+            <Separator style="-fx-opacity: 0.2;" />
+            <Label style="-fx-text-fill: #475569; -fx-font-size: 10px; -fx-font-weight: bold; -fx-padding: 8 8 2 8;" text="QUẢN LÝ" />
+
+            <Button fx:id="navSeller" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavSeller"
+                    style="-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-padding: 10 12; -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px;"
+                    text="📦  Quản lý bán" visible="false" />
+            <Button fx:id="navAdminUsers" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAdminUsers"
+                    style="-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-padding: 10 12; -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px;"
+                    text="👥  Người dùng" visible="false" />
+            <Button fx:id="navAdminAuctions" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAdminAuctions"
+                    style="-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-padding: 10 12; -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px;"
+                    text="📊  Phiên đấu giá" visible="false" />
+            <Button fx:id="navAdminMod" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAdminMod"
+                    style="-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-padding: 10 12; -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px;"
+                    text="✅  Duyệt sản phẩm" visible="false" />
+            <Button fx:id="navAdminReports" alignment="CENTER_LEFT" managed="false" maxWidth="Infinity" mnemonicParsing="false" onAction="#onNavAdminReports"
+                    style="-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-padding: 10 12; -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px;"
+                    text="📈  Báo cáo" visible="false" />
+
             <Region VBox.vgrow="ALWAYS" />
-            <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#onLogout" text="Đăng xuất" />
+
+            <!-- Logout -->
+            <Separator style="-fx-opacity: 0.2;" />
+            <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#onLogout"
+                    style="-fx-background-color: #1e293b; -fx-text-fill: #f87171; -fx-padding: 10 12; -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px; -fx-font-weight: bold;"
+                    text="🚪  Đăng xuất" />
         </VBox>
     </left>
+
     <top>
-        <HBox alignment="CENTER_LEFT" spacing="12.0">
-            <padding>
-                <Insets bottom="10.0" left="16.0" right="16.0" top="10.0" />
-            </padding>
-            <Label fx:id="lblPageTitle" text="Phiên đấu giá">
-                <font><Font name="System Bold" size="20.0" /></font>
-            </Label>
+        <!-- ═══ TOPBAR ═══ -->
+        <HBox alignment="CENTER_LEFT" spacing="12.0"
+              style="-fx-background-color: #ffffff; -fx-border-color: transparent transparent #e2e8f0 transparent; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.06), 8, 0, 0, 2);">
+            <padding><Insets bottom="11.0" left="20.0" right="20.0" top="11.0" /></padding>
+
+            <Label fx:id="lblPageTitle" style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #0f172a;" text="Phiên đấu giá" />
             <Region HBox.hgrow="ALWAYS" />
-            <Button mnemonicParsing="false" onAction="#onOpenNotif" text="Thông báo" />
-            <Label fx:id="lblUserInitial" text="U">
-                <font><Font name="System Bold" size="18.0" /></font>
-            </Label>
-            <VBox spacing="2.0">
-                <Label fx:id="lblUserName" text="User">
-                    <font><Font name="System Bold" size="13.0" /></font>
-                </Label>
-                <Label fx:id="lblUserRole" text="BIDDER" />
+
+            <!-- Notification button -->
+            <Button mnemonicParsing="false" onAction="#onOpenNotif"
+                    style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-padding: 7 14; -fx-cursor: hand; -fx-font-size: 13px;"
+                    text="🔔  Thông báo" />
+
+            <!-- User avatar -->
+            <Label fx:id="lblUserInitial"
+                   style="-fx-background-color: #2563eb; -fx-background-radius: 999; -fx-text-fill: white; -fx-alignment: center; -fx-min-width: 36; -fx-min-height: 36; -fx-max-width: 36; -fx-max-height: 36; -fx-font-weight: bold; -fx-font-size: 15px;"
+                   text="U" />
+
+            <VBox spacing="1.0">
+                <Label fx:id="lblUserName" style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #0f172a;" text="User" />
+                <Label fx:id="lblUserRole" style="-fx-font-size: 11px; -fx-text-fill: #64748b;" text="BIDDER" />
             </VBox>
-            <Button mnemonicParsing="false" onAction="#onOpenProfile" text="Hồ sơ" />
+
+            <!-- Profile button -->
+            <Button mnemonicParsing="false" onAction="#onOpenProfile"
+                    style="-fx-background-color: #f59e0b; -fx-text-fill: #ffffff; -fx-background-radius: 8; -fx-padding: 7 14; -fx-cursor: hand; -fx-font-size: 13px; -fx-font-weight: bold;"
+                    text="Hồ sơ" />
         </HBox>
     </top>
+
     <center>
         <StackPane fx:id="contentPane" />
     </center>

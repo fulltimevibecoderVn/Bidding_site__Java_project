@@ -3,6 +3,7 @@ package com.bidvault.controller;
 import com.bidvault.USER_HIERACHY.User;
 import com.bidvault.controller.BiddingRoomController;
 import com.bidvault.DATA.AuctionRepository;
+import com.bidvault.util.UI;
 import com.bidvault.DATA.ItemRepository;
 import com.bidvault.DATA.UserRepository;
 import com.bidvault.ITEM_HIERACHY.ItemCategory;
@@ -29,15 +30,15 @@ import java.util.*;
 import com.bidvault.USER_HIERACHY.UserRole;
 import java.util.stream.Collectors;
 
-public class AdminAuctionsController implements DashboardController {
+public class AdminAuctionsController implements DashboardController, ShellAware {
 
     /* ══ FXML — old mobile layout ══ */
     @FXML private Label  lblClock;
     @FXML private Label  lblLive, lblLiveSub, lblToday, lblRevenue;
-    @FXML private Label  lblTotal, lblFlagged, lblFlaggedSub;
+    @FXML private Label  lblTotal;
 
-    @FXML private Button tabAll, tabLive, tabOpen, tabFinished, tabFlagged, tabCanceled;
-    @FXML private Button sortNew, sortEnd, sortPrice, sortBid, sortFlagged;
+    @FXML private Button tabAll, tabLive, tabOpen, tabFinished, tabCanceled;
+    @FXML private Button sortNew, sortEnd, sortPrice, sortBid;
 
     @FXML private VBox   cardContainer, emptyState;
     @FXML private VBox   navDash, navUsers, navAuctions, navReports;
@@ -73,6 +74,7 @@ public class AdminAuctionsController implements DashboardController {
 
     /* ══ State ══ */
     private User     currentUser;
+    private MainShellController shell;
     private String   activeFilter = "ALL";
     private String   activeSort   = "NEW";
     private Runnable pendingAction;
@@ -82,6 +84,14 @@ public class AdminAuctionsController implements DashboardController {
     private final AuctionRepository auctionRepo = new AuctionRepository();
     private final ItemRepository    itemRepo    = new ItemRepository();
     private final UserRepository    userRepo    = new UserRepository();
+
+    /** Format số tiền — dùng chung thay vì tạo mới mỗi lần */
+    private static final java.text.DecimalFormat CURRENCY_FMT = new java.text.DecimalFormat("#,###");
+
+    @Override
+    public void setShell(MainShellController shell) {
+        this.shell = shell;
+    }
 
     /* ══ AuctionRecord ══ */
     public enum UIAuctionStatus { RUNNING, OPEN, FINISHED, CANCELED }
@@ -112,7 +122,6 @@ public class AdminAuctionsController implements DashboardController {
             this.paymentStatus = paymentStatus;
         }
 
-        public boolean isFlagged() { return reportCount > 0; }
     }
 
     private List<AuctionRecord> allAuctions = new ArrayList<>();
@@ -354,7 +363,7 @@ public class AdminAuctionsController implements DashboardController {
                         com.bidvault.USER_HIERACHY.User w = userRepo.findById(a.getCurrentWinnerId());
                         winner    = w != null ? w.getUsername() : a.getCurrentWinnerId();
                         winnerBid = currentPriceFmt;
-                        payStatus = "Chờ xác nhận";
+                        payStatus = "";
                     }
 
                     com.bidvault.USER_HIERACHY.User seller = userRepo.findById(item.getSellerId());
@@ -379,11 +388,12 @@ public class AdminAuctionsController implements DashboardController {
             if (lblLive != null) refreshStats();
             if (cardContainer != null) renderList();
             refreshDesktopMetrics();
-            // Load danh sách user cho desktop table
+            // Load danh sách user trên background thread rồi cập nhật UI
             new Thread(() -> {
                 List<com.bidvault.USER_HIERACHY.User> users = userRepo.findAll();
                 javafx.application.Platform.runLater(() -> {
                     allUserList = users;
+                    if (lblTotalUsers != null) lblTotalUsers.setText(String.valueOf(users.size()));
                     renderDesktopUserTable();
                     renderDesktopAuctionTable();
                 });
@@ -403,15 +413,24 @@ public class AdminAuctionsController implements DashboardController {
             long open     = allAuctions.stream().filter(a -> a.status == UIAuctionStatus.OPEN).count();
             long canceled = allAuctions.stream().filter(a -> a.status == UIAuctionStatus.CANCELED).count();
 
-            try { lblTotalUsers.setText(String.valueOf(userRepo.findAll().size())); } catch (Exception ignored) {}
+            // Số user được cập nhật trong thread load-users riêng — không query DB ở đây
             if (lblActiveAuctions != null) lblActiveAuctions.setText(String.valueOf(running));
             if (lblRunningCount   != null) lblRunningCount.setText(String.valueOf(running));
             if (lblOpenCount      != null) lblOpenCount.setText(String.valueOf(open));
             if (lblFinishedCount  != null) lblFinishedCount.setText(String.valueOf(finished));
             if (lblCanceledCount  != null) lblCanceledCount.setText(String.valueOf(canceled));
-            if (lblReportCount    != null) lblReportCount.setText("0");
-            if (lblTotalRevenue   != null) lblTotalRevenue.setText(String.valueOf(allAuctions.size()) + " phiên");
+            long reports = allAuctions.stream().mapToLong(a -> a.reportCount).sum();
+            if (lblReportCount  != null) lblReportCount.setText(String.valueOf(reports));
+            if (lblTotalRevenue != null) lblTotalRevenue.setText(CURRENCY_FMT.format(calcRevenue()) + "đ");
         });
+    }
+
+    /** Tổng doanh thu từ các phiên đã kết thúc */
+    private long calcRevenue() {
+        return allAuctions.stream()
+                .filter(a -> a.status == UIAuctionStatus.FINISHED)
+                .mapToLong(a -> a.priceValue)
+                .sum();
     }
 
     /* ══ Clock ══ */
@@ -428,23 +447,21 @@ public class AdminAuctionsController implements DashboardController {
 
     /* ══ Stats (mobile) ══ */
     private void refreshStats() {
-        long live    = allAuctions.stream().filter(a -> a.status == UIAuctionStatus.RUNNING).count();
-        long today   = allAuctions.stream().filter(a -> a.status == UIAuctionStatus.FINISHED).count();
-        long total   = allAuctions.size();
-        long flagged = allAuctions.stream().filter(AuctionRecord::isFlagged).count();
+        long live  = allAuctions.stream().filter(a -> a.status == UIAuctionStatus.RUNNING).count();
+        long today = allAuctions.stream().filter(a -> a.status == UIAuctionStatus.FINISHED).count();
+        long total = allAuctions.size();
 
         if (lblLive    != null) lblLive.setText(String.valueOf(live));
-        if (lblLiveSub != null) lblLiveSub.setText("▲ +" + (live / 2) + " giờ qua");
+        if (lblLiveSub != null) lblLiveSub.setText(live > 0 ? "Đang diễn ra" : "");
         if (lblToday   != null) lblToday.setText(String.valueOf(today));
-        if (lblRevenue != null) lblRevenue.setText(today > 0 ? "340M doanh thu" : "");
+        if (lblRevenue != null) lblRevenue.setText(CURRENCY_FMT.format(calcRevenue()) + "đ");
         if (lblTotal   != null) lblTotal.setText(String.valueOf(total));
-        if (lblFlagged != null) lblFlagged.setText(String.valueOf(flagged));
     }
 
     /* ══ Filter (mobile) ══ */
     @FXML private void onFilter(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
-        for (Button b : new Button[]{tabAll, tabLive, tabOpen, tabFinished, tabFlagged, tabCanceled}) {
+        for (Button b : new Button[]{tabAll, tabLive, tabOpen, tabFinished, tabCanceled}) {
             if (b != null) b.getStyleClass().remove("ftab-on");
         }
         clicked.getStyleClass().add("ftab-on");
@@ -452,7 +469,6 @@ public class AdminAuctionsController implements DashboardController {
         if      (clicked == tabLive)     activeFilter = "RUNNING";
         else if (clicked == tabOpen)     activeFilter = "OPEN";
         else if (clicked == tabFinished) activeFilter = "FINISHED";
-        else if (clicked == tabFlagged)  activeFilter = "FLAGGED";
         else if (clicked == tabCanceled) activeFilter = "CANCELED";
         else                             activeFilter = "ALL";
 
@@ -461,16 +477,15 @@ public class AdminAuctionsController implements DashboardController {
 
     @FXML private void onSort(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
-        for (Button b : new Button[]{sortNew, sortEnd, sortPrice, sortBid, sortFlagged}) {
+        for (Button b : new Button[]{sortNew, sortEnd, sortPrice, sortBid}) {
             if (b != null) b.getStyleClass().remove("sort-on");
         }
         clicked.getStyleClass().add("sort-on");
 
-        if      (clicked == sortEnd)     activeSort = "END";
-        else if (clicked == sortPrice)   activeSort = "PRICE";
-        else if (clicked == sortBid)     activeSort = "BID";
-        else if (clicked == sortFlagged) activeSort = "FLAGGED";
-        else                             activeSort = "NEW";
+        if      (clicked == sortEnd)   activeSort = "END";
+        else if (clicked == sortPrice) activeSort = "PRICE";
+        else if (clicked == sortBid)   activeSort = "BID";
+        else                           activeSort = "NEW";
 
         renderList();
     }
@@ -483,7 +498,6 @@ public class AdminAuctionsController implements DashboardController {
                     case "RUNNING"  -> a.status == UIAuctionStatus.RUNNING;
                     case "OPEN"     -> a.status == UIAuctionStatus.OPEN;
                     case "FINISHED" -> a.status == UIAuctionStatus.FINISHED;
-                    case "FLAGGED"  -> a.isFlagged();
                     case "CANCELED" -> a.status == UIAuctionStatus.CANCELED;
                     default         -> true;
                 })
@@ -492,11 +506,10 @@ public class AdminAuctionsController implements DashboardController {
                         || a.sellerName.toLowerCase().contains(searchKeyword)
                         || a.id.toLowerCase().contains(searchKeyword))
                 .sorted(switch (activeSort) {
-                    case "END"     -> Comparator.comparingDouble((AuctionRecord x) -> -x.timerRatio);
-                    case "PRICE"   -> Comparator.comparingLong((AuctionRecord x)  -> -x.priceValue);
-                    case "BID"     -> Comparator.comparingInt((AuctionRecord x)   -> -x.bidCount);
-                    case "FLAGGED" -> Comparator.comparingInt((AuctionRecord x)   -> -x.reportCount);
-                    default        -> Comparator.comparingInt(x -> allAuctions.indexOf(x));
+                    case "END"   -> Comparator.comparingDouble((AuctionRecord x) -> -x.timerRatio);
+                    case "PRICE" -> Comparator.comparingLong((AuctionRecord x)  -> -x.priceValue);
+                    case "BID"   -> Comparator.comparingInt((AuctionRecord x)   -> -x.bidCount);
+                    default      -> Comparator.comparingInt(x -> allAuctions.indexOf(x));
                 })
                 .collect(Collectors.toList());
 
@@ -509,55 +522,54 @@ public class AdminAuctionsController implements DashboardController {
     /* ══ Build card (mobile) ══ */
     private VBox buildCard(AuctionRecord auction) {
         VBox card = new VBox(0);
-        card.getStyleClass().add("auction-card");
-        if (auction.isFlagged()) card.getStyleClass().add("auction-card-flagged");
+        card.setStyle("-fx-background-color: #ffffff; -fx-border-color: #d9e2ef; "
+                + "-fx-border-width: 0 0 1 0;");
 
-        HBox topRow = new HBox(8);
-        topRow.setAlignment(Pos.TOP_LEFT);
+        HBox topRow = new HBox(12);
+        topRow.setAlignment(Pos.CENTER_LEFT);
+        topRow.setPadding(new javafx.geometry.Insets(12, 14, 12, 14));
 
-        StackPane thumb = new StackPane();
-        thumb.getStyleClass().add("thumb-box");
         Label catBadge = new Label(catLabel(auction.category));
-        catBadge.getStyleClass().addAll("cat-badge", catStyle(auction.category));
-        thumb.setAlignment(Pos.BOTTOM_LEFT);
-        thumb.getChildren().add(catBadge);
+        catBadge.setMinWidth(86);
+        catBadge.setAlignment(Pos.CENTER);
+        catBadge.setStyle("-fx-background-color: " + categoryBg(auction.category)
+                + "; -fx-background-radius: 999; -fx-text-fill: " + categoryFg(auction.category)
+                + "; -fx-font-weight: bold; -fx-padding: 5 10;");
 
         VBox info = new VBox(3);
         HBox.setHgrow(info, Priority.ALWAYS);
-        info.setMinWidth(0);
-
         Label name = new Label(auction.name);
-        name.getStyleClass().add("item-name");
-        name.setMaxWidth(Double.MAX_VALUE);
+        name.setStyle("-fx-text-fill: #172033; -fx-font-weight: bold; -fx-font-size: 13px;");
+        Label seller = new Label("#" + auction.id + " · Seller: " + auction.sellerName);
+        seller.setStyle("-fx-text-fill: #64748b; -fx-font-size: 12px;");
+        info.getChildren().addAll(name, seller);
 
-        Label seller = new Label("Người bán: " + auction.sellerName + " · #" + auction.id);
-        seller.getStyleClass().add("item-seller");
+        VBox bidBox = metricCell("Bid", String.valueOf(auction.bidCount), "#f8fafc");
+        VBox priceBox = metricCell(priceLblText(auction), auction.currentPrice, "#fffbeb");
+        VBox timeBox = metricCell("Thời gian", auction.timerLabel == null || auction.timerLabel.isBlank() ? "—" : auction.timerLabel, "#eff6ff");
 
-        HBox priceRow = new HBox(4);
-        priceRow.setAlignment(Pos.BASELINE_LEFT);
-        Label pLbl = new Label(priceLblText(auction)); pLbl.getStyleClass().add("price-lbl");
-        Label pVal = new Label(auction.currentPrice);  pVal.getStyleClass().add("price-val");
-        priceRow.getChildren().addAll(pLbl, pVal);
-
-        Label bidInfo = new Label(bidInfoText(auction));
-        bidInfo.getStyleClass().add("bid-info");
-        info.getChildren().addAll(name, seller, priceRow, bidInfo);
-
-        VBox right = new VBox(5);
-        right.setAlignment(Pos.TOP_RIGHT);
         Label statusPill = new Label(statusText(auction.status));
-        statusPill.getStyleClass().addAll("status-pill", statusStyle(auction.status));
-        Label chevron = new Label("▾");
-        chevron.getStyleClass().add("chevron");
-        right.getChildren().addAll(statusPill, chevron);
+        statusPill.setMinWidth(92);
+        statusPill.setAlignment(Pos.CENTER);
+        statusPill.setStyle(statusInlineStyle(auction.status));
 
-        topRow.getChildren().addAll(thumb, info, right);
+        Button action = new Button(auction.status == UIAuctionStatus.RUNNING ? "Dừng" : "Chi tiết");
+        action.setStyle(auction.status == UIAuctionStatus.RUNNING
+                ? "-fx-background-color: #fee2e2; -fx-text-fill: #b91c1c; -fx-padding: 7 12;"
+                : "-fx-background-color: #eaf1fb; -fx-text-fill: #172033; -fx-padding: 7 12;");
+        action.setOnAction(e -> {
+            e.consume();
+            if (auction.status == UIAuctionStatus.RUNNING) doStop(auction);
+        });
+
+        Label chevron = new Label("▾");
+        chevron.setStyle("-fx-text-fill: #64748b; -fx-font-size: 15px;");
+
+        topRow.getChildren().addAll(catBadge, info, bidBox, priceBox, timeBox, statusPill, action, chevron);
         card.getChildren().add(topRow);
 
-        if (!auction.timerLabel.isBlank()) card.getChildren().add(buildTimerBar(auction));
-        card.getChildren().add(buildMetaRow(auction));
-
         VBox expSection = buildDetailSection(auction, card);
+        expSection.setStyle("-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-width: 1 0 0 0; -fx-padding: 8 14 12 14;");
         expSection.setVisible(false);
         expSection.setManaged(false);
         card.getChildren().add(expSection);
@@ -569,6 +581,20 @@ public class AdminAuctionsController implements DashboardController {
             chevron.setText(showing ? "▾" : "▴");
         });
         return card;
+    }
+
+    private VBox metricCell(String key, String value, String bg) {
+        VBox box = new VBox(2);
+        box.setMinWidth(105);
+        box.setPadding(new javafx.geometry.Insets(7, 10, 7, 10));
+        box.setStyle("-fx-background-color: " + bg + "; -fx-background-radius: 7; "
+                + "-fx-border-color: #e2e8f0; -fx-border-radius: 7;");
+        Label k = new Label(key);
+        k.setStyle("-fx-text-fill: #64748b; -fx-font-size: 11px;");
+        Label v = new Label(value);
+        v.setStyle("-fx-text-fill: #172033; -fx-font-weight: bold; -fx-font-size: 12px;");
+        box.getChildren().addAll(k, v);
+        return box;
     }
 
     private VBox buildTimerBar(AuctionRecord a) {
@@ -584,7 +610,7 @@ public class AdminAuctionsController implements DashboardController {
         HBox track = new HBox();
         track.getStyleClass().add("timer-track");
         HBox fill = new HBox();
-        String fillStyle = a.timerRatio > 0.7 ? "tf-red" : a.timerRatio > 0.4 ? "tf-amber" : "tf-green";
+        String fillStyle = a.timerRatio > UI.TIMER_WARN_RATIO ? "tf-red" : a.timerRatio > UI.TIMER_AMBER_RATIO ? "tf-amber" : "tf-green";
         fill.getStyleClass().add(fillStyle);
         fill.setMinWidth(0);
         fill.setPrefWidth(340 * a.timerRatio);
@@ -603,7 +629,6 @@ public class AdminAuctionsController implements DashboardController {
             row.getChildren().addAll(w, p);
         } else {
             if (a.bidCount > 0) { Label b = new Label("⟳ " + a.bidCount + " bid"); b.getStyleClass().add("meta-val"); row.getChildren().add(b); }
-            if (a.isFlagged()) { Label f = new Label("⚑ " + a.reportCount + " báo cáo"); f.getStyleClass().add("flag-badge"); row.getChildren().add(f); }
         }
         return row;
     }
@@ -714,6 +739,11 @@ public class AdminAuctionsController implements DashboardController {
             Object ctrl = loader.getController();
             if (ctrl instanceof DashboardController dc && currentUser != null)
                 dc.setCurrentUser(currentUser);
+            if (shell != null) {
+                if (ctrl instanceof ShellAware sa) sa.setShell(shell);
+                shell.getContentPane().getChildren().setAll(root);
+                return;
+            }
             Stage stage = (Stage) (lblClock != null
                     ? lblClock.getScene().getWindow()
                     : recentActivityList.getScene().getWindow());
@@ -733,6 +763,20 @@ public class AdminAuctionsController implements DashboardController {
     }
     private String statusStyle(UIAuctionStatus s) {
         return switch (s) { case RUNNING -> "sp-run"; case OPEN -> "sp-open"; case FINISHED -> "sp-fin"; case CANCELED -> "sp-can"; };
+    }
+    private String statusInlineStyle(UIAuctionStatus s) {
+        return switch (s) {
+            case RUNNING -> "-fx-background-color: #dcfce7; -fx-background-radius: 999; -fx-text-fill: #166534; -fx-font-weight: bold; -fx-padding: 5 10;";
+            case OPEN -> "-fx-background-color: #dbeafe; -fx-background-radius: 999; -fx-text-fill: #1d4ed8; -fx-font-weight: bold; -fx-padding: 5 10;";
+            case FINISHED -> "-fx-background-color: #f3f4f6; -fx-background-radius: 999; -fx-text-fill: #374151; -fx-font-weight: bold; -fx-padding: 5 10;";
+            case CANCELED -> "-fx-background-color: #fee2e2; -fx-background-radius: 999; -fx-text-fill: #b91c1c; -fx-font-weight: bold; -fx-padding: 5 10;";
+        };
+    }
+    private String categoryBg(String cat) {
+        return switch (cat) { case "art" -> "#ede9fe"; case "veh" -> "#dcfce7"; default -> "#dbeafe"; };
+    }
+    private String categoryFg(String cat) {
+        return switch (cat) { case "art" -> "#6d28d9"; case "veh" -> "#166534"; default -> "#1d4ed8"; };
     }
     private String priceLblText(AuctionRecord a) {
         return switch (a.status) { case RUNNING -> "Hiện tại"; case OPEN -> "Khởi điểm"; case FINISHED -> "Giá bán"; case CANCELED -> "Giá cuối"; };

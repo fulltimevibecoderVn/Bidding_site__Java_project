@@ -4,24 +4,24 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<BorderPane prefHeight="680.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.MyBidsController">
+<BorderPane prefHeight="680.0" prefWidth="960.0" style="-fx-background-color: #f5f7fb;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.MyBidsController">
     <top>
-        <VBox spacing="10.0">
+        <VBox spacing="10.0" style="-fx-background-color: #ffffff; -fx-border-color: transparent transparent #d9e2ef transparent;">
             <padding><Insets bottom="12.0" left="18.0" right="18.0" top="18.0" /></padding>
             <HBox alignment="CENTER_LEFT" spacing="10.0">
                 <VBox><Label text="Lịch sử bid" /><Label fx:id="lblSubtitle" text="Các lượt bid và kết quả của bạn" /></VBox>
                 <Region HBox.hgrow="ALWAYS" />
                 <TextField fx:id="txtSearch" onAction="#onSearch" promptText="Tìm sản phẩm..." />
                 <ComboBox fx:id="cmbSort" onAction="#onToggleSort" prefWidth="160.0" />
-                <Button mnemonicParsing="false" onAction="#onReload" text="Tải lại" />
+                <Button mnemonicParsing="false" onAction="#onReload" style="-fx-background-color: #eaf1fb; -fx-text-fill: #172033; -fx-padding: 8 12;" text="Tải lại" />
                 <Label fx:id="lblClock" text="--:--" />
             </HBox>
             <HBox spacing="10.0">
-                <VBox HBox.hgrow="ALWAYS"><Label text="Tổng bid" /><Label fx:id="lblTotalBids" text="0" /></VBox>
-                <VBox HBox.hgrow="ALWAYS"><Label text="Đã thắng" /><Label fx:id="lblWonCount" text="0" /></VBox>
-                <VBox HBox.hgrow="ALWAYS"><Label text="Đang live" /><Label fx:id="lblLiveCount" text="0" /></VBox>
-                <VBox HBox.hgrow="ALWAYS"><Label text="Đã thua" /><Label fx:id="lblLostCount" text="0" /></VBox>
-                <VBox HBox.hgrow="ALWAYS"><Label text="Tổng chi" /><Label fx:id="lblTotalSpent" text="0đ" /></VBox>
+                <VBox style="-fx-background-color: #f8fafc; -fx-background-radius: 8; -fx-border-color: #d9e2ef; -fx-border-radius: 8; -fx-padding: 10;" HBox.hgrow="ALWAYS"><Label text="Tổng bid" /><Label fx:id="lblTotalBids" text="0" /></VBox>
+                <VBox style="-fx-background-color: #eff6ff; -fx-background-radius: 8; -fx-border-color: #bfdbfe; -fx-border-radius: 8; -fx-padding: 10;" HBox.hgrow="ALWAYS"><Label text="Đã thắng" /><Label fx:id="lblWonCount" text="0" /></VBox>
+                <VBox style="-fx-background-color: #f0fdf4; -fx-background-radius: 8; -fx-border-color: #bbf7d0; -fx-border-radius: 8; -fx-padding: 10;" HBox.hgrow="ALWAYS"><Label text="Đang live" /><Label fx:id="lblLiveCount" text="0" /></VBox>
+                <VBox style="-fx-background-color: #fef2f2; -fx-background-radius: 8; -fx-border-color: #fecaca; -fx-border-radius: 8; -fx-padding: 10;" HBox.hgrow="ALWAYS"><Label text="Đã thua" /><Label fx:id="lblLostCount" text="0" /></VBox>
+                <VBox style="-fx-background-color: #fffbeb; -fx-background-radius: 8; -fx-border-color: #fde68a; -fx-border-radius: 8; -fx-padding: 10;" HBox.hgrow="ALWAYS"><Label text="Tổng chi" /><Label fx:id="lblTotalSpent" text="0đ" /></VBox>
             </HBox>
             <HBox spacing="8.0"><Button fx:id="tabMine" onAction="#onTabChange" text="Của tôi" /><Button fx:id="tabLeading" onAction="#onTabChange" text="Đang dẫn" /><Button fx:id="tabOutbid" onAction="#onTabChange" text="Bị vượt" /><Button fx:id="tabWonBtn" onAction="#onTabChange" text="Đã thắng" /><Button fx:id="tabAllBids" onAction="#onTabChange" text="Tất cả" /></HBox>
             <HBox managed="false" visible="false"><Button fx:id="tabAll" /><Button fx:id="tabLive" /><Button fx:id="tabWon" /><Button fx:id="tabLost" /><Button fx:id="tabPending" /><VBox fx:id="bidContainer" /><VBox fx:id="navHome" /><VBox fx:id="navAuction" /><VBox fx:id="navMine" /><VBox fx:id="navProfile" /><VBox fx:id="balanceCard"><Label fx:id="lblBalance" /></VBox><VBox fx:id="revenueCard"><Label fx:id="lblRevenue" /></VBox><Label fx:id="colBidder" /></HBox>

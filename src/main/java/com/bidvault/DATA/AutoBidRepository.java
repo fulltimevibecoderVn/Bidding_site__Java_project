@@ -5,18 +5,37 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Xử lý toàn bộ thao tác với bảng {@code auto_bids} trong MySQL.
+ *
+ * <p>Hỗ trợ lưu/cập nhật cấu hình auto-bid (UPSERT), truy vấn các auto-bid đang active
+ * trong một phiên, vô hiệu hóa và xóa auto-bid.</p>
+ */
 public class AutoBidRepository {
 
+    /** Kết nối JDBC tới database. */
     private final Connection conn;
 
+    /**
+     * Khởi tạo repository, lấy kết nối từ {@link DatabaseManager}.
+     */
     public AutoBidRepository() {
         this.conn = DatabaseManager.getInstance().getConnection();
     }
 
-    // ── Lưu hoặc cập nhật auto-bid (UPSERT) ─────────────────────
+    /**
+     * Lưu hoặc cập nhật cấu hình auto-bid (UPSERT).
+     * Sử dụng {@code ON DUPLICATE KEY UPDATE} của MySQL dựa trên ràng buộc
+     * {@code UNIQUE KEY uq_auto_bid (auction_id, bidder_id)}.
+     *
+     * @param auctionId ID phiên đấu giá
+     * @param bidderId  ID người đặt auto-bid
+     * @param maxBid    giá tối đa cho phép tự động đặt
+     * @param increment bước tăng mỗi lần auto-bid kích hoạt
+     * @return {@code true} nếu lưu thành công
+     */
     public boolean save(String auctionId, String bidderId,
                         double maxBid, double increment) {
-        // MySQL UPSERT: ON DUPLICATE KEY UPDATE (thay vì ON CONFLICT của SQLite)
         String sql = """
             INSERT INTO auto_bids(id, auction_id, bidder_id, max_bid, increment, active)
             VALUES (?, ?, ?, ?, ?, 1)
@@ -41,7 +60,13 @@ public class AutoBidRepository {
         }
     }
 
-    // ── Lấy tất cả auto-bid đang active của một phiên ───────────
+    /**
+     * Lấy tất cả auto-bid đang active ({@code active = 1}) của một phiên,
+     * sắp xếp theo thời gian tạo tăng dần (bidder đăng ký trước được ưu tiên trước).
+     *
+     * @param auctionId ID phiên cần truy vấn
+     * @return danh sách {@link AutoBidRecord} đang active
+     */
     public List<AutoBidRecord> findActiveByAuction(String auctionId) {
         List<AutoBidRecord> list = new ArrayList<>();
         String sql = """
@@ -67,7 +92,13 @@ public class AutoBidRepository {
         return list;
     }
 
-    // ── Vô hiệu hóa auto-bid ─────────────────────────────────────
+    /**
+     * Vô hiệu hóa auto-bid của một bidder trong một phiên bằng cách đặt {@code active = 0}.
+     * Dùng khi bidder đã chạm ngưỡng {@code max_bid} để không xử lý lại trong vòng lặp.
+     *
+     * @param auctionId ID phiên đấu giá
+     * @param bidderId  ID người cần vô hiệu hóa auto-bid
+     */
     public void deactivate(String auctionId, String bidderId) {
         String sql = "UPDATE auto_bids SET active=0 WHERE auction_id=? AND bidder_id=?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -79,7 +110,12 @@ public class AutoBidRepository {
         }
     }
 
-    // ── Xóa auto-bid ─────────────────────────────────────────────
+    /**
+     * Xóa vĩnh viễn cấu hình auto-bid của một bidder trong một phiên.
+     *
+     * @param auctionId ID phiên đấu giá
+     * @param bidderId  ID người cần xóa auto-bid
+     */
     public void delete(String auctionId, String bidderId) {
         String sql = "DELETE FROM auto_bids WHERE auction_id=? AND bidder_id=?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -91,6 +127,14 @@ public class AutoBidRepository {
         }
     }
 
+    /**
+     * DTO chứa thông tin cấu hình auto-bid của một bidder trong một phiên.
+     *
+     * @param bidderId  ID người đặt auto-bid
+     * @param auctionId ID phiên đấu giá
+     * @param maxBid    giá tối đa cho phép tự động đặt
+     * @param increment bước tăng mỗi lần auto-bid kích hoạt
+     */
     public record AutoBidRecord(String bidderId, String auctionId,
                                 double maxBid, double increment) {}
 }

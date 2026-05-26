@@ -6,6 +6,7 @@ import com.bidvault.USER_HIERACHY.User;
 import com.bidvault.DATA.AuctionRepository;
 import com.bidvault.service.AuctionService;
 import com.bidvault.controller.ItemDetailController;
+import com.bidvault.util.UI;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -25,93 +26,180 @@ import java.util.Timer;
 import java.util.TimerTask;
 
 /**
- * Dashboard cho vai trò Bidder.
- * Hiển thị: thống kê cá nhân, phiên đấu giá đang live, lịch sử đặt giá.
+ * Controller — Dashboard chính dành cho Bidder.
  *
- * Cách dùng:
- *   DashboardBidderController ctrl = loader.getController();
- *   ctrl.setCurrentUser(user);
+ * <p>Tính năng:
+ * <ul>
+ *   <li>Thống kê cá nhân: số lần thắng, bid đang hoạt động, watchlist.</li>
+ *   <li>Danh sách phiên đấu giá đang live, hỗ trợ lọc theo danh mục và trạng thái.</li>
+ *   <li>Lịch sử đặt giá gần nhất.</li>
+ *   <li>Tìm kiếm và bộ lọc kết hợp với sắp xếp.</li>
+ *   <li>Đồng hồ hệ thống tự cập nhật mỗi 30 giây.</li>
+ * </ul>
  */
-public class DashboardBidderController implements DashboardController {
+public class DashboardBidderController implements DashboardController, ShellAware {
 
-    /* ── FXML — header ──────────────────────── */
+    /* ══ FXML — header ════════════════════════════ */
+
+    /** Nhãn hiển thị giờ hiện tại. */
     @FXML private Label  lblClock;
+    /** Lời chào theo buổi (sáng/chiều/tối). */
     @FXML private Label  lblGreeting;
+    /** Họ tên người dùng. */
     @FXML private Label  lblUsername;
+    /** Vai trò người dùng. */
     @FXML private Label  lblRole;
+    /** Avatar chữ tắt của người dùng. */
     @FXML private Label  lblAvatar;
+    /** Dot thông báo chưa đọc. */
     @FXML private Circle notifDot;
 
-    /* ── FXML — live banner ─────────────────── */
+    /* ══ FXML — banner live ═══════════════════════ */
+
+    /** Số phiên đang live. */
     @FXML private Label lblLiveCount;
+    /** Số phiên sắp kết thúc. */
     @FXML private Label lblEndingSoon;
 
-    /* ── FXML — stats ───────────────────────── */
+    /* ══ FXML — thống kê ══════════════════════════ */
+
+    /** Số lần thắng đấu giá. */
     @FXML private Label lblWinCount;
+    /** Số bid đang hoạt động. */
     @FXML private Label lblActiveCount;
+    /** Số sản phẩm đang theo dõi. */
     @FXML private Label lblWatchCount;
+    /** Cảnh báo phiên sắp kết thúc. */
     @FXML private Label lblEndingAlert;
+    /** Xu hướng thắng (tăng/giảm). */
     @FXML private Label lblWinTrend;
 
-    /* ── FXML — filter tabs ─────────────────── */
-    @FXML private Button tabAll, tabElec, tabArt, tabVeh;
+    /* ══ FXML — tab lọc danh mục (layout cũ) ═══ */
 
-    /* ── FXML — dynamic lists (old mobile) ───── */
+    /** Tab Tất cả. */
+    @FXML private Button tabAll;
+    /** Tab Điện tử. */
+    @FXML private Button tabElec;
+    /** Tab Nghệ thuật. */
+    @FXML private Button tabArt;
+    /** Tab Xe. */
+    @FXML private Button tabVeh;
+
+    /* ══ FXML — danh sách (layout cũ mobile) ════ */
+
+    /** Hàng card phiên đấu giá dạng cuộn ngang. */
     @FXML private HBox auctionCardRow;
+    /** Danh sách lịch sử đặt giá. */
     @FXML private VBox bidHistoryList;
 
-    /* ── FXML — desktop layout ──────────────── */
+    /* ══ FXML — layout desktop ═══════════════════ */
+
+    /** FlowPane chứa card phiên đấu giá dạng lưới. */
     @FXML private javafx.scene.layout.FlowPane auctionGrid;
+    /** Trạng thái rỗng khi không có kết quả. */
     @FXML private VBox emptyState;
+    /** Ô tìm kiếm phiên đấu giá. */
     @FXML private TextField txtSearch;
+    /** Tên đầy đủ người dùng (desktop header). */
     @FXML private Label lblUserName;
+    /** Chữ viết tắt avatar (desktop header). */
     @FXML private Label lblUserInitial;
+    /** ComboBox sắp xếp danh sách. */
     @FXML private javafx.scene.control.ComboBox<String> cmbSort;
-    @FXML private Button chipElec, chipArt, chipVeh;
-    @FXML private Button chipRunning, chipOpen, chipFinished;
+    /** Chip lọc danh mục Điện tử. */
+    @FXML private Button chipElec;
+    /** Chip lọc danh mục Nghệ thuật. */
+    @FXML private Button chipArt;
+    /** Chip lọc danh mục Xe. */
+    @FXML private Button chipVeh;
+    /** Chip lọc trạng thái Đang live. */
+    @FXML private Button chipRunning;
+    /** Chip lọc trạng thái Sắp mở. */
+    @FXML private Button chipOpen;
+    /** Chip lọc trạng thái Đã kết thúc. */
+    @FXML private Button chipFinished;
+    /** Nút xóa toàn bộ bộ lọc. */
     @FXML private Button btnClearFilter;
+    /** Nhãn số phiên phù hợp với bộ lọc hiện tại. */
     @FXML private Label lblCountHint;
 
-    /* ── FXML — bottom nav (old) ──────────────── */
-    @FXML private VBox navHome, navAuction, navMine, navProfile;
+    /* ══ FXML — nav dưới (layout cũ) ═══════════ */
 
-    /* ── State ──────────────────────────────── */
+    /** Tab điều hướng Trang chủ. */
+    @FXML private VBox navHome;
+    /** Tab điều hướng Đấu giá. */
+    @FXML private VBox navAuction;
+    /** Tab điều hướng Của tôi. */
+    @FXML private VBox navMine;
+    /** Tab điều hướng Hồ sơ. */
+    @FXML private VBox navProfile;
+
+    /* ══ State ════════════════════════════════════ */
+
+    /** Người dùng hiện tại đã đăng nhập. */
     private User currentUser;
+    /** Shell điều hướng chứa màn hình này. */
+    private MainShellController shell;
+    /** Timer cập nhật đồng hồ định kỳ. */
     private Timer clockTimer;
+    /** Repository truy vấn dữ liệu phiên đấu giá trực tiếp. */
     private final AuctionRepository auctionRepo = new AuctionRepository();
+    /** Service nghiệp vụ phiên đấu giá. */
     private final AuctionService auctionService = AuctionService.getInstance();
 
-    /* ══════════════════════════════════════════
-       DashboardController interface
-    ══════════════════════════════════════════ */
+    /** Bộ lọc danh mục đang áp dụng ("all", "cat-elec", "cat-art", "cat-veh"). */
+    private String activeCatFilter = "all";
+    /** Bộ lọc trạng thái phiên đang áp dụng ("all", "live", "open", "finished"). */
+    private String activeStatusFilter = "live";
+    /** Từ khóa tìm kiếm hiện tại (lowercase). */
+    private String searchKeyword = "";
+
+    /* ══ DashboardController ════════════════════ */
+
+    /**
+     * {@inheritDoc}
+     * Sau khi nhận user, cập nhật UI header và tải dữ liệu từ server.
+     */
     @Override
     public void setCurrentUser(User user) {
         this.currentUser = user;
         Platform.runLater(this::populateUI);
     }
 
-    /* ══════════════════════════════════════════
-       initialize — gọi sau khi FXML load
-    ══════════════════════════════════════════ */
+    /** {@inheritDoc} */
+    @Override
+    public void setShell(MainShellController shell) {
+        this.shell = shell;
+    }
+
+    /* ══ initialize() ════════════════════════════ */
+
+    /**
+     * Khởi tạo controller: bắt đầu đồng hồ và cấu hình ComboBox sắp xếp.
+     */
     @FXML
     public void initialize() {
         startClock();
-        // Populate sort ComboBox
         if (cmbSort != null) {
             cmbSort.getItems().addAll("Giá thấp → cao", "Giá cao → thấp", "Kết thúc sớm nhất", "Mới nhất");
             cmbSort.setPromptText("Sắp xếp…");
         }
-        // Hiện nút Xoá bộ lọc khi cần
         if (btnClearFilter != null) { btnClearFilter.setVisible(false); btnClearFilter.setManaged(false); }
     }
 
+    /**
+     * Tải lại dữ liệu từ server (nút reload trên header).
+     */
     @FXML
     private void onReload() {
         if (currentUser != null) setCurrentUser(currentUser);
     }
 
+    /* ══ Đồng hồ ═════════════════════════════════ */
 
-    /* ── Clock ──────────────────────────────── */
+    /**
+     * Khởi động Timer cập nhật đồng hồ và lời chào mỗi 30 giây.
+     */
     private void startClock() {
         updateClock();
         clockTimer = new Timer(true);
@@ -122,6 +210,9 @@ public class DashboardBidderController implements DashboardController {
         }, 30_000, 30_000);
     }
 
+    /**
+     * Cập nhật nhãn giờ hiện tại và lời chào theo buổi trong ngày.
+     */
     private void updateClock() {
         if (lblClock    != null) lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
         if (lblGreeting != null) {
@@ -131,16 +222,16 @@ public class DashboardBidderController implements DashboardController {
         }
     }
 
-    /* ══════════════════════════════════════════
-       Populate UI after user is set
-    ══════════════════════════════════════════ */
+    /* ══ Populate UI ══════════════════════════════ */
+
+    /**
+     * Điền thông tin người dùng lên header rồi tải dữ liệu từ server trên background thread.
+     */
     private void populateUI() {
         if (currentUser != null) {
-            // Old mobile fields (nullable)
             if (lblUsername != null) lblUsername.setText(currentUser.getFullName());
             if (lblAvatar   != null) lblAvatar.setText(getInitials(currentUser.getFullName()));
             if (lblRole     != null) lblRole.setText("Bidder");
-            // New desktop sidebar fields
             if (lblUserName    != null) lblUserName.setText(currentUser.getFullName());
             if (lblUserInitial != null) lblUserInitial.setText(getInitials(currentUser.getFullName()));
         }
@@ -163,18 +254,28 @@ public class DashboardBidderController implements DashboardController {
         new Thread(load, "dashboard-load").start();
     }
 
-    /* ── Stats ──────────────────────────────── */
+    /**
+     * Cập nhật số liệu thống kê cá nhân lên giao diện.
+     *
+     * @param wins   số lần thắng
+     * @param active số bid đang hoạt động
+     * @param watch  số sản phẩm đang theo dõi
+     */
     private void updateStats(int wins, int active, int watch) {
         if (lblWinCount    != null) lblWinCount.setText(String.valueOf(wins));
         if (lblActiveCount != null) lblActiveCount.setText(String.valueOf(active));
         if (lblWatchCount  != null) lblWatchCount.setText(String.valueOf(watch));
     }
 
-    /* ══════════════════════════════════════════
-       Render auction cards
-    ══════════════════════════════════════════ */
+    /* ══ Render danh sách phiên ══════════════════ */
+
+    /**
+     * Render danh sách card phiên đấu giá.
+     * Ưu tiên layout desktop ({@link #auctionGrid}); fallback về HBox mobile.
+     *
+     * @param auctions danh sách phiên cần hiển thị
+     */
     private void renderAuctionCards(List<Auction> auctions) {
-        // Desktop grid layout
         if (auctionGrid != null) {
             auctionGrid.getChildren().clear();
             for (Auction a : auctions) {
@@ -186,7 +287,6 @@ public class DashboardBidderController implements DashboardController {
             }
             return;
         }
-        // Fallback: old mobile HBox
         if (auctionCardRow != null) {
             auctionCardRow.getChildren().clear();
             for (Auction a : auctions) {
@@ -195,14 +295,18 @@ public class DashboardBidderController implements DashboardController {
         }
     }
 
-    /** Desktop card (240px wide, vertical, with shadow) */
+    /**
+     * Xây dựng card phiên đấu giá dạng desktop (rộng 240px, có hình ảnh placeholder).
+     *
+     * @param auction dữ liệu phiên cần render
+     * @return VBox card hoàn chỉnh
+     */
     private VBox buildDesktopCard(Auction auction) {
         VBox card = new VBox(0);
         card.getStyleClass().addAll("auction-card-d");
         card.setPrefWidth(240); card.setMaxWidth(240);
         card.setOnMouseClicked(e -> openBiddingRoom(auction));
 
-        // Category image placeholder
         StackPane imgBox = new StackPane();
         imgBox.setMinHeight(140); imgBox.setMaxHeight(140);
         imgBox.setStyle("-fx-background-color: #e2e8f0; -fx-background-radius: 12 12 0 0;");
@@ -221,7 +325,6 @@ public class DashboardBidderController implements DashboardController {
         StackPane.setMargin(catBadge, new javafx.geometry.Insets(10, 0, 0, 10));
         imgBox.getChildren().addAll(catEmoji, catBadge);
 
-        // Info area
         VBox info = new VBox(6);
         info.setStyle("-fx-padding: 14 14 14 14;");
 
@@ -240,14 +343,10 @@ public class DashboardBidderController implements DashboardController {
         priceVal.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #16a34a;");
         priceRow.getChildren().addAll(priceLbl, priceVal);
 
-        HBox bidRow = new HBox(6);
-        bidRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        Label bidLbl = new Label("📊 " + auction.getBidCount() + " lượt đấu");
-        bidLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #64748b;");
-
-        // Timer
         String timeStr = auction.formatTimeRemaining();
         boolean urgent = auction.getTimeRemainingRatio() > 0.6;
+        Label bidLbl = new Label("📊 " + auction.getBidCount() + " lượt đấu");
+        bidLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #64748b;");
         Label timerLbl = new Label("⏱ " + timeStr);
         timerLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: "
                 + (urgent ? "#dc2626;" : "#2563eb;"));
@@ -261,12 +360,17 @@ public class DashboardBidderController implements DashboardController {
         return card;
     }
 
+    /**
+     * Xây dựng card phiên đấu giá dạng mobile (layout nhỏ gọn).
+     *
+     * @param auction dữ liệu phiên cần render
+     * @return VBox card hoàn chỉnh
+     */
     private VBox buildAuctionCard(Auction auction) {
         VBox card = new VBox(4);
         card.getStyleClass().add("auction-card");
         card.setOnMouseClicked(e -> openBiddingRoom(auction));
 
-        // Image placeholder + category badge
         StackPane imgBox = new StackPane();
         imgBox.getStyleClass().add("card-img-box");
         imgBox.setMinHeight(64); imgBox.setMaxHeight(64);
@@ -276,30 +380,33 @@ public class DashboardBidderController implements DashboardController {
         StackPane.setAlignment(catBadge, javafx.geometry.Pos.TOP_LEFT);
         imgBox.getChildren().add(catBadge);
 
-        // Item name
         Label name = new Label(auction.getItemName());
         name.getStyleClass().add("card-item-name");
         name.setMaxWidth(112);
 
-        // Price
         Label priceLbl = new Label("Giá hiện tại");
         priceLbl.getStyleClass().add("card-price-lbl");
         Label price = new Label(auction.formatCurrentPrice());
         price.getStyleClass().add("card-price");
 
-        // Timer bar
         HBox timerRow = buildTimerBar(auction);
 
         card.getChildren().addAll(imgBox, name, priceLbl, price, timerRow);
         return card;
     }
 
+    /**
+     * Xây dựng thanh tiến trình thời gian còn lại của phiên.
+     *
+     * @param auction dữ liệu phiên để tính ratio
+     * @return HBox chứa thanh tiến trình và nhãn thời gian
+     */
     private HBox buildTimerBar(Auction auction) {
         HBox row = new HBox(4);
         row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
 
-        double ratio = auction.getTimeRemainingRatio(); // 0.0–1.0
-        boolean urgent = ratio > 0.6; // < 40% time left
+        double ratio = auction.getTimeRemainingRatio();
+        boolean urgent = ratio > 0.6;
 
         HBox track = new HBox();
         track.getStyleClass().add("timer-track");
@@ -319,9 +426,13 @@ public class DashboardBidderController implements DashboardController {
         return row;
     }
 
-    /* ══════════════════════════════════════════
-       Render bid history list
-    ══════════════════════════════════════════ */
+    /* ══ Lịch sử đặt giá ════════════════════════ */
+
+    /**
+     * Render danh sách các lượt đặt giá gần nhất của người dùng.
+     *
+     * @param bids danh sách BidRecord cần hiển thị
+     */
     private void renderBidHistory(List<BidRecord> bids) {
         bidHistoryList.getChildren().clear();
         for (BidRecord bid : bids) {
@@ -329,20 +440,24 @@ public class DashboardBidderController implements DashboardController {
         }
     }
 
+    /**
+     * Xây dựng một dòng trong danh sách lịch sử đặt giá.
+     *
+     * @param bid thông tin lượt đặt giá
+     * @return HBox dòng hoàn chỉnh
+     */
     private HBox buildBidItem(BidRecord bid) {
         HBox row = new HBox(10);
         row.getStyleClass().add("bid-item");
         row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         row.setOnMouseClicked(e -> openBiddingRoom(bid.getAuction()));
 
-        // Avatar
         StackPane av = new StackPane();
         av.getStyleClass().addAll("bid-avatar", bid.getCategoryAvStyle());
         Label avLbl = new Label(bid.getItemInitial());
         avLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
         av.getChildren().add(avLbl);
 
-        // Info
         VBox info = new VBox(2);
         HBox.setHgrow(info, Priority.ALWAYS);
         Label name = new Label(bid.getItemName());
@@ -352,7 +467,6 @@ public class DashboardBidderController implements DashboardController {
         sub.getStyleClass().add("bid-item-sub");
         info.getChildren().addAll(name, sub);
 
-        // Right: amount + status pill
         VBox right = new VBox(2);
         right.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
         Label amt = new Label(bid.formatAmount());
@@ -365,27 +479,26 @@ public class DashboardBidderController implements DashboardController {
         return row;
     }
 
-    /* ══════════════════════════════════════════
-       Filter tab handler — category & status chips
-    ══════════════════════════════════════════ */
-    // Trạng thái filter hiện tại
-    private String activeCatFilter = "all";    // all | cat-elec | cat-art | cat-veh
-    private String activeStatusFilter = "live"; // all | live | open | finished
+    /* ══ Bộ lọc chip ═════════════════════════════ */
 
+    /**
+     * Xử lý bấm chip lọc danh mục hoặc trạng thái phiên.
+     * Toggle chip: bấm lại để bỏ lọc; chỉ một chip mỗi nhóm được bật cùng lúc.
+     *
+     * @param e sự kiện action từ button chip
+     */
     @FXML
     private void onFilterTab(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
 
-        // Xác định loại chip được bấm
         boolean isCatChip    = clicked == chipElec || clicked == chipArt || clicked == chipVeh;
         boolean isStatusChip = clicked == chipRunning || clicked == chipOpen || clicked == chipFinished;
 
         if (isCatChip) {
-            // Toggle category
             String newCat = clicked == chipElec ? "cat-elec"
                     : clicked == chipArt  ? "cat-art" : "cat-veh";
             if (activeCatFilter.equals(newCat)) {
-                activeCatFilter = "all"; // deselect
+                activeCatFilter = "all";
                 clicked.getStyleClass().remove("filter-chip-ah-on");
             } else {
                 activeCatFilter = newCat;
@@ -395,7 +508,6 @@ public class DashboardBidderController implements DashboardController {
                 clicked.getStyleClass().add("filter-chip-ah-on");
             }
         } else if (isStatusChip) {
-            // Toggle status
             String newStatus = clicked == chipRunning ? "live"
                     : clicked == chipOpen    ? "open" : "finished";
             if (activeStatusFilter.equals(newStatus)) {
@@ -410,7 +522,6 @@ public class DashboardBidderController implements DashboardController {
             }
         }
 
-        // Hiện/ẩn nút Xoá bộ lọc
         boolean hasFilter = !activeCatFilter.equals("all") || !activeStatusFilter.equals("all")
                 || !searchKeyword.isBlank();
         if (btnClearFilter != null) {
@@ -421,6 +532,10 @@ public class DashboardBidderController implements DashboardController {
         applyFilters();
     }
 
+    /**
+     * Lọc danh sách phiên trên background thread theo danh mục, trạng thái và từ khóa,
+     * sau đó cập nhật giao diện trên JavaFX thread.
+     */
     private void applyFilters() {
         final String cat    = activeCatFilter;
         final String status = activeStatusFilter;
@@ -452,9 +567,14 @@ public class DashboardBidderController implements DashboardController {
         });
         new Thread(task, "filter-auctions").start();
     }
-    /* ══════════════════════════════════════════
-       Navigation
-    ══════════════════════════════════════════ */
+
+    /* ══ Navigation bar dưới (layout cũ) ════════ */
+
+    /**
+     * Đặt tab điều hướng được chọn và xóa active khỏi các tab còn lại.
+     *
+     * @param active VBox tab được bấm
+     */
     private void setActiveNav(VBox active) {
         for (VBox n : new VBox[]{navHome, navAuction, navMine, navProfile}) {
             n.getStyleClass().remove("nav-active");
@@ -462,13 +582,22 @@ public class DashboardBidderController implements DashboardController {
         active.getStyleClass().add("nav-active");
     }
 
-    @FXML private void onNavHome()    { setActiveNav(navHome); }
+    /** Về trang chủ Dashboard. */
+    @FXML private void onNavHome()      { setActiveNav(navHome); }
+    /** Điều hướng sang danh sách đấu giá. */
     @FXML private void onNavAuction()   { setActiveNav(navAuction); navigateTo("/fxml/AuctionList.fxml"); }
+    /** Điều hướng sang lịch sử đặt giá của tôi. */
     @FXML private void onNavMine()      { setActiveNav(navMine);    navigateTo("/fxml/MyBids.fxml"); }
+    /** Điều hướng sang hồ sơ cá nhân. */
     @FXML private void onNavProfile()   { setActiveNav(navProfile); navigateTo("/fxml/Profile.fxml"); }
-    // Sidebar nav (new desktop layout)
+    /** Điều hướng sang Dashboard. */
     @FXML private void onNavAuctions()  { navigateTo("/fxml/Dashboard.fxml"); }
+    /** Điều hướng sang trang Bid của tôi. */
     @FXML private void onNavMyBids()    { navigateTo("/fxml/MyBids.fxml"); }
+
+    /**
+     * Đăng xuất và quay về màn hình đăng nhập.
+     */
     @FXML private void onLogout() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Login.fxml"));
@@ -479,6 +608,10 @@ public class DashboardBidderController implements DashboardController {
         } catch (Exception ex) { ex.printStackTrace(); }
     }
 
+    /**
+     * Xử lý tìm kiếm: lọc tại chỗ nếu layout desktop có ô search,
+     * hoặc điều hướng sang AuctionList nếu không.
+     */
     @FXML private void onSearch() {
         if (txtSearch != null) {
             searchKeyword = txtSearch.getText().trim().toLowerCase();
@@ -491,57 +624,48 @@ public class DashboardBidderController implements DashboardController {
         }
     }
 
-    private String searchKeyword = "";
-
-    private void loadFilteredAuctions() {
-        applyFilters();
-    }
-
+    /**
+     * Mở màn hình thông báo qua shell, hoặc hiển thị dialog nếu không có shell.
+     */
     @FXML private void onNotification() {
-        // Hiển thị notification popup qua MainShellController nếu chạy trong shell,
-        // hoặc tự tạo popup standalone nếu chạy trực tiếp
-        try {
-            javafx.stage.Stage stage = (Stage) lblClock.getScene().getWindow();
-            // Tìm MainShellController từ parent scene (nếu có)
-            javafx.scene.Parent root = lblClock.getScene().getRoot();
-            Object userData = root.getUserData();
-            if (userData instanceof MainShellController shell) {
-                shell.showNotifPopupPublic();
-                return;
-            }
-            // Fallback: tự hiển thị popup
-            showStandaloneNotifPopup(stage);
-        } catch (Exception e) {
-            System.err.println("[DashboardBidder] onNotification error: " + e.getMessage());
+        if (shell != null) {
+            shell.loadScreen("/fxml/Notifications.fxml");
+        } else {
+            int count = MainShellController.NOTIF_LIST.size();
+            String msg = count == 0 ? "Chưa có thông báo nào" : "Bạn có " + count + " thông báo";
+            new javafx.scene.control.Alert(
+                    javafx.scene.control.Alert.AlertType.INFORMATION, msg,
+                    javafx.scene.control.ButtonType.OK)
+                    .show();
         }
     }
 
-    private void showStandaloneNotifPopup(javafx.stage.Stage owner) {
-        int count = MainShellController.NOTIF_LIST.size();
-        String msg = count == 0 ? "Chưa có thông báo nào"
-                : "Bạn có " + count + " thông báo";
-        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
-                javafx.scene.control.Alert.AlertType.INFORMATION, msg,
-                javafx.scene.control.ButtonType.OK);
-        alert.setHeaderText("Thông báo");
-        alert.initOwner(owner);
-        alert.showAndWait();
-    }
+    /** Điều hướng sang hồ sơ cá nhân. */
     @FXML private void onProfile()         { navigateTo("/fxml/Profile.fxml"); }
+    /** Điều hướng sang danh sách đấu giá. */
     @FXML private void onViewAllAuctions() { navigateTo("/fxml/AuctionList.fxml"); }
+    /** Điều hướng sang lịch sử đặt giá. */
     @FXML private void onViewHistory()     { navigateTo("/fxml/MyBids.fxml"); }
+    /** Xem các phiên đã thắng (chưa triển khai). */
     @FXML private void onMyWins()          {}
+    /** Xem bid đang hoạt động (chưa triển khai). */
     @FXML private void onActiveBids()      {}
+    /** Xem watchlist (chưa triển khai). */
     @FXML private void onWatchlist()       {}
 
+    /**
+     * Gọi lại applyFilters khi người dùng thay đổi lựa chọn sắp xếp.
+     */
     @FXML
     private void onSortChange() {
         applyFilters();
     }
 
+    /**
+     * Xóa toàn bộ bộ lọc và trở về trạng thái mặc định (live + open).
+     */
     @FXML
     private void onClearFilter() {
-        // Reset tất cả bộ lọc
         activeCatFilter    = "all";
         activeStatusFilter = "all";
         searchKeyword      = "";
@@ -550,14 +674,20 @@ public class DashboardBidderController implements DashboardController {
         for (Button b : new Button[]{chipElec, chipArt, chipVeh, chipRunning, chipOpen, chipFinished}) {
             if (b != null) b.getStyleClass().remove("filter-chip-ah-on");
         }
-        // Bật lại chip mặc định
         if (chipRunning != null) chipRunning.getStyleClass().add("filter-chip-ah-on");
         if (chipOpen    != null) chipOpen.getStyleClass().add("filter-chip-ah-on");
         applyFilters();
     }
 
+    /* ══ Mở chi tiết phiên ═══════════════════════ */
+
+    /**
+     * Mở màn hình ItemDetail cho phiên được chọn,
+     * điền đầy đủ thông tin và lịch sử bid.
+     *
+     * @param auction phiên đấu giá được chọn
+     */
     private void openBiddingRoom(Auction auction) {
-        // Navigate qua ItemDetail trước
         try {
             FXMLLoader loader = new FXMLLoader(
                     getClass().getResource("/fxml/ItemDetail.fxml")
@@ -568,14 +698,12 @@ public class DashboardBidderController implements DashboardController {
             ctrl.setCurrentUser(currentUser);
             ctrl.setAuctionId(auction.getAuctionId(), (long) auction.getStartPrice());
 
-            // Xây dựng AuctionDetail
             ItemDetailController.AuctionDetail detail = new ItemDetailController.AuctionDetail();
             detail.id          = auction.getAuctionId();
             detail.name        = auction.getItemName();
             detail.sellerName  = auction.getSellerName() != null ? auction.getSellerName() : "—";
             detail.sellerInitials = detail.sellerName.length() >= 2
                     ? detail.sellerName.substring(0, 2).toUpperCase() : "??";
-            detail.sellerRating = 4.8;
             detail.category    = auction.getCategoryLabel();
             detail.description = auction.getItemDescription();
             if (detail.description == null || detail.description.isBlank()) {
@@ -589,7 +717,7 @@ public class DashboardBidderController implements DashboardController {
             }
             detail.currentPrice  = (long) auction.getCurrentPriceRaw();
             detail.startPrice    = (long) auction.getStartPrice();
-            detail.minIncrement  = 100_000L;
+            detail.minIncrement  = UI.DEFAULT_MIN_INCREMENT;
             detail.bidCount      = auction.getBidCount();
             if (auction.getEndTime() != null) {
                 java.time.Duration rem = java.time.Duration.between(
@@ -602,7 +730,7 @@ public class DashboardBidderController implements DashboardController {
                     ? ItemDetailController.AuctionState.LIVE
                     : ItemDetailController.AuctionState.OPEN;
 
-            // Load bid history
+            // Tải và gắn màu avatar cho từng lượt bid
             java.util.List<AuctionRepository.BidHistoryEntry> bids =
                     auctionRepo.findBidsByAuction(detail.id);
             String myUser2 = currentUser != null ? currentUser.getUsername() : "";
@@ -611,8 +739,8 @@ public class DashboardBidderController implements DashboardController {
                 detail.bidHistory.add(new ItemDetailController.BidEntry(
                         b.username, b.initials(),
                         b.formatTime(),
-                        isMine2 ? "#3B6D1118" : "#0C447C22",
-                        isMine2 ? "#97C459"   : "#85B7EB",
+                        isMine2 ? UI.AVATAR_BG_MINE : UI.AVATAR_BG_OTHER,
+                        isMine2 ? UI.AVATAR_FG_MINE : UI.AVATAR_FG_OTHER,
                         (long) b.amount,
                         detail.bidHistory.isEmpty()
                 ));
@@ -620,17 +748,11 @@ public class DashboardBidderController implements DashboardController {
 
             ctrl.setAuction(detail);
 
-            // Load vào MainShell thay vì hardcode 390x844
-            Stage stage = (Stage) lblClock.getScene().getWindow();
-            try {
-                FXMLLoader shellLoader = new FXMLLoader(getClass().getResource("/fxml/MainShell.fxml"));
-                Parent shellRoot = shellLoader.load();
-                MainShellController shell = shellLoader.getController();
-                shell.setCurrentUser(currentUser);
+            if (shell != null) {
+                ctrl.setShell(shell);
                 shell.getContentPane().getChildren().setAll(root);
-                stage.setScene(new Scene(shellRoot, stage.getWidth(), stage.getHeight()));
-            } catch (Exception shellEx) {
-                // Fallback: load trực tiếp với kích thước desktop
+            } else {
+                Stage stage = (Stage) lblClock.getScene().getWindow();
                 stage.setScene(new Scene(root, stage.getWidth(), stage.getHeight()));
             }
         } catch (Exception ex) {
@@ -638,8 +760,11 @@ public class DashboardBidderController implements DashboardController {
         }
     }
 
+    /* ══ Dialog hồ sơ ════════════════════════════ */
 
-    /** Hien thong tin ca nhan nguoi dung dang dang nhap */
+    /**
+     * Hiển thị hồ sơ cá nhân người dùng trong một Dialog GridPane.
+     */
     private void showProfilePopup() {
         if (currentUser == null) return;
 
@@ -663,6 +788,14 @@ public class DashboardBidderController implements DashboardController {
         dialog.showAndWait();
     }
 
+    /**
+     * Thêm một dòng nhãn-giá trị vào GridPane của dialog hồ sơ.
+     *
+     * @param grid  GridPane đích
+     * @param row   chỉ số hàng
+     * @param key   nhãn khóa
+     * @param value giá trị cần hiển thị
+     */
     private void addProfileRow(javafx.scene.layout.GridPane grid, int row, String key, String value) {
         javafx.scene.control.Label k = new javafx.scene.control.Label(key + ":");
         k.setStyle("-fx-font-weight: bold; -fx-text-fill: #888;");
@@ -671,14 +804,25 @@ public class DashboardBidderController implements DashboardController {
         grid.add(v, 1, row);
     }
 
+    /* ══ Navigation ═════════════════════════════ */
+
+    /**
+     * Điều hướng sang màn hình FXML chỉ định, truyền user và shell nếu cần.
+     *
+     * @param fxmlPath đường dẫn FXML (bắt đầu bằng "/fxml/")
+     */
     private void navigateTo(String fxmlPath) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
             Parent root = loader.load();
-            // Pass user if the target implements DashboardController
             Object ctrl = loader.getController();
             if (ctrl instanceof DashboardController dc) {
                 dc.setCurrentUser(currentUser);
+            }
+            if (shell != null) {
+                if (ctrl instanceof ShellAware sa) sa.setShell(shell);
+                shell.getContentPane().getChildren().setAll(root);
+                return;
             }
             Stage stage = (Stage) lblClock.getScene().getWindow();
             stage.setScene(new Scene(root, 390, 844));
@@ -687,7 +831,14 @@ public class DashboardBidderController implements DashboardController {
         }
     }
 
-    /* ── Helpers ────────────────────────────── */
+    /* ══ Helpers ═════════════════════════════════ */
+
+    /**
+     * Lấy chữ viết tắt từ họ tên đầy đủ (ví dụ: "Nguyen Van A" → "NA").
+     *
+     * @param name họ tên đầy đủ
+     * @return chuỗi 1–2 ký tự viết hoa, hoặc "?" nếu name rỗng/null
+     */
     private String getInitials(String name) {
         if (name == null || name.isBlank()) return "?";
         String[] parts = name.trim().split("\\s+");
@@ -695,7 +846,9 @@ public class DashboardBidderController implements DashboardController {
         return (parts[0].charAt(0) + "" + parts[parts.length - 1].charAt(0)).toUpperCase();
     }
 
-    /** Dọn dẹp timer khi màn hình bị đóng */
+    /**
+     * Dọn dẹp clockTimer khi màn hình bị đóng.
+     */
     public void onClose() {
         if (clockTimer != null) clockTimer.cancel();
     }

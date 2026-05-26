@@ -9,9 +9,6 @@ package com.bidvault.USER_HIERACHY; // Khai báo package chứa các lớp thự
  *   <li>Hỗ trợ switch-case an toàn</li>
  *   <li>Tự động kiểm tra kiểu tại compile-time</li>
  * </ul>
- *
- * @author Nhóm sinh viên
- * @version 1.0
  */
 public enum UserRole { // Khai báo enum (kiểu liệt kê) tên UserRole
 

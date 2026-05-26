@@ -1,13 +1,11 @@
-package com.bidvault.NETWORKING; // Giao tiếp mạng
-
-
+package com.bidvault.NETWORKING;
 
 import java.io.Serial;
-import java.io.Serializable;    // Import để Message có thể truyền qua ObjectOutputStream
-import java.time.LocalDateTime; // Import kiểu ngày giờ
+import java.io.Serializable;
+import java.time.LocalDateTime;
 
 /**
- * Lớp Message - đóng gói thông điệp Server chủ động đẩy xuống Client (push).
+ * Lớp Message — đóng gói thông điệp Server chủ động đẩy xuống Client (push).
  *
  * <p>Khác với {@link Request}/{@link Response} (giao tiếp theo mô hình request-response),
  * {@code Message} được Server chủ động gửi không cần Client hỏi trước.
@@ -21,13 +19,14 @@ import java.time.LocalDateTime; // Import kiểu ngày giờ
  * @see MessageType
  * @see ClientHandler
  */
-public class Message implements Serializable { // Serializable: bắt buộc để gửi qua ObjectOutputStream
+public class Message implements Serializable {
 
+    /** Hằng số phiên bản serialization — tránh {@code InvalidClassException}. */
     @Serial
-    private static final long serialVersionUID = 1L; // Phiên bản serialization
+    private static final long serialVersionUID = 1L;
 
     /** Loại thông điệp, xác định Client cần xử lý như thế nào. */
-    private final MessageType type; // Loại message: BID_UPDATE, STATUS_CHANGE...
+    private final MessageType type;
 
     /**
      * Nội dung đính kèm của thông điệp.
@@ -35,61 +34,51 @@ public class Message implements Serializable { // Serializable: bắt buộc đ�
      * {@link com.bidvault.AUCTION_CORE.Auction} cho STATUS_CHANGE.
      * Kiểu {@code Object} để linh hoạt; Client ép kiểu dựa vào {@code type}.
      */
-    private final Object payload; // Dữ liệu đính kèm; Client ép kiểu dựa vào type
+    private final Object payload;
 
-    /** ID của người gửi thông điệp (thường là Server hoặc ID người dùng liên quan). */
-    private final String senderId; // ID người gửi, có thể null nếu là thông điệp hệ thống
+    /** ID của người gửi thông điệp (thường là Server hoặc ID người dùng liên quan, có thể null). */
+    private final String senderId;
 
     /** Thời điểm thông điệp được tạo ra. */
-    private final LocalDateTime timestamp; // Thời điểm tạo message, dùng để đồng bộ client
+    private final LocalDateTime timestamp;
 
     /**
      * Constructor chính: tạo Message với type, payload và senderId.
      *
-     * @param type     Loại thông điệp, không được null.
-     * @param payload  Dữ liệu đính kèm, phải {@link Serializable}.
-     * @param senderId ID người gửi, có thể null.
+     * @param type     Loại thông điệp, không được null
+     * @param payload  Dữ liệu đính kèm, phải {@link Serializable}
+     * @param senderId ID người gửi, có thể null
      */
-    public Message(MessageType type, Object payload, String senderId) { // Constructor đầy đủ
-        this.type = type;                    // Gán loại thông điệp
-        this.payload = payload;              // Gán dữ liệu đính kèm
-        this.senderId = senderId;            // Gán ID người gửi
-        this.timestamp = LocalDateTime.now(); // Ghi lại thời điểm tạo message
+    public Message(MessageType type, Object payload, String senderId) {
+        this.type      = type;
+        this.payload   = payload;
+        this.senderId  = senderId;
+        this.timestamp = LocalDateTime.now();
     }
 
     /**
      * Constructor rút gọn: không cần senderId (thường dùng cho thông điệp hệ thống).
      *
-     * @param type    Loại thông điệp.
-     * @param payload Dữ liệu đính kèm.
+     * @param type    Loại thông điệp
+     * @param payload Dữ liệu đính kèm
      */
-    public Message(MessageType type, Object payload) { // Constructor không cần senderId
-        this(type, payload, null); // Gọi constructor chính với senderId = null
-    }
+    public Message(MessageType type, Object payload) { this(type, payload, null); }
 
-    /** @return Loại thông điệp. */
-    public MessageType getType() { // Getter cho loại thông điệp
-        return type; // Trả về loại message
-    }
+    /** @return Loại thông điệp ({@link MessageType}). */
+    public MessageType getType() { return type; }
 
     /** @return Dữ liệu đính kèm; Client cần ép kiểu dựa vào {@code getType()}. */
-    public Object getPayload() { // Getter cho payload
-        return payload; // Trả về dữ liệu đính kèm
-    }
+    public Object getPayload() { return payload; }
 
-    /** @return ID người gửi, có thể null. */
-    public String getSenderId() { // Getter cho senderId
-        return senderId; // Trả về ID người gửi
-    }
+    /** @return ID người gửi, có thể null nếu là thông điệp hệ thống. */
+    public String getSenderId() { return senderId; }
 
     /** @return Thời điểm thông điệp được tạo. */
-    public LocalDateTime getTimestamp() { // Getter cho timestamp
-        return timestamp; // Trả về thời điểm tạo
-    }
+    public LocalDateTime getTimestamp() { return timestamp; }
 
     /** @return Chuỗi dạng {@code "Message{type=..., senderId='...', timestamp=...}"}. */
     @Override
-    public String toString() { // Biểu diễn chuỗi cho debug
+    public String toString() {
         return "Message{type=" + type + ", senderId='" + senderId + "', timestamp=" + timestamp + '}';
     }
 }

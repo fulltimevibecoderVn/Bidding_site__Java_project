@@ -7,6 +7,7 @@ import com.bidvault.service.AuctionService;
 import com.bidvault.NETWORKING.ServerClient;
 import com.bidvault.model.Auction;
 import com.bidvault.ITEM_HIERACHY.ItemCategory;
+import com.bidvault.util.UI;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -29,42 +30,151 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class AuctionListController implements DashboardController {
+/**
+ * Controller — Màn hình danh sách đấu giá.
+ *
+ * <p>Tính năng:
+ * <ul>
+ *   <li>Tải danh sách phiên đấu giá từ server trên background thread.</li>
+ *   <li>Lọc theo danh mục (Điện tử / Nghệ thuật / Xe) và trạng thái (Live / Watch).</li>
+ *   <li>Sắp xếp theo mới nhất, kết thúc sớm nhất, giá và số bid.</li>
+ *   <li>Tìm kiếm theo tên, người bán, danh mục.</li>
+ *   <li>Điều hướng sang màn hình chi tiết sản phẩm (ItemDetail) khi bấm card.</li>
+ *   <li>Chủ sản phẩm thấy nút Sửa và Xóa ngay trên card.</li>
+ * </ul>
+ */
+public class AuctionListController implements DashboardController, ShellAware {
 
-    /* ── FXML ── */
+    /* ══ FXML ════════════════════════════════════ */
+
+    /** Nhãn đồng hồ hệ thống. */
     @FXML private Label  lblClock;
-    @FXML private Button tabAll, tabLive, tabWatch, tabElec, tabArt, tabVeh;
-    @FXML private Button sortNew, sortEnd, sortPrice, sortBid;
+    /** Tab lọc Tất cả. */
+    @FXML private Button tabAll;
+    /** Tab lọc Live. */
+    @FXML private Button tabLive;
+    /** Tab lọc Theo dõi. */
+    @FXML private Button tabWatch;
+    /** Tab lọc Điện tử. */
+    @FXML private Button tabElec;
+    /** Tab lọc Nghệ thuật. */
+    @FXML private Button tabArt;
+    /** Tab lọc Xe. */
+    @FXML private Button tabVeh;
+    /** Nút sắp xếp Mới nhất. */
+    @FXML private Button sortNew;
+    /** Nút sắp xếp Kết thúc sớm. */
+    @FXML private Button sortEnd;
+    /** Nút sắp xếp theo giá. */
+    @FXML private Button sortPrice;
+    /** Nút sắp xếp theo số bid. */
+    @FXML private Button sortBid;
+    /** Banner cảnh báo phiên kết thúc sớm. */
     @FXML private HBox   urgentBanner;
+    /** Nội dung banner cảnh báo. */
     @FXML private Label  lblUrgent;
+    /** VBox chứa danh sách card. */
     @FXML private VBox   cardContainer;
+    /** Trạng thái rỗng khi không có phiên. */
     @FXML private VBox   emptyState;
-    @FXML private VBox   navHome, navAuction, navMine, navProfile;
+    /** Tab điều hướng Trang chủ. */
+    @FXML private VBox   navHome;
+    /** Tab điều hướng Đấu giá. */
+    @FXML private VBox   navAuction;
+    /** Tab điều hướng Của tôi. */
+    @FXML private VBox   navMine;
+    /** Tab điều hướng Hồ sơ. */
+    @FXML private VBox   navProfile;
 
-    /* ── State ── */
+    /* ══ State ════════════════════════════════════ */
+
+    /** Người dùng hiện tại. */
     private User   currentUser;
+    /** Shell điều hướng chứa màn hình này. */
+    private MainShellController shell;
+    /** Bộ lọc danh mục/trạng thái đang áp dụng. */
     private String activeFilter  = "all";
+    /** Tiêu chí sắp xếp hiện tại. */
     private String activeSort    = "new";
+    /** Từ khóa tìm kiếm hiện tại (lowercase). */
     private String searchKeyword = "";
+    /** Service nghiệp vụ phiên đấu giá. */
     private final AuctionService    auctionService = AuctionService.getInstance();
+    /** Client giao tiếp với server. */
     private final ServerClient      serverClient   = ServerClient.getInstance();
+    /** Repository truy vấn item. */
     private final ItemRepository    itemRepo       = new ItemRepository();
+    /** Repository truy vấn phiên đấu giá. */
     private final AuctionRepository auctionRepo    = new AuctionRepository();
 
-    /* ── Inner model cho UI ── */
-    private static class AuctionItem {
-        String id, name, seller, category, statusStyle, statusLabel;
-        String price, bidCount, timerLabel, myBid, myBidStatus;
-        String description;   // mô tả sản phẩm
-        double timerRatio;
-        boolean watching, hasMyBid;
-        LocalDateTime endTime;
-        long startPriceValue;
-        String sellerId;
-        String itemId;
-        int bidCountInt;
-        long priceValue;
+    /* ══ Model nội bộ ════════════════════════════ */
 
+    /**
+     * DTO nội bộ ánh xạ từ {@link Auction} để render card.
+     */
+    private static class AuctionItem {
+        /** ID phiên. */
+        String id;
+        /** Tên sản phẩm. */
+        String name;
+        /** Tên người bán. */
+        String seller;
+        /** Danh mục (elec/art/veh/other). */
+        String category;
+        /** CSS class trạng thái. */
+        String statusStyle;
+        /** Nhãn trạng thái hiển thị. */
+        String statusLabel;
+        /** Giá hiện tại định dạng chuỗi. */
+        String price;
+        /** Giá hiện tại dạng số để sắp xếp. */
+        long   priceValue;
+        /** Số lượt bid dạng chuỗi kèm đơn vị. */
+        String bidCount;
+        /** Nhãn thời gian còn lại. */
+        String timerLabel;
+        /** Từ khóa tìm kiếm mô tả. */
+        String description;
+        /** Tỷ lệ thời gian đã trôi qua (0.0–1.0). */
+        double timerRatio;
+        /** Đang theo dõi phiên này hay không. */
+        boolean watching;
+        /** Người dùng đã đặt bid trong phiên này hay chưa. */
+        boolean hasMyBid;
+        /** Số tiền bid của người dùng (nếu có). */
+        String myBid;
+        /** Trạng thái bid của người dùng ("lead"/"behind"). */
+        String myBidStatus;
+        /** Thời điểm kết thúc phiên. */
+        LocalDateTime endTime;
+        /** Giá khởi điểm. */
+        long startPriceValue;
+        /** ID người bán. */
+        String sellerId;
+        /** ID sản phẩm. */
+        String itemId;
+        /** Số lượt bid dạng số để sắp xếp. */
+        int bidCountInt;
+
+        /**
+         * Khởi tạo AuctionItem với các trường cơ bản.
+         *
+         * @param id          ID phiên
+         * @param name        tên sản phẩm
+         * @param seller      tên người bán
+         * @param cat         danh mục (elec/art/veh/other)
+         * @param statusStyle CSS class trạng thái
+         * @param statusLabel nhãn trạng thái
+         * @param price       giá định dạng chuỗi
+         * @param priceValue  giá dạng số
+         * @param bidCnt      số lượt bid
+         * @param timer       nhãn thời gian còn lại
+         * @param timerRatio  tỷ lệ thời gian đã trôi qua
+         * @param watching    đang theo dõi hay không
+         * @param hasMyBid    có bid của người dùng hay không
+         * @param myBid       số tiền bid của người dùng
+         * @param myBidStatus trạng thái bid ("lead"/"behind")
+         */
         AuctionItem(String id, String name, String seller, String cat,
                     String statusStyle, String statusLabel,
                     String price, long priceValue, int bidCnt, String timer,
@@ -81,42 +191,59 @@ public class AuctionListController implements DashboardController {
         }
     }
 
-    // Dữ liệu thật từ DB
+    /** Danh sách toàn bộ phiên đấu giá tải từ server. */
     private List<AuctionItem> allItems = new ArrayList<>();
 
-    /* ══════════════════════════════════════
-       DashboardController
-    ══════════════════════════════════════ */
+    /* ══ DashboardController ════════════════════ */
+
+    /** {@inheritDoc} */
     @Override
     public void setCurrentUser(User user) {
         this.currentUser = user;
     }
 
-    /* ══════════════════════════════════════
-       initialize()
-    ══════════════════════════════════════ */
+    /** {@inheritDoc} */
+    @Override
+    public void setShell(MainShellController shell) {
+        this.shell = shell;
+    }
+
+    /* ══ initialize() ════════════════════════════ */
+
+    /**
+     * Khởi tạo controller: cập nhật đồng hồ và tải dữ liệu lần đầu.
+     */
     @FXML
     public void initialize() {
         updateClock();
         loadData();
     }
 
+    /**
+     * Tải lại danh sách phiên từ server.
+     */
     @FXML
     private void onReload() {
         loadData();
     }
 
-
+    /**
+     * Cập nhật nhãn giờ hiện tại.
+     */
     private void updateClock() {
         lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
     }
 
-    /** Load data từ DB trên background thread, sau đó render */
+    /* ══ Load data ════════════════════════════════ */
+
+    /**
+     * Tải danh sách phiên từ server trên background thread,
+     * sau đó chuyển đổi sang {@link AuctionItem} và render.
+     */
     private void loadData() {
         Task<List<Auction>> task = new Task<>() {
             @Override
             protected List<Auction> call() {
-                // Gọi qua ServerClient: tự động dùng Socket nếu có Server, local nếu không
                 return serverClient.getAllAuctions();
             }
         };
@@ -128,7 +255,7 @@ public class AuctionListController implements DashboardController {
             }
             renderList();
 
-            long urgent = allItems.stream().filter(ai -> ai.timerRatio > 0.7).count();
+            long urgent = allItems.stream().filter(ai -> ai.timerRatio > UI.TIMER_WARN_RATIO).count();
             lblUrgent.setText(urgent + " phiên kết thúc trong 30 phút");
             urgentBanner.setVisible(urgent > 0);
             urgentBanner.setManaged(urgent > 0);
@@ -142,7 +269,12 @@ public class AuctionListController implements DashboardController {
         new Thread(task, "auction-list-load").start();
     }
 
-    /** Chuyển model.Auction DTO → AuctionItem để render */
+    /**
+     * Chuyển đổi từ {@link Auction} DTO sang {@link AuctionItem} để render.
+     *
+     * @param a đối tượng Auction từ server
+     * @return AuctionItem tương ứng
+     */
     private AuctionItem toAuctionItem(Auction a) {
         String cat = "other";
         if (a.getCategory() == ItemCategory.ELECTRONICS) cat = "elec";
@@ -174,9 +306,13 @@ public class AuctionListController implements DashboardController {
         return ai;
     }
 
-    /* ══════════════════════════════════════
-       Filter
-    ══════════════════════════════════════ */
+    /* ══ Filter & Sort ════════════════════════════ */
+
+    /**
+     * Xử lý bấm tab lọc danh mục / trạng thái.
+     *
+     * @param e sự kiện action từ button tab
+     */
     @FXML
     private void onFilter(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
@@ -195,9 +331,11 @@ public class AuctionListController implements DashboardController {
         renderList();
     }
 
-    /* ══════════════════════════════════════
-       Sort
-    ══════════════════════════════════════ */
+    /**
+     * Xử lý bấm nút sắp xếp.
+     *
+     * @param e sự kiện action từ button sort
+     */
     @FXML
     private void onSort(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
@@ -214,9 +352,11 @@ public class AuctionListController implements DashboardController {
         renderList();
     }
 
-    /* ══════════════════════════════════════
-       Render filtered + sorted list
-    ══════════════════════════════════════ */
+    /* ══ Render list ══════════════════════════════ */
+
+    /**
+     * Lọc, sắp xếp và render toàn bộ danh sách card phiên đấu giá.
+     */
     private void renderList() {
         List<AuctionItem> filtered = allItems.stream()
                 .filter(a -> switch (activeFilter) {
@@ -248,19 +388,24 @@ public class AuctionListController implements DashboardController {
         }
     }
 
-    /* ══════════════════════════════════════
-       Build card VBox
-    ══════════════════════════════════════ */
+    /* ══ Build card ═══════════════════════════════ */
+
+    /**
+     * Xây dựng VBox card cho một phiên đấu giá.
+     * Chủ sản phẩm thấy thêm hàng nút Sửa và Xóa.
+     *
+     * @param item AuctionItem cần hiển thị
+     * @return VBox card hoàn chỉnh
+     */
     private VBox buildCard(AuctionItem item) {
         VBox card = new VBox(0);
         card.getStyleClass().add("auction-card");
-        // Seller không được đặt giá cho sản phẩm của chính mình
         boolean isOwner = currentUser != null
                 && item.sellerId != null
                 && item.sellerId.equals(currentUser.getId());
 
         if (isOwner) {
-            card.getStyleClass().add("auction-card-owner"); // style riêng cho sản phẩm của mình
+            card.getStyleClass().add("auction-card-owner");
         }
 
         card.setOnMouseClicked(e -> {
@@ -328,7 +473,7 @@ public class AuctionListController implements DashboardController {
         HBox.setHgrow(timerTrack, Priority.ALWAYS);
 
         HBox fill = new HBox();
-        fill.getStyleClass().add(item.timerRatio > 0.7 ? "tf-warn" : "tf-safe");
+        fill.getStyleClass().add(item.timerRatio > UI.TIMER_WARN_RATIO ? "tf-warn" : "tf-safe");
         fill.setMinWidth(0);
         fill.setPrefWidth(300 * item.timerRatio);
 
@@ -337,7 +482,6 @@ public class AuctionListController implements DashboardController {
 
         card.getChildren().addAll(topRow, timerSection);
 
-        // Nếu user là chủ sản phẩm — hiện nút Edit và Delete
         if (isOwner) {
             HBox ownerRow = new HBox(8);
             ownerRow.getStyleClass().add("owner-action-row");
@@ -382,7 +526,14 @@ public class AuctionListController implements DashboardController {
         return card;
     }
 
-    /* ── Helper ── */
+    /* ══ Helpers nhãn danh mục ════════════════════ */
+
+    /**
+     * Trả về nhãn tiếng Việt của danh mục.
+     *
+     * @param cat mã danh mục (elec/art/veh)
+     * @return chuỗi nhãn
+     */
     private String catLabel(String cat) {
         return switch (cat) {
             case "elec" -> "Điện tử";
@@ -391,6 +542,13 @@ public class AuctionListController implements DashboardController {
             default     -> cat;
         };
     }
+
+    /**
+     * Trả về CSS class tương ứng với danh mục.
+     *
+     * @param cat mã danh mục
+     * @return CSS class
+     */
     private String catStyle(String cat) {
         return switch (cat) {
             case "elec" -> "cat-elec";
@@ -400,9 +558,13 @@ public class AuctionListController implements DashboardController {
         };
     }
 
-    /* ══════════════════════════════════════
-       Navigation
-    ══════════════════════════════════════ */
+    /* ══ Navigation bar ══════════════════════════ */
+
+    /**
+     * Đặt tab điều hướng được chọn và xóa active khỏi các tab còn lại.
+     *
+     * @param active VBox tab được bấm
+     */
     private void setActiveNav(VBox active) {
         for (VBox n : new VBox[]{navHome, navAuction, navMine, navProfile}) {
             n.getStyleClass().remove("nav-active");
@@ -410,17 +572,25 @@ public class AuctionListController implements DashboardController {
         active.getStyleClass().add("nav-active");
     }
 
+    /** Điều hướng về Dashboard. */
     @FXML private void onNavHome()    { setActiveNav(navHome);    navigateTo("/fxml/Dashboard.fxml"); }
+    /** Đang ở trang này. */
     @FXML private void onNavAuction() { setActiveNav(navAuction); }
+    /**
+     * Điều hướng đến trang Quản lý sản phẩm (Seller) hoặc Lịch sử bid (Bidder/Admin).
+     */
     @FXML private void onNavMine()    {
         setActiveNav(navMine);
-        // Seller → màn hình quản lý sản phẩm; Bidder/Admin → lịch sử đấu giá
         boolean isSeller = currentUser != null
                 && currentUser.getRole() == com.bidvault.USER_HIERACHY.UserRole.SELLER;
         navigateTo(isSeller ? "/fxml/ManageItems.fxml" : "/fxml/MyBids.fxml");
     }
+    /** Điều hướng sang hồ sơ cá nhân. */
     @FXML private void onNavProfile() { setActiveNav(navProfile); navigateTo("/fxml/Profile.fxml"); }
 
+    /**
+     * Mở hộp thoại tìm kiếm theo tên hoặc danh mục.
+     */
     @FXML private void onSearch() {
         javafx.scene.control.TextInputDialog dialog =
                 new javafx.scene.control.TextInputDialog(searchKeyword);
@@ -433,16 +603,28 @@ public class AuctionListController implements DashboardController {
         });
     }
 
-    @FXML private void onToggleSort() { /* sort handled by onSort buttons */ }
+    /** Placeholder toggle sắp xếp (không dùng hiện tại). */
+    @FXML private void onToggleSort() { }
+    /** Khi bấm banner khẩn cấp, lọc chỉ hiển thị phiên đang live. */
     @FXML private void onUrgentBanner() { activeFilter = "live"; renderList(); }
 
+    /* ══ Mở chi tiết phiên ═══════════════════════ */
+
+    /**
+     * Điều hướng sang màn hình ItemDetail cho phiên được chọn.
+     *
+     * @param item phiên được bấm
+     */
     private void openBiddingRoom(AuctionItem item) {
-        // Navigate qua ItemDetail trước (xem thông tin sản phẩm + giá)
-        // ItemDetail sẽ navigate sang BiddingRoom khi bấm "Đặt giá"
         openItemDetail(item);
     }
 
-    /** Mở màn hình chi tiết sản phẩm (ItemDetail) */
+    /**
+     * Tải màn hình ItemDetail, điền dữ liệu phiên và lịch sử bid,
+     * sau đó hiển thị qua shell hoặc Stage.
+     *
+     * @param item phiên cần hiển thị chi tiết
+     */
     private void openItemDetail(AuctionItem item) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/ItemDetail.fxml"));
@@ -450,62 +632,80 @@ public class AuctionListController implements DashboardController {
 
             ItemDetailController ctrl = loader.getController();
             ctrl.setCurrentUser(currentUser);
-            // Truyền auctionId để ctrl có thể navigate sang BiddingRoom
             ctrl.setAuctionId(item.id, item.startPriceValue);
 
-            // Xây dựng AuctionDetail từ AuctionItem
             ItemDetailController.AuctionDetail detail = new ItemDetailController.AuctionDetail();
             detail.id          = item.id;
             detail.name        = item.name;
             detail.sellerName  = item.seller;
             detail.sellerInitials = item.seller != null && item.seller.length() >= 2
                     ? item.seller.substring(0, 2).toUpperCase() : "??";
-            detail.sellerRating = 4.8;
             detail.category    = item.category.equals("elec") ? "Điện tử"
                                 : item.category.equals("art")  ? "Nghệ thuật"
                                 : item.category.equals("veh")  ? "Xe" : "Khác";
             detail.description = item.description != null ? item.description : "";
             detail.currentPrice  = item.priceValue;
             detail.startPrice    = item.startPriceValue > 0 ? item.startPriceValue : item.priceValue;
-            detail.minIncrement  = 100_000L;
+            detail.minIncrement  = UI.DEFAULT_MIN_INCREMENT;
             detail.bidCount      = item.bidCountInt;
             if (item.endTime != null) {
                 java.time.Duration rem = java.time.Duration.between(
                         java.time.LocalDateTime.now(), item.endTime);
                 detail.secondsRemaining = Math.max(0, rem.toSeconds());
             } else {
-                detail.secondsRemaining = 1800;
+                detail.secondsRemaining = UI.DEFAULT_SECONDS_REMAINING;
             }
             detail.state = item.statusStyle.contains("live")
                     ? ItemDetailController.AuctionState.LIVE
                     : ItemDetailController.AuctionState.OPEN;
 
-            // Load bid history từ DB
+            // Tải lịch sử bid, sắp xếp theo thời gian để vẽ priceHistory
             java.util.List<com.bidvault.DATA.AuctionRepository.BidHistoryEntry> bids =
                     auctionRepo.findBidsByAuction(item.id);
             String myUser = currentUser != null ? currentUser.getUsername() : "";
+            java.util.List<com.bidvault.DATA.AuctionRepository.BidHistoryEntry> bidsByTime =
+                    new java.util.ArrayList<>(bids);
+            bidsByTime.sort(java.util.Comparator.comparing(
+                    b -> (b.timestamp != null ? b.timestamp : "")));
+
+            for (int i = 0; i < bidsByTime.size(); i++) {
+                com.bidvault.DATA.AuctionRepository.BidHistoryEntry b = bidsByTime.get(i);
+                detail.priceHistory.add(new long[]{i, (long) b.amount});
+            }
             for (com.bidvault.DATA.AuctionRepository.BidHistoryEntry b : bids) {
                 boolean isMine = b.username.equals(myUser);
                 detail.bidHistory.add(new ItemDetailController.BidEntry(
                         b.username, b.initials(),
                         b.formatTime(),
-                        isMine ? "#3B6D1118" : "#0C447C22",
-                        isMine ? "#97C459"   : "#85B7EB",
+                        isMine ? UI.AVATAR_BG_MINE : UI.AVATAR_BG_OTHER,
+                        isMine ? UI.AVATAR_FG_MINE : UI.AVATAR_FG_OTHER,
                         (long) b.amount,
-                        !detail.bidHistory.isEmpty() ? false : true   // leading = first entry
+                        !detail.bidHistory.isEmpty() ? false : true
                 ));
             }
+            detail.sellerId = item.sellerId;
 
             ctrl.setAuction(detail);
 
-            Stage stage = (Stage) lblClock.getScene().getWindow();
-            stage.setScene(new Scene(root, 390, 844));
+            if (shell != null) {
+                ctrl.setShell(shell);
+                shell.getContentPane().getChildren().setAll(root);
+            } else {
+                Stage stage = (Stage) lblClock.getScene().getWindow();
+                stage.setScene(new Scene(root, 390, 844));
+            }
 
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
+    /**
+     * Điều hướng trực tiếp vào BiddingRoom, bỏ qua màn hình ItemDetail.
+     * Phương thức dự phòng, không dùng trong luồng chính.
+     *
+     * @param item phiên cần mở
+     */
     private void openBiddingRoomDirect(AuctionItem item) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/BiddingRoom.fxml"));
@@ -519,52 +719,71 @@ public class AuctionListController implements DashboardController {
             data.itemName         = item.name;
             data.currentPrice     = item.priceValue;
             data.startPrice       = item.startPriceValue > 0 ? item.startPriceValue : item.priceValue;
-            data.minIncrement     = 100_000;
+            data.minIncrement     = UI.DEFAULT_MIN_INCREMENT;
             data.bidCount         = item.bidCountInt;
-            data.viewers          = 5;
-            data.myUsername       = currentUser != null ? currentUser.getUsername() : "guest";
+            data.viewers          = 0;
+            data.myUsername       = currentUser != null ? currentUser.getUsername() : "";
             data.itemDescription  = item.description != null ? item.description : "";
 
             if (item.endTime != null) {
                 Duration remaining = Duration.between(LocalDateTime.now(), item.endTime);
                 data.secondsRemaining = Math.max(0, remaining.toSeconds());
             } else {
-                data.secondsRemaining = 1800;
+                data.secondsRemaining = UI.DEFAULT_SECONDS_REMAINING;
             }
             data.state = item.statusStyle.contains("live")
                     ? BiddingRoomController.RoomState.LIVE
                     : BiddingRoomController.RoomState.OPEN;
 
+            // Tải lịch sử bid, sắp xếp theo thời gian để build priceHistory
             java.util.List<com.bidvault.DATA.AuctionRepository.BidHistoryEntry> bids =
                     auctionRepo.findBidsByAuction(item.id);
             String myUser = currentUser != null ? currentUser.getUsername() : "";
+            java.util.List<com.bidvault.DATA.AuctionRepository.BidHistoryEntry> bidsByTime =
+                    new java.util.ArrayList<>(bids);
+            bidsByTime.sort(java.util.Comparator.comparing(
+                    b -> (b.timestamp != null ? b.timestamp : "")));
+            for (int i = 0; i < bidsByTime.size(); i++) {
+                data.priceHistory.add(new long[]{i, (long) bidsByTime.get(i).amount});
+            }
             for (com.bidvault.DATA.AuctionRepository.BidHistoryEntry b : bids) {
                 boolean isMine = b.username.equals(myUser);
                 data.bidHistory.add(new BiddingRoomController.BidEntry(
                         b.username, b.initials(),
-                        isMine ? "#3B6D1118" : "#0C447C22",
-                        isMine ? "#97C459"   : "#85B7EB",
+                        isMine ? UI.AVATAR_BG_MINE : UI.AVATAR_BG_OTHER,
+                        isMine ? UI.AVATAR_FG_MINE : UI.AVATAR_FG_OTHER,
                         (long) b.amount, b.formatTime(), isMine
                 ));
             }
+            data.sellerId = item.sellerId;
             controller.setRoom(data);
 
-            Stage stage = (Stage) lblClock.getScene().getWindow();
-            stage.setScene(new Scene(root, 390, 844));
+            if (shell != null) {
+                controller.setShell(shell);
+                shell.getContentPane().getChildren().setAll(root);
+            } else {
+                Stage stage = (Stage) lblClock.getScene().getWindow();
+                stage.setScene(new Scene(root, 390, 844));
+            }
 
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
+    /* ══ Dialog Sửa sản phẩm ════════════════════ */
 
-    /** Dialog sửa tên, giá sản phẩm và thời gian kết thúc phiên */
+    /**
+     * Hiển thị dialog cho phép chủ sản phẩm sửa tên, giá khởi điểm
+     * và thời gian kết thúc phiên.
+     *
+     * @param item sản phẩm cần chỉnh sửa
+     */
     private void showEditDialog(AuctionItem item) {
         javafx.scene.control.Dialog<Object[]> dialog = new javafx.scene.control.Dialog<>();
         dialog.setTitle("Sửa sản phẩm");
         dialog.setHeaderText(item.name);
 
-        // Apply dark theme CSS
         try {
             java.net.URL cssUrl = getClass().getResource("/css/add-item-dialog.css");
             if (cssUrl != null) dialog.getDialogPane().getStylesheets().add(cssUrl.toExternalForm());
@@ -583,7 +802,6 @@ public class AuctionListController implements DashboardController {
         javafx.scene.control.TextField tfPrice = new javafx.scene.control.TextField(
                 String.valueOf(item.startPriceValue));
 
-        // End time fields
         java.time.LocalDateTime currentEndTime = item.endTime != null
                 ? item.endTime : java.time.LocalDateTime.now().plusDays(1);
         javafx.scene.control.DatePicker dpEnd = new javafx.scene.control.DatePicker(
@@ -607,7 +825,7 @@ public class AuctionListController implements DashboardController {
         grid.add(tfName,  1, row++);
         grid.add(new javafx.scene.control.Label("Giá khởi điểm:"), 0, row);
         grid.add(tfPrice, 1, row++);
-        if (item.id != null) {   // Có phiên đấu giá → cho phép chỉnh thời gian
+        if (item.id != null) {
             grid.add(new javafx.scene.control.Label("Kết thúc lúc:"), 0, row);
             grid.add(endTimeRow, 1, row++);
         }
@@ -617,7 +835,6 @@ public class AuctionListController implements DashboardController {
 
         dialog.setResultConverter(btn -> {
             if (btn != javafx.scene.control.ButtonType.OK) return null;
-            // [0]=name, [1]=price, [2]=endTime or null
             java.time.LocalDateTime endDT = null;
             if (item.id != null && dpEnd.getValue() != null) {
                 try {
@@ -636,7 +853,6 @@ public class AuctionListController implements DashboardController {
 
             if (newName == null || newName.isBlank()) return;
 
-            // Validate end time
             if (newEndTime != null && !newEndTime.isAfter(java.time.LocalDateTime.now())) {
                 javafx.scene.control.Alert err = new javafx.scene.control.Alert(
                         javafx.scene.control.Alert.AlertType.ERROR,
@@ -650,7 +866,6 @@ public class AuctionListController implements DashboardController {
             final java.time.LocalDateTime finalEndTime = newEndTime;
             javafx.concurrent.Task<Void> task = new javafx.concurrent.Task<>() {
                 @Override protected Void call() {
-                    // Cập nhật item
                     com.bidvault.ITEM_HIERACHY.Item dbItem = itemRepo.findById(item.itemId);
                     if (dbItem != null) {
                         dbItem.setName(newName);
@@ -660,7 +875,6 @@ public class AuctionListController implements DashboardController {
                         } catch (NumberFormatException ignored) {}
                         itemRepo.update(dbItem);
                     }
-                    // Cập nhật thời gian kết thúc phiên
                     if (finalEndTime != null && item.id != null) {
                         auctionRepo.updateEndTime(item.id, finalEndTime);
                     }
@@ -680,7 +894,11 @@ public class AuctionListController implements DashboardController {
         });
     }
 
-    /** Confirm xoa san pham */
+    /**
+     * Hiển thị dialog xác nhận trước khi xóa sản phẩm và phiên đấu giá liên quan.
+     *
+     * @param item sản phẩm cần xóa
+     */
     private void showDeleteConfirm(AuctionItem item) {
         String msg = "Xoa \"" + item.name + "\"?"
                 + System.lineSeparator()
@@ -706,6 +924,13 @@ public class AuctionListController implements DashboardController {
         });
     }
 
+    /* ══ Navigation ════════════════════════════════ */
+
+    /**
+     * Điều hướng sang màn hình FXML chỉ định, truyền user và shell nếu cần.
+     *
+     * @param fxmlPath đường dẫn FXML (bắt đầu bằng "/fxml/")
+     */
     private void navigateTo(String fxmlPath) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
@@ -713,6 +938,11 @@ public class AuctionListController implements DashboardController {
             Object ctrl = loader.getController();
             if (ctrl instanceof DashboardController dc && currentUser != null) {
                 dc.setCurrentUser(currentUser);
+            }
+            if (shell != null) {
+                if (ctrl instanceof ShellAware sa) sa.setShell(shell);
+                shell.getContentPane().getChildren().setAll(root);
+                return;
             }
             Stage stage = (Stage) lblClock.getScene().getWindow();
             stage.setScene(new Scene(root, 390, 844));

@@ -6,14 +6,14 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.Font?>
 
-<StackPane prefHeight="720.0" prefWidth="1040.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.BiddingRoomController">
-    <BorderPane>
+<StackPane prefHeight="720.0" prefWidth="1040.0" style="-fx-background-color: #f5f7fb;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.BiddingRoomController">
+    <BorderPane style="-fx-background-color: #f5f7fb;">
         <top>
-            <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: #ffffff; -fx-border-color: transparent transparent #d9e2ef transparent;">
                 <padding><Insets bottom="12.0" left="18.0" right="18.0" top="18.0" /></padding>
-                <Button mnemonicParsing="false" onAction="#onBack" text="Quay lại" />
+                <Button mnemonicParsing="false" onAction="#onBack" style="-fx-background-color: #eaf1fb; -fx-text-fill: #172033; -fx-padding: 8 12;" text="Quay lại" />
                 <VBox><Label fx:id="lblAuctionName" text="Phòng đấu giá"><font><Font name="System Bold" size="22.0" /></font></Label><Label fx:id="lblAuctionId" text="#AUC" /></VBox>
-                <HBox fx:id="livePill" spacing="4.0"><Label fx:id="liveDot" text="●" /><Label text="LIVE" /></HBox>
+                <HBox fx:id="livePill" spacing="4.0" style="-fx-background-color: #dcfce7; -fx-background-radius: 999; -fx-padding: 5 10;"><Label fx:id="liveDot" style="-fx-text-fill: #16a34a;" text="●" /><Label style="-fx-text-fill: #166534; -fx-font-weight: bold;" text="LIVE" /></HBox>
                 <Region HBox.hgrow="ALWAYS" />
                 <Label fx:id="lblClock" text="--:--" />
             </HBox>
@@ -23,10 +23,10 @@
                 <VBox spacing="12.0">
                     <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
                     <HBox spacing="12.0">
-                        <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Giá hiện tại" /><Label fx:id="lblCurrentPrice" text="0đ"><font><Font name="System Bold" size="28.0" /></font></Label><Label fx:id="lblPriceChange" text="" /><Label fx:id="lblPriceBase" text="" /></VBox>
-                        <VBox spacing="3.0"><Label text="Còn lại" /><Label fx:id="lblTimer" text="00:00:00"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                        <VBox spacing="3.0"><Label text="Lượt bid" /><Label fx:id="lblBidCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                        <VBox spacing="3.0"><Label text="Người xem" /><Label fx:id="lblViewers" text="0"><font><Font name="System Bold" size="20.0" /></font></Label><Label fx:id="lblViewersBadge" text="" /></VBox>
+                        <VBox spacing="3.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #d9e2ef; -fx-border-radius: 8; -fx-padding: 14;" HBox.hgrow="ALWAYS"><Label text="Giá hiện tại" /><Label fx:id="lblCurrentPrice" style="-fx-text-fill: #0f766e;" text="0đ"><font><Font name="System Bold" size="28.0" /></font></Label><Label fx:id="lblPriceChange" text="" /><Label fx:id="lblPriceBase" text="" /></VBox>
+                        <VBox spacing="3.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #d9e2ef; -fx-border-radius: 8; -fx-padding: 14;"><Label text="Còn lại" /><Label fx:id="lblTimer" text="00:00:00"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                        <VBox spacing="3.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #d9e2ef; -fx-border-radius: 8; -fx-padding: 14;"><Label text="Lượt bid" /><Label fx:id="lblBidCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+                        <VBox spacing="3.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #d9e2ef; -fx-border-radius: 8; -fx-padding: 14;"><Label text="Người xem" /><Label fx:id="lblViewers" text="0"><font><Font name="System Bold" size="20.0" /></font></Label><Label fx:id="lblViewersBadge" text="" /></VBox>
                     </HBox>
                     <HBox fx:id="snipeBanner" managed="false" visible="false"><Label fx:id="lblSnipeMsg" text="" /></HBox>
                     <TitledPane expanded="true" text="Biểu đồ giá realtime">
@@ -45,7 +45,7 @@
                             <Button fx:id="btnToggleDesc" onAction="#onToggleDescription" text="Thu gọn" />
                         </VBox>
                     </TitledPane>
-                    <HBox fx:id="bidBar" alignment="CENTER_LEFT" spacing="10.0">
+                    <HBox fx:id="bidBar" alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #d9e2ef; -fx-border-radius: 8; -fx-padding: 12;">
                         <Button fx:id="btnAutoBid" mnemonicParsing="false" onAction="#onToggleAutoBid" text="Auto-bid">
                             <graphic>
                                 <Label text="A" />
@@ -56,8 +56,11 @@
                         <Region HBox.hgrow="ALWAYS" />
                         <Button fx:id="btnPlaceBid" mnemonicParsing="false" onAction="#onOpenBidSheet" text="Đặt giá" />
                     </HBox>
-                    <HBox fx:id="sellerBar" managed="false" spacing="8.0" visible="false">
-                        <Button fx:id="btnEndAuction" mnemonicParsing="false" onAction="#onEndAuction" text="Kết thúc phiên" />
+                    <HBox fx:id="sellerBar" alignment="CENTER_LEFT" managed="false" spacing="8.0" visible="false" style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #d9e2ef; -fx-border-radius: 8; -fx-padding: 12;">
+                        <Label text="Quản lý phiên:" style="-fx-text-fill: #64748b;" />
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnCancelAuction" mnemonicParsing="false" onAction="#onCancelAuction" style="-fx-background-color: #fee2e2; -fx-text-fill: #b91c1c; -fx-background-radius: 6; -fx-font-weight: bold;" text="⏹ Dừng phiên" />
+                        <Button fx:id="btnEndAuction" mnemonicParsing="false" onAction="#onEndAuction" style="-fx-background-color: #fef3c7; -fx-text-fill: #92400e; -fx-background-radius: 6; -fx-font-weight: bold;" text="🏁 Kết thúc" />
                     </HBox>
                 </VBox>
                 <VBox spacing="12.0">
@@ -90,10 +93,10 @@
             </SplitPane>
         </center>
     </BorderPane>
-    <StackPane fx:id="bidSheetOverlay" managed="false" visible="false">
-        <VBox alignment="CENTER" maxWidth="420.0" spacing="10.0">
+    <StackPane fx:id="bidSheetOverlay" managed="false" style="-fx-background-color: rgba(15,23,42,0.46);" visible="false">
+        <VBox alignment="CENTER" maxWidth="420.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-effect: dropshadow(gaussian,rgba(15,23,42,0.25),22,0,0,8);">
             <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
-            <Label fx:id="lblSheetTitle" text="Đặt giá" />
+            <Label fx:id="lblSheetTitle" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #172033;" text="Đặt giá" />
             <Label fx:id="lblSheetInfo" text="" wrapText="true" />
             <TextField fx:id="txtBid" promptText="Số tiền" />
             <HBox spacing="6.0"><Button fx:id="qb1" onAction="#onQuick" text="+1" /><Button fx:id="qb2" onAction="#onQuick" text="+2" /><Button fx:id="qb3" onAction="#onQuick" text="+5" /></HBox>
@@ -101,8 +104,8 @@
             <HBox alignment="CENTER_RIGHT" spacing="8.0"><Button onAction="#onCancelBid" text="Hủy" /><Button onAction="#onConfirmBid" text="Xác nhận" /></HBox>
         </VBox>
     </StackPane>
-    <StackPane fx:id="autoBidOverlay" managed="false" visible="false">
-        <VBox alignment="CENTER" maxWidth="420.0" spacing="10.0">
+    <StackPane fx:id="autoBidOverlay" managed="false" style="-fx-background-color: rgba(15,23,42,0.46);" visible="false">
+        <VBox alignment="CENTER" maxWidth="420.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-effect: dropshadow(gaussian,rgba(15,23,42,0.25),22,0,0,8);">
             <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
             <Label text="Cấu hình auto-bid" />
             <TextField fx:id="txtMaxBid" promptText="Giá tối đa" />

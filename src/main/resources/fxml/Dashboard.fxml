@@ -6,50 +6,91 @@
 <?import javafx.scene.shape.Circle?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane prefHeight="680.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.DashboardBidderController">
+<BorderPane prefHeight="680.0" prefWidth="960.0" style="-fx-background-color: #f1f5f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.DashboardBidderController">
     <top>
-        <VBox spacing="10.0">
-            <padding>
-                <Insets bottom="12.0" left="18.0" right="18.0" top="18.0" />
-            </padding>
-            <HBox alignment="CENTER_LEFT" spacing="10.0">
-                <VBox>
-                    <Label fx:id="lblGreeting" text="Xin chào" />
-                    <Label fx:id="lblUsername" text="Bidder">
-                        <font><Font name="System Bold" size="22.0" /></font>
-                    </Label>
+        <VBox spacing="12.0" style="-fx-background-color: #ffffff; -fx-border-color: transparent transparent #e2e8f0 transparent; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.05),6,0,0,2);">
+            <padding><Insets bottom="14.0" left="20.0" right="20.0" top="18.0" /></padding>
+
+            <!-- Header row -->
+            <HBox alignment="CENTER_LEFT" spacing="12.0">
+                <VBox spacing="2.0">
+                    <Label fx:id="lblGreeting" style="-fx-text-fill: #64748b; -fx-font-size: 13px;" text="Xin chào 👋" />
+                    <Label fx:id="lblUsername" style="-fx-text-fill: #0f172a; -fx-font-size: 22px; -fx-font-weight: bold;" text="Bidder" />
                 </VBox>
                 <Region HBox.hgrow="ALWAYS" />
-                <TextField fx:id="txtSearch" onAction="#onSearch" promptText="Tìm phiên đấu giá..." />
-                <ComboBox fx:id="cmbSort" onAction="#onSortChange" prefWidth="160.0" />
+                <TextField fx:id="txtSearch" onAction="#onSearch" promptText="🔍  Tìm phiên đấu giá..."
+                           style="-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8 12; -fx-font-size: 13px;" prefWidth="220.0" />
+                <ComboBox fx:id="cmbSort" onAction="#onSortChange" prefWidth="160.0"
+                          style="-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-background-radius: 8; -fx-font-size: 13px;" />
                 <StackPane>
-                    <Label fx:id="lblAvatar" text="U" />
+                    <Label fx:id="lblAvatar" style="-fx-text-fill: #64748b; -fx-font-size: 13px;" text="" />
                     <Circle fx:id="notifDot" radius="4.0" translateX="9.0" translateY="-8.0" />
                 </StackPane>
-                <Label fx:id="lblRole" text="Bidder" />
-                <Label fx:id="lblClock" text="--:--" />
+                <Label fx:id="lblRole" style="-fx-background-color: #eff6ff; -fx-text-fill: #2563eb; -fx-background-radius: 999; -fx-padding: 3 10; -fx-font-size: 11px; -fx-font-weight: bold;" text="Bidder" />
+                <Label fx:id="lblClock" style="-fx-text-fill: #94a3b8; -fx-font-size: 13px;" text="--:--" />
             </HBox>
-            <HBox spacing="10.0">
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đang live" /><Label fx:id="lblLiveCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Sắp kết thúc" /><Label fx:id="lblEndingSoon" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đã thắng" /><Label fx:id="lblWinCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Bid đang tham gia" /><Label fx:id="lblActiveCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                <VBox fx:id="watchStatBox" managed="false" visible="false" spacing="3.0" HBox.hgrow="ALWAYS"><Label text="" /><Label fx:id="lblWatchCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+
+            <!-- Stat cards -->
+            <HBox spacing="12.0">
+                <VBox spacing="4.0" style="-fx-background-color: #f0fdf4; -fx-background-radius: 12; -fx-border-color: #86efac; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                    <Label style="-fx-text-fill: #16a34a; -fx-font-size: 18px;" text="🔴" />
+                    <Label style="-fx-text-fill: #15803d; -fx-font-size: 11px; -fx-font-weight: bold;" text="ĐANG LIVE" />
+                    <Label fx:id="lblLiveCount" style="-fx-text-fill: #14532d; -fx-font-size: 26px; -fx-font-weight: bold;" text="0" />
+                </VBox>
+                <VBox spacing="4.0" style="-fx-background-color: #fffbeb; -fx-background-radius: 12; -fx-border-color: #fcd34d; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                    <Label style="-fx-text-fill: #d97706; -fx-font-size: 18px;" text="⏱" />
+                    <Label style="-fx-text-fill: #92400e; -fx-font-size: 11px; -fx-font-weight: bold;" text="SẮP KẾT THÚC" />
+                    <Label fx:id="lblEndingSoon" style="-fx-text-fill: #78350f; -fx-font-size: 26px; -fx-font-weight: bold;" text="0" />
+                </VBox>
+                <VBox spacing="4.0" style="-fx-background-color: #eff6ff; -fx-background-radius: 12; -fx-border-color: #93c5fd; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                    <Label style="-fx-text-fill: #2563eb; -fx-font-size: 18px;" text="🏆" />
+                    <Label style="-fx-text-fill: #1d4ed8; -fx-font-size: 11px; -fx-font-weight: bold;" text="ĐÃ THẮNG" />
+                    <Label fx:id="lblWinCount" style="-fx-text-fill: #1e3a8a; -fx-font-size: 26px; -fx-font-weight: bold;" text="0" />
+                </VBox>
+                <VBox spacing="4.0" style="-fx-background-color: #f8fafc; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                    <Label style="-fx-text-fill: #475569; -fx-font-size: 18px;" text="📌" />
+                    <Label style="-fx-text-fill: #475569; -fx-font-size: 11px; -fx-font-weight: bold;" text="ĐANG THAM GIA" />
+                    <Label fx:id="lblActiveCount" style="-fx-text-fill: #0f172a; -fx-font-size: 26px; -fx-font-weight: bold;" text="0" />
+                </VBox>
+                <VBox fx:id="watchStatBox" managed="false" visible="false" spacing="4.0" HBox.hgrow="ALWAYS">
+                    <Label style="-fx-font-size: 18px;" text="👁" />
+                    <Label style="-fx-font-size: 11px; -fx-font-weight: bold;" text="THEO DÕI" />
+                    <Label fx:id="lblWatchCount" style="-fx-font-size: 26px; -fx-font-weight: bold;" text="0" />
+                </VBox>
             </HBox>
-            <HBox spacing="8.0">
-                <Button fx:id="chipRunning" mnemonicParsing="false" onAction="#onFilterTab" text="Đang chạy" />
-                <Button fx:id="chipOpen" mnemonicParsing="false" onAction="#onFilterTab" text="Sắp mở" />
-                <Button fx:id="chipFinished" mnemonicParsing="false" onAction="#onFilterTab" text="Đã kết thúc" />
-                <Separator orientation="VERTICAL" />
-                <Button fx:id="chipElec" mnemonicParsing="false" onAction="#onFilterTab" text="Điện tử" />
-                <Button fx:id="chipArt" mnemonicParsing="false" onAction="#onFilterTab" text="Nghệ thuật" />
-                <Button fx:id="chipVeh" mnemonicParsing="false" onAction="#onFilterTab" text="Xe" />
-                <Button fx:id="btnClearFilter" managed="false" mnemonicParsing="false" onAction="#onClearFilter" text="Xóa lọc" visible="false" />
+
+            <!-- Filter chips -->
+            <HBox spacing="6.0" alignment="CENTER_LEFT">
+                <Button fx:id="chipRunning" mnemonicParsing="false" onAction="#onFilterTab"
+                        style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 14; -fx-cursor: hand; -fx-font-size: 12px;"
+                        text="🔴  Đang chạy" />
+                <Button fx:id="chipOpen" mnemonicParsing="false" onAction="#onFilterTab"
+                        style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 14; -fx-cursor: hand; -fx-font-size: 12px;"
+                        text="🕐  Sắp mở" />
+                <Button fx:id="chipFinished" mnemonicParsing="false" onAction="#onFilterTab"
+                        style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 14; -fx-cursor: hand; -fx-font-size: 12px;"
+                        text="✅  Đã kết thúc" />
+                <Separator orientation="VERTICAL" style="-fx-opacity: 0.5;" />
+                <Button fx:id="chipElec" mnemonicParsing="false" onAction="#onFilterTab"
+                        style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 14; -fx-cursor: hand; -fx-font-size: 12px;"
+                        text="💻  Điện tử" />
+                <Button fx:id="chipArt" mnemonicParsing="false" onAction="#onFilterTab"
+                        style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 14; -fx-cursor: hand; -fx-font-size: 12px;"
+                        text="🎨  Nghệ thuật" />
+                <Button fx:id="chipVeh" mnemonicParsing="false" onAction="#onFilterTab"
+                        style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 14; -fx-cursor: hand; -fx-font-size: 12px;"
+                        text="🚗  Xe" />
+                <Button fx:id="btnClearFilter" managed="false" mnemonicParsing="false" onAction="#onClearFilter"
+                        style="-fx-background-color: #fee2e2; -fx-text-fill: #dc2626; -fx-background-radius: 999; -fx-padding: 5 14; -fx-cursor: hand; -fx-font-size: 12px;"
+                        text="✕  Xóa lọc" visible="false" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Label fx:id="lblCountHint" text="0 phiên" />
+                <Label fx:id="lblCountHint" style="-fx-text-fill: #94a3b8; -fx-font-size: 12px;" text="0 phiên" />
             </HBox>
-            <Label fx:id="lblEndingAlert" text="" />
-            <Label fx:id="lblWinTrend" text="" />
+
+            <Label fx:id="lblEndingAlert" style="-fx-text-fill: #dc2626; -fx-font-size: 12px;" text="" />
+            <Label fx:id="lblWinTrend"    style="-fx-text-fill: #16a34a; -fx-font-size: 12px;" text="" />
+
+            <!-- Hidden FXML refs (dummy) -->
             <HBox managed="false" visible="false">
                 <Button fx:id="tabAll" text="Tất cả" />
                 <Button fx:id="tabElec" text="Điện tử" />
@@ -62,17 +103,19 @@
             </HBox>
         </VBox>
     </top>
+
     <center>
-        <ScrollPane fitToWidth="true">
+        <ScrollPane fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;">
             <StackPane>
-                <FlowPane fx:id="auctionGrid" hgap="14.0" prefWrapLength="900.0" vgap="14.0">
-                    <padding>
-                        <Insets bottom="18.0" left="18.0" right="18.0" top="18.0" />
-                    </padding>
+                <FlowPane fx:id="auctionGrid" hgap="16.0" prefWrapLength="900.0" vgap="16.0">
+                    <padding><Insets bottom="20.0" left="20.0" right="20.0" top="20.0" /></padding>
                 </FlowPane>
-                <VBox fx:id="emptyState" alignment="CENTER" managed="false" visible="false">
-                    <Label text="Chưa có phiên đấu giá phù hợp" />
-                    <Button mnemonicParsing="false" onAction="#onViewAllAuctions" text="Xem tất cả" />
+                <VBox fx:id="emptyState" alignment="CENTER" managed="false" spacing="12.0" visible="false">
+                    <Label style="-fx-font-size: 40px;" text="🔍" />
+                    <Label style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #475569;" text="Chưa có phiên đấu giá phù hợp" />
+                    <Button mnemonicParsing="false" onAction="#onViewAllAuctions"
+                            style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 8; -fx-padding: 9 20; -fx-cursor: hand; -fx-font-size: 13px;"
+                            text="Xem tất cả phiên" />
                 </VBox>
             </StackPane>
         </ScrollPane>

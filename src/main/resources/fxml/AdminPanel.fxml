@@ -3,40 +3,86 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
 
-<StackPane prefHeight="680.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.UserManagementController">
-    <BorderPane>
+<StackPane prefHeight="680.0" prefWidth="960.0" style="-fx-background-color: #f1f5f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.UserManagementController">
+    <BorderPane style="-fx-background-color: #f1f5f9;">
         <top>
-            <VBox spacing="10.0">
-                <padding><Insets bottom="12.0" left="18.0" right="18.0" top="18.0" /></padding>
-                <HBox alignment="CENTER_LEFT" spacing="10.0">
-                    <VBox><Label text="Admin Panel" /><Label text="Quản lý người dùng trong hệ thống" /></VBox>
+            <VBox spacing="12.0" style="-fx-background-color: #ffffff; -fx-border-color: transparent transparent #e2e8f0 transparent; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.05),6,0,0,2);">
+                <padding><Insets bottom="14.0" left="20.0" right="20.0" top="18.0" /></padding>
+
+                <!-- Header -->
+                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                    <VBox spacing="2.0">
+                        <Label style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #0f172a;" text="👥  Quản lý người dùng" />
+                        <Label style="-fx-text-fill: #64748b; -fx-font-size: 12px;" text="Xem và quản lý tài khoản trong hệ thống" />
+                    </VBox>
                     <Region HBox.hgrow="ALWAYS" />
-                    <Button mnemonicParsing="false" onAction="#onSearch" text="Tìm kiếm" />
-                    <Button mnemonicParsing="false" onAction="#onToggleSort" text="Sắp xếp" />
-                    <Label fx:id="lblClock" text="--:--" />
+                    <Button mnemonicParsing="false" onAction="#onSearch"
+                            style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-padding: 7 14; -fx-cursor: hand; -fx-font-size: 13px;"
+                            text="🔍  Tìm kiếm" />
+                    <Button mnemonicParsing="false" onAction="#onToggleSort"
+                            style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-padding: 7 14; -fx-cursor: hand; -fx-font-size: 13px;"
+                            text="↕  Sắp xếp" />
+                    <Label fx:id="lblClock" style="-fx-text-fill: #94a3b8; -fx-font-size: 13px;" text="--:--" />
                 </HBox>
-                <HBox spacing="10.0">
-                    <VBox HBox.hgrow="ALWAYS"><Label text="Tổng user" /><Label fx:id="lblTotal" text="0" /></VBox>
-                    <VBox HBox.hgrow="ALWAYS"><Label text="Bidder" /><Label fx:id="lblBidders" text="0" /></VBox>
-                    <VBox HBox.hgrow="ALWAYS"><Label text="Seller" /><Label fx:id="lblSellers" text="0" /></VBox>
-                    <VBox HBox.hgrow="ALWAYS"><Label text="Bị khóa" /><Label fx:id="lblBanned" text="0" /></VBox>
+
+                <!-- Stat cards -->
+                <HBox spacing="12.0">
+                    <VBox spacing="4.0" style="-fx-background-color: #f8fafc; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                        <Label style="-fx-font-size: 16px;" text="👤" />
+                        <Label style="-fx-text-fill: #475569; -fx-font-size: 11px; -fx-font-weight: bold;" text="TỔNG USER" />
+                        <Label fx:id="lblTotal" style="-fx-text-fill: #0f172a; -fx-font-size: 24px; -fx-font-weight: bold;" text="0" />
+                    </VBox>
+                    <VBox spacing="4.0" style="-fx-background-color: #eff6ff; -fx-background-radius: 12; -fx-border-color: #93c5fd; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                        <Label style="-fx-font-size: 16px;" text="🙋" />
+                        <Label style="-fx-text-fill: #1d4ed8; -fx-font-size: 11px; -fx-font-weight: bold;" text="BIDDER" />
+                        <Label fx:id="lblBidders" style="-fx-text-fill: #1e3a8a; -fx-font-size: 24px; -fx-font-weight: bold;" text="0" />
+                    </VBox>
+                    <VBox spacing="4.0" style="-fx-background-color: #f0fdf4; -fx-background-radius: 12; -fx-border-color: #86efac; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                        <Label style="-fx-font-size: 16px;" text="🏪" />
+                        <Label style="-fx-text-fill: #15803d; -fx-font-size: 11px; -fx-font-weight: bold;" text="SELLER" />
+                        <Label fx:id="lblSellers" style="-fx-text-fill: #14532d; -fx-font-size: 24px; -fx-font-weight: bold;" text="0" />
+                    </VBox>
+                    <VBox spacing="4.0" style="-fx-background-color: #fef2f2; -fx-background-radius: 12; -fx-border-color: #fca5a5; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                        <Label style="-fx-font-size: 16px;" text="🔒" />
+                        <Label style="-fx-text-fill: #dc2626; -fx-font-size: 11px; -fx-font-weight: bold;" text="BỊ KHÓA" />
+                        <Label fx:id="lblBanned" style="-fx-text-fill: #7f1d1d; -fx-font-size: 24px; -fx-font-weight: bold;" text="0" />
+                    </VBox>
                 </HBox>
-                <HBox spacing="8.0">
-                    <Button fx:id="tabAll" mnemonicParsing="false" onAction="#onFilter" text="Tất cả" />
-                    <Button fx:id="tabBidder" mnemonicParsing="false" onAction="#onFilter" text="Bidder" />
-                    <Button fx:id="tabSeller" mnemonicParsing="false" onAction="#onFilter" text="Seller" />
-                    <Button fx:id="tabBanned" mnemonicParsing="false" onAction="#onFilter" text="Bị khóa" />
-                    <Button fx:id="tabNew" mnemonicParsing="false" onAction="#onFilter" text="Mới" />
+
+                <!-- Filter tabs -->
+                <HBox spacing="6.0">
+                    <Button fx:id="tabAll" mnemonicParsing="false" onAction="#onFilter"
+                            style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 999; -fx-padding: 5 16; -fx-cursor: hand; -fx-font-size: 12px; -fx-font-weight: bold;"
+                            text="Tất cả" />
+                    <Button fx:id="tabBidder" mnemonicParsing="false" onAction="#onFilter"
+                            style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 16; -fx-cursor: hand; -fx-font-size: 12px;"
+                            text="🙋  Bidder" />
+                    <Button fx:id="tabSeller" mnemonicParsing="false" onAction="#onFilter"
+                            style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 16; -fx-cursor: hand; -fx-font-size: 12px;"
+                            text="🏪  Seller" />
+                    <Button fx:id="tabBanned" mnemonicParsing="false" onAction="#onFilter"
+                            style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 16; -fx-cursor: hand; -fx-font-size: 12px;"
+                            text="🔒  Bị khóa" />
+                    <Button fx:id="tabNew" mnemonicParsing="false" onAction="#onFilter"
+                            style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 16; -fx-cursor: hand; -fx-font-size: 12px;"
+                            text="✨  Mới" />
                     <Region HBox.hgrow="ALWAYS" />
                 </HBox>
-                <HBox managed="false" visible="false"><VBox fx:id="navDash" /><VBox fx:id="navUsers" /><VBox fx:id="navAuctions" /><VBox fx:id="navReports" /></HBox>
+
+                <!-- Hidden dummy refs -->
+                <HBox managed="false" visible="false">
+                    <VBox fx:id="navDash" /><VBox fx:id="navUsers" /><VBox fx:id="navAuctions" /><VBox fx:id="navReports" />
+                </HBox>
             </VBox>
         </top>
+
         <center>
-            <VBox spacing="8.0">
-                <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
-                <TableView fx:id="userTable" VBox.vgrow="ALWAYS">
+            <VBox spacing="10.0">
+                <padding><Insets bottom="20.0" left="20.0" right="20.0" top="20.0" /></padding>
+                <TableView fx:id="userTable" managed="false" visible="false" VBox.vgrow="ALWAYS"
+                           style="-fx-background-color: #ffffff; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12;">
                     <columns>
                         <TableColumn fx:id="colUserName" prefWidth="180.0" text="Người dùng" />
                         <TableColumn fx:id="colUsername" prefWidth="140.0" text="Username" />
@@ -46,12 +92,34 @@
                         <TableColumn fx:id="colActions" prefWidth="190.0" text="Thao tác" />
                     </columns>
                 </TableView>
-                <VBox fx:id="emptyState" alignment="CENTER" managed="false" visible="false"><Label text="Không có người dùng phù hợp" /></VBox>
-                <VBox fx:id="userContainer" managed="false" visible="false" />
+                <VBox fx:id="emptyState" alignment="CENTER" managed="false" spacing="12.0" visible="false">
+                    <padding><Insets top="40.0" /></padding>
+                    <Label style="-fx-font-size: 40px;" text="👥" />
+                    <Label style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #475569;" text="Không có người dùng phù hợp" />
+                </VBox>
+                <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background: transparent; -fx-background-color: transparent;">
+                    <VBox fx:id="userContainer" spacing="8.0" />
+                </ScrollPane>
             </VBox>
         </center>
     </BorderPane>
-    <StackPane fx:id="modalOverlay" managed="false" onMouseClicked="#onOverlayClick" visible="false">
-        <VBox alignment="CENTER" maxWidth="420.0" spacing="12.0"><padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding><Label fx:id="lblModalTitle" text="Xác nhận" /><Label fx:id="lblModalSub" wrapText="true" /><HBox alignment="CENTER_RIGHT" spacing="8.0"><Button onAction="#onModalCancel" text="Hủy" /><Button fx:id="btnModalConfirm" onAction="#onModalConfirm" text="Xác nhận" /></HBox></VBox>
+
+    <!-- ═══ Confirm Modal ═══ -->
+    <StackPane fx:id="modalOverlay" managed="false" onMouseClicked="#onOverlayClick"
+               style="-fx-background-color: rgba(15,23,42,0.5);" visible="false">
+        <VBox alignment="CENTER" maxWidth="440.0" spacing="16.0"
+              style="-fx-background-color: #ffffff; -fx-background-radius: 14; -fx-border-color: #e2e8f0; -fx-border-radius: 14; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.2),24,0,0,8);">
+            <padding><Insets bottom="24.0" left="24.0" right="24.0" top="24.0" /></padding>
+            <Label fx:id="lblModalTitle" style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #0f172a;" text="Xác nhận" />
+            <Label fx:id="lblModalSub" style="-fx-text-fill: #64748b; -fx-font-size: 13px;" wrapText="true" />
+            <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                <Button onAction="#onModalCancel"
+                        style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-padding: 8 20; -fx-cursor: hand; -fx-font-size: 13px;"
+                        text="Hủy" />
+                <Button fx:id="btnModalConfirm" onAction="#onModalConfirm"
+                        style="-fx-background-color: #dc2626; -fx-text-fill: white; -fx-background-radius: 8; -fx-padding: 8 20; -fx-cursor: hand; -fx-font-size: 13px; -fx-font-weight: bold;"
+                        text="Xác nhận" />
+            </HBox>
+        </VBox>
     </StackPane>
 </StackPane>

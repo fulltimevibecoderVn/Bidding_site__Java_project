@@ -7,6 +7,8 @@ import com.bidvault.service.AuctionService;
 import com.bidvault.NETWORKING.ServerClient;
 import com.bidvault.NETWORKING.Message;
 import com.bidvault.NETWORKING.MessageType;
+import com.bidvault.NETWORKING.Response;
+import com.bidvault.util.UI;
 import java.util.function.Consumer;
 import javafx.concurrent.Task;
 import javafx.animation.KeyFrame;
@@ -35,30 +37,23 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
- * Controller — Phòng đấu giá realtime (BiddingRoom).
- *
- * Tính năng:
- *  - Đồng hồ đếm ngược HH:MM:SS (Timeline)
- *  - Giá realtime cập nhật mỗi khi có bid mới
- *  - Biểu đồ giá (JavaFX LineChart) — tự cập nhật khi có bid
- *  - Leaderboard 2×2 — top 4 người đặt giá cao nhất
- *  - Live feed — danh sách bid cuộn, bid mới thêm vào đầu
- *  - Anti-snipe banner — hiện khi còn < SNIPE_THRESHOLD giây
- *  - Auto-bid — mở sheet nhập maxBid + increment
- *  - Bid sheet — nhập giá + quick amounts
- *  - Trạng thái LIVE / OPEN / ENDED
+ * Controller phòng đấu giá realtime (BiddingRoom).
+ * Quản lý đồng hồ đếm ngược, giá realtime, biểu đồ giá, leaderboard,
+ * live feed bid, anti-snipe, auto-bid và luồng đặt giá qua ServerClient.
  */
-public class BiddingRoomController implements DashboardController {
+public class BiddingRoomController implements DashboardController, ShellAware {
 
     /* ══ Hằng số ════════════════════════════════ */
-    private static final long   SNIPE_THRESHOLD = 120;   // 2 phút
-    private static final long   SNIPE_EXTEND    = 180;   // gia hạn 3 phút
-    private static final int    MAX_FEED_ITEMS  = 30;
-    private static final int    LEADERBOARD_SIZE = 4;
+    private static final long SNIPE_THRESHOLD = 120;   // giây — ngưỡng kích hoạt anti-snipe
+    private static final long SNIPE_EXTEND    = 180;   // giây — thời gian gia hạn khi có bid cuối
+    private static final int  MAX_FEED_ITEMS  = 30;    // số lượng bid tối đa hiển thị trong feed
+    private static final int  LEADERBOARD_SIZE = 4;    // số vị trí trong leaderboard
 
     /* ══ Model nội bộ ════════════════════════════ */
+    /** Trạng thái phiên đấu giá */
     public enum RoomState { LIVE, OPEN, ENDED }
 
+    /** Thông tin một lượt đặt giá dùng để render feed và leaderboard */
     public static class BidEntry {
         public String username, initials, avatarBg, avatarColor;
         public long   amount;
@@ -74,9 +69,10 @@ public class BiddingRoomController implements DashboardController {
         }
     }
 
+    /** Dữ liệu phòng đấu giá — được truyền vào qua setRoom() */
     public static class RoomData {
-        public String     auctionId, itemName, sellerName;
-        public String     itemDescription = "";   // mô tả sản phẩm
+        public String     auctionId, itemName, sellerName, sellerId;
+        public String     itemDescription = "";
         public long       currentPrice, startPrice, minIncrement;
         public int        bidCount, viewers;
         public long       secondsRemaining;
@@ -84,43 +80,41 @@ public class BiddingRoomController implements DashboardController {
         public String     myUsername;
         public List<BidEntry>    bidHistory   = new ArrayList<>();
         public List<long[]>      priceHistory = new ArrayList<>();
-        // auto-bid state
         public boolean autoBidEnabled = false;
         public long    autoBidMax     = 0;
         public long    autoBidStep    = 0;
     }
 
-    /* ══ FXML ════════════════════════════════════ */
+    /* ══ FXML — thanh trên cùng ═════════════════ */
     @FXML private Label  lblClock;
-
-    // Top bar
     @FXML private Label  lblAuctionName, lblAuctionId;
     @FXML private HBox   livePill;
 
-    // Price hero
+    /* ══ FXML — khối giá chính ══════════════════ */
     @FXML private Label  lblCurrentPrice, lblPriceChange, lblPriceBase;
 
-    // Stats
+    /* ══ FXML — thống kê phiên ══════════════════ */
     @FXML private Label  lblTimer, lblBidCount, lblViewers;
 
-    // Chart
+    /* ══ FXML — biểu đồ giá ════════════════════ */
     @FXML private LineChart<String, Number> priceChart;
     @FXML private CategoryAxis xAxis;
     @FXML private NumberAxis   yAxis;
     @FXML private Button rangeAll, range1h, range30m;
     @FXML private Label  lblViewersBadge;
 
-    // Leaderboard
+    /* ══ FXML — leaderboard ════════════════════ */
     @FXML private GridPane leaderGrid;
 
-    // Anti-snipe
+    /* ══ FXML — anti-snipe và thanh hành động ══ */
     @FXML private HBox  snipeBanner;
-    @FXML private HBox   bidBar;      // thanh đặt giá — ẩn với seller
-    @FXML private HBox   sellerBar;   // thanh kết thúc phiên — chỉ hiện với seller
+    @FXML private HBox   bidBar;
+    @FXML private HBox   sellerBar;
     @FXML private Button btnEndAuction;
+    @FXML private Button btnCancelAuction;
     @FXML private Label lblSnipeMsg;
 
-    // New desktop FXML fields
+    /* ══ FXML — panel thông tin phiên (desktop) ═ */
     @FXML private Label  liveDot;
     @FXML private Label  lblCategoryBadge;
     @FXML private VBox   bidderPanel;
@@ -134,37 +128,37 @@ public class BiddingRoomController implements DashboardController {
     @FXML private Label  lblStartPrice;
     @FXML private Label  lblEndTime;
 
-
-    // Feed
+    /* ══ FXML — live feed ══════════════════════ */
     @FXML private VBox  feedList;
     @FXML private Label lblFeedCount;
 
-    // Description
+    /* ══ FXML — mô tả sản phẩm ════════════════ */
     @FXML private Label  lblItemDescription;
     @FXML private VBox   descContentBox;
     @FXML private Button btnToggleDesc;
 
-    // Bottom bar
+    /* ══ FXML — thanh đặt giá phía dưới ═══════ */
     @FXML private Button  btnAutoBid, btnPlaceBid;
     @FXML private Label   lblBidVal, lblMinHint;
 
-    // Bid sheet
+    /* ══ FXML — overlay sheet đặt giá ═════════ */
     @FXML private StackPane bidSheetOverlay;
     @FXML private Label     lblSheetTitle, lblSheetInfo, lblBidErr;
     @FXML private TextField txtBid;
     @FXML private Button    qb1, qb2, qb3;
 
-    // Auto-bid sheet
+    /* ══ FXML — overlay sheet auto-bid ════════ */
     @FXML private StackPane autoBidOverlay;
     @FXML private TextField txtMaxBid, txtIncrement;
     @FXML private Label     lblAutoErr;
 
     /* ══ State ════════════════════════════════════ */
     private User     currentUser;
+    private MainShellController shell;
     private RoomData room;
     private final AuctionService auctionService = AuctionService.getInstance();
     private final ServerClient   serverClient   = ServerClient.getInstance();
-    /** Listener nhận BID_UPDATE từ Server realtime — lưu lại để removeListener khi đóng */
+    /** Listener nhận tin realtime từ server — lưu lại để gỡ khi rời màn hình */
     private Consumer<Message> messageListener;
     private Timeline countdownTimer;
     private boolean  snipeBannerShown = false;
@@ -176,59 +170,51 @@ public class BiddingRoomController implements DashboardController {
     @Override
     public void setCurrentUser(User user) { this.currentUser = user; }
 
-    /** Gọi sau setCurrentUser() để truyền dữ liệu phiên và render UI */
+    @Override
+    public void setShell(MainShellController shell) { this.shell = shell; }
+
+    /** Nhận dữ liệu phòng đấu giá và khởi động render UI */
     public void setRoom(RoomData data) {
         this.room = data;
         System.out.println("[BiddingRoom] setRoom — auctionId=" + data.auctionId
                 + " currentUser=" + (currentUser != null ? currentUser.getId() : "NULL"));
 
-        // Đăng ký nhận BID_UPDATE realtime từ Server
         messageListener = this::handleServerMessage;
         serverClient.addMessageListener(messageListener);
 
         Platform.runLater(this::populateUI);
     }
 
-    /**
-     * Xử lý Message push từ Server — cập nhật UI realtime khi có bid mới từ người khác.
-     * Được gọi bởi ServerClient listener thread → phải dùng Platform.runLater để update JavaFX.
-     */
+    /** Xử lý tin push từ server: cập nhật giá realtime khi có bid mới từ người khác */
     private void handleServerMessage(Message msg) {
         if (msg.getType() == MessageType.BID_UPDATE) {
-            // Payload là Auction mới nhất với giá cập nhật
             if (msg.getPayload() instanceof com.bidvault.model.Auction updatedAuction) {
                 if (!updatedAuction.getAuctionId().equals(room.auctionId)) return;
 
-                // Lấy giá mới từ Auction
                 long newPrice = (long) updatedAuction.getCurrentPriceRaw();
                 String bidderId = msg.getSenderId();
 
-                // Không tự cập nhật bid của chính mình (đã xử lý trong placeBid)
-                boolean isMyBid = currentUser != null && currentUser.getId().equals(bidderId);
+                boolean isMyBid = currentUser != null
+                        && (currentUser.getId().equals(bidderId)
+                        || currentUser.getUsername().equals(bidderId));
 
+                String bidderName = msg.getSenderId() != null ? msg.getSenderId() : "Bidder";
                 Platform.runLater(() -> {
-                    // bidderName = username Server gửi trong senderId
-                    String bidderName = msg.getSenderId() != null ? msg.getSenderId() : "Unknown";
-                    Platform.runLater(() -> {
-                        room.currentPrice = newPrice;
-                        if (!isMyBid) {
-                            String nm   = bidderName;
-                            String init = nm.substring(0, Math.min(2, nm.length())).toUpperCase();
-                            BidEntry entry = new BidEntry(
-                                    nm, init, "#0C447C22", "#85B7EB",
-                                    newPrice, "vừa xong", false);
-                            applyBidToUI(newPrice, entry);
-                            // Push thông báo hệ thống
-                            MainShellController.pushNotification(
-                                    nm + " vừa đặt " + String.format("%,.0f₫", (double)newPrice)
-                                            + " trong phiên [" + room.itemName + "]");
-                        }
-                        System.out.println("[BiddingRoom] Realtime: " + bidderName + " đặt " + newPrice);
-                    });
+                    room.currentPrice = newPrice;
+                    if (!isMyBid) {
+                        String init = bidderName.substring(0, Math.min(2, bidderName.length())).toUpperCase();
+                        BidEntry entry = new BidEntry(
+                                bidderName, init, UI.AVATAR_BG_OTHER, UI.AVATAR_FG_OTHER,
+                                newPrice, "vừa xong", false);
+                        applyBidToUI(newPrice, entry);
+                        MainShellController.pushNotification(
+                                bidderName + " vừa đặt " + String.format("%,.0f₫", (double) newPrice)
+                                        + " trong phiên [" + room.itemName + "]");
+                    }
+                    System.out.println("[BiddingRoom] Realtime: " + bidderName + " đặt " + newPrice);
                 });
             }
         } else if (msg.getType() == MessageType.AUCTION_STATUS_CHANGE) {
-            // Phiên kết thúc → thông báo UI
             Platform.runLater(() -> {
                 System.out.println("[BiddingRoom] Trạng thái phiên thay đổi: " + msg.getPayload());
             });
@@ -236,26 +222,27 @@ public class BiddingRoomController implements DashboardController {
     }
 
     /* ══ initialize() ════════════════════════════ */
+    /** Khởi tạo đồng hồ hệ thống và cấu hình biểu đồ; setRoom() sẽ gọi populateUI() sau */
     @FXML
     public void initialize() {
         updateClock();
         setupChart();
-        // KHÔNG gọi loadStubData() ở đây
-        // setRoom() sẽ được gọi sau initialize() và trigger populateUI()
     }
 
+    /** Tải lại toàn bộ UI từ dữ liệu room hiện tại */
     @FXML
     private void onReload() {
         if (room != null) Platform.runLater(this::populateUI);
     }
 
-
-    /* ── Clock ──────────────────────────────── */
+    /* ── Đồng hồ hệ thống ──────────────────────── */
+    /** Cập nhật nhãn giờ hiện tại lên góc màn hình */
     private void updateClock() {
         lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
     }
 
-    /* ══ Stub data ════════════════════════════════ */
+    /* ══ Dữ liệu stub (dùng để test UI offline) ══════════════════════ */
+    /** Điền dữ liệu giả vào room để test giao diện mà không cần server */
     private void loadStubData() {
         RoomData d = new RoomData();
         d.auctionId     = "AUC-2024-001";
@@ -282,18 +269,16 @@ public class BiddingRoomController implements DashboardController {
         populateUI();
     }
 
-    /* ══ Populate UI ══════════════════════════════ */
+    /* ══ Render toàn bộ UI từ room ══════════════════════════════════ */
+    /** Điền tất cả thành phần UI từ dữ liệu room; gọi sau setRoom() hoặc reload */
     private void populateUI() {
         if (room == null) return;
 
-        // Top bar
         lblAuctionName.setText(room.itemName);
         lblAuctionId.setText("#" + room.auctionId + " · " + room.sellerName);
 
-        // Price hero
         refreshPriceHero();
 
-        // Stats
         lblBidCount.setText(String.valueOf(room.bidCount));
         lblViewers.setText(String.valueOf(room.viewers));
         lblViewersBadge.setText("● " + room.viewers + " người xem");
@@ -302,31 +287,24 @@ public class BiddingRoomController implements DashboardController {
         if (lblStartPrice != null) lblStartPrice.setText(formatPrice(room.startPrice));
         if (lblEndTime != null) lblEndTime.setText(room.secondsRemaining > 0 ? "Còn " + formatDuration(room.secondsRemaining) : "Đã kết thúc");
 
-        // Countdown
         startCountdown(room.secondsRemaining);
-
-        // Chart
         renderChart(room.priceHistory);
-
-        // Leaderboard
         renderLeaderboard();
 
-        // Feed
         room.bidHistory.forEach(b -> addFeedItem(b, false));
         lblFeedCount.setText(room.bidCount + " bid");
 
-        // Description
         if (lblItemDescription != null) {
             String desc = (room.itemDescription != null && !room.itemDescription.isBlank())
                     ? room.itemDescription : "Chưa có mô tả sản phẩm.";
             lblItemDescription.setText(desc);
         }
 
-        // Bottom bar
         refreshMinHint();
         applyStateUI();
     }
 
+    /** Lấy nhãn danh mục sản phẩm của phiên từ DB; trả về "-" nếu không tìm được */
     private String resolveCategoryLabel() {
         if (room == null || room.auctionId == null) return "-";
         try {
@@ -345,13 +323,15 @@ public class BiddingRoomController implements DashboardController {
         }
     }
 
+    /** Định dạng số giây thành chuỗi dạng "Xg Yp" hoặc "Yp" */
     private String formatDuration(long seconds) {
         long h = seconds / 3600;
         long m = (seconds % 3600) / 60;
         return h > 0 ? h + "g " + m + "p" : m + "p";
     }
 
-    /* ── Price hero ─────────────────────────────── */
+    /* ── Khối giá chính ─────────────────────────── */
+    /** Cập nhật giá hiện tại và chênh lệch so với giá khởi điểm */
     private void refreshPriceHero() {
         lblCurrentPrice.setText(formatPrice(room.currentPrice));
         long delta = room.currentPrice - room.startPrice;
@@ -360,6 +340,7 @@ public class BiddingRoomController implements DashboardController {
                 + " · " + room.bidCount + " lượt bid");
     }
 
+    /** Cập nhật gợi ý giá tối thiểu và các nút quick-bid */
     private void refreshMinHint() {
         long minBid = room.currentPrice + room.minIncrement;
         lblMinHint.setText("≥ " + formatShort(minBid));
@@ -367,28 +348,31 @@ public class BiddingRoomController implements DashboardController {
         updateQuickButtons();
     }
 
+    /** Hiển thị/ẩn các thành phần tương ứng với vai trò (bidder/seller) và trạng thái phiên */
     private void applyStateUI() {
-        // Kiểm tra role — seller không được đặt giá
-        boolean isSeller = currentUser != null
-                && currentUser.getRole() == com.bidvault.USER_HIERACHY.UserRole.SELLER;
+        // Người dùng được coi là seller nếu có role SELLER hoặc là chủ phiên này
+        boolean isAuctionOwner = currentUser != null && room != null
+                && room.sellerId != null
+                && room.sellerId.equals(currentUser.getId());
+        boolean isSeller = (currentUser != null
+                && currentUser.getRole() == com.bidvault.USER_HIERACHY.UserRole.SELLER)
+                || isAuctionOwner;
 
         if (isSeller) {
-            // Ẩn hoàn toàn bid bar, hiện seller bar
-            if (bidBar    != null) { if (bidBar != null) bidBar.setVisible(false);    if (bidBar != null) bidBar.setManaged(false); }
-            if (sellerBar != null) { if (sellerBar != null) sellerBar.setVisible(true);  if (sellerBar != null) sellerBar.setManaged(true); }
-            // Seller chỉ có thể kết thúc khi phiên đang LIVE
-            if (btnEndAuction != null)
-                btnEndAuction.setDisable(room.state != RoomState.LIVE);
+            if (bidBar    != null) { bidBar.setVisible(false);    bidBar.setManaged(false); }
+            if (sellerBar != null) { sellerBar.setVisible(true);  sellerBar.setManaged(true); }
+            boolean notLive = room.state != RoomState.LIVE;
+            if (btnEndAuction    != null) btnEndAuction.setDisable(notLive);
+            if (btnCancelAuction != null) btnCancelAuction.setDisable(notLive);
         } else {
-            // Bidder: ẩn seller bar, hiện bid bar
-            if (bidBar    != null) { if (bidBar != null) bidBar.setVisible(true);     if (bidBar != null) bidBar.setManaged(true); }
-            if (sellerBar != null) { if (sellerBar != null) sellerBar.setVisible(false); if (sellerBar != null) sellerBar.setManaged(false); }
+            if (bidBar    != null) { bidBar.setVisible(true);     bidBar.setManaged(true); }
+            if (sellerBar != null) { sellerBar.setVisible(false); sellerBar.setManaged(false); }
         }
 
         switch (room.state) {
             case LIVE -> {
-                btnPlaceBid.setDisable(false);
-                btnPlaceBid.setText("Đặt giá");
+                btnPlaceBid.setDisable(isSeller);
+                btnPlaceBid.setText(isSeller ? "Đang chạy" : "Đặt giá");
                 livePill.setVisible(true);
                 livePill.setManaged(true);
             }
@@ -404,14 +388,16 @@ public class BiddingRoomController implements DashboardController {
                 btnAutoBid.setDisable(true);
                 livePill.setVisible(false);
                 livePill.setManaged(false);
-                if (btnEndAuction != null) btnEndAuction.setDisable(true);
+                if (btnEndAuction    != null) btnEndAuction.setDisable(true);
+                if (btnCancelAuction != null) btnCancelAuction.setDisable(true);
                 lblCurrentPrice.getStyleClass().remove("ph-price");
                 lblCurrentPrice.getStyleClass().add("ph-price-ended");
             }
         }
     }
 
-    /* ══ Countdown ════════════════════════════════ */
+    /* ══ Đồng hồ đếm ngược ═══════════════════════ */
+    /** Khởi động Timeline đếm ngược từ totalSecs; kích hoạt anti-snipe và kết thúc tự động */
     private void startCountdown(long totalSecs) {
         if (countdownTimer != null) countdownTimer.stop();
         long[] secsLeft = {totalSecs};
@@ -432,7 +418,7 @@ public class BiddingRoomController implements DashboardController {
             long s = secsLeft[0] % 60;
             String display = String.format("%02d:%02d:%02d", h, m, s);
 
-            // Đổi màu timer khi < 5 phút
+            // Đổi màu timer theo mức độ khẩn cấp: đỏ < 5 phút, vàng < 10 phút
             String timerStyle = secsLeft[0] <= 300
                     ? "-fx-text-fill: #E24B4A;"
                     : secsLeft[0] <= 600
@@ -443,7 +429,6 @@ public class BiddingRoomController implements DashboardController {
                 lblTimer.setText(display);
                 lblTimer.setStyle(timerStyle);
 
-                // Anti-snipe: hiện banner khi còn < SNIPE_THRESHOLD giây
                 if (secsLeft[0] <= SNIPE_THRESHOLD && !snipeBannerShown) {
                     snipeBannerShown = true;
                     lblSnipeMsg.setText(
@@ -458,29 +443,44 @@ public class BiddingRoomController implements DashboardController {
         countdownTimer.play();
     }
 
-    /** Gọi khi có bid mới trong SNIPE_THRESHOLD giây cuối → gia hạn */
+    /** Gia hạn thời gian nếu có bid xuất hiện trong SNIPE_THRESHOLD giây cuối */
     private void extendIfSnipe(long[] secsLeft) {
         if (room.state == RoomState.LIVE && secsLeft[0] <= SNIPE_THRESHOLD) {
             secsLeft[0] += SNIPE_EXTEND;
-            snipeBannerShown = false;     // reset để hiện lại nếu cần
+            snipeBannerShown = false;
         }
     }
 
-    /* ══ Chart ════════════════════════════════════ */
+    /* ══ Biểu đồ giá ═════════════════════════════ */
+    /** Cấu hình biểu đồ: tắt animation, định dạng trục Y theo đơn vị K/M/tỷ */
     private void setupChart() {
         priceChart.setCreateSymbols(false);
         priceChart.setAnimated(false);
         priceChart.setLegendVisible(false);
+
         yAxis.setForceZeroInRange(false);
-        yAxis.setTickMarkVisible(false);
+        yAxis.setTickMarkVisible(true);
         yAxis.setMinorTickVisible(false);
-        yAxis.setTickLabelsVisible(false);
+        yAxis.setTickLabelsVisible(true);
+        yAxis.setTickLabelFormatter(new javafx.util.StringConverter<Number>() {
+            @Override public String toString(Number n) {
+                long v = n.longValue();
+                if (v >= 1_000_000_000L) return String.format("%.1ftỷ", v / 1_000_000_000.0);
+                if (v >= 1_000_000L)     return String.format("%.1fM",   v / 1_000_000.0);
+                if (v >= 1_000L)         return String.format("%.0fK",   v / 1_000.0);
+                return String.valueOf(v);
+            }
+            @Override public Number fromString(String s) { return 0; }
+        });
+
+        xAxis.setLabel("Lượt bid");
         xAxis.setTickMarkVisible(false);
         xAxis.setTickLabelsVisible(false);
     }
 
     private XYChart.Series<String, Number> chartSeries;
 
+    /** Vẽ lại toàn bộ biểu đồ từ danh sách điểm lịch sử giá */
     private void renderChart(List<long[]> history) {
         priceChart.getData().clear();
         chartSeries = new XYChart.Series<>();
@@ -500,19 +500,19 @@ public class BiddingRoomController implements DashboardController {
         });
     }
 
-    /** Thêm 1 điểm mới vào chart sau mỗi bid */
+    /** Thêm một điểm giá mới vào cuối biểu đồ; tự động xóa điểm cũ nếu vượt quá 50 */
     private void addChartPoint(long price) {
         if (chartSeries == null) return;
         chartSeries.getData().add(
                 new XYChart.Data<>(String.valueOf(chartPointIndex++), price)
         );
-        // Giữ tối đa 50 điểm để tránh quá tải
         if (chartSeries.getData().size() > 50) {
             chartSeries.getData().remove(0);
         }
     }
 
     /* ══ Leaderboard ══════════════════════════════ */
+    /** Vẽ lại leaderboard top 4 người đặt giá cao nhất */
     private void renderLeaderboard() {
         leaderGrid.getChildren().clear();
 
@@ -529,6 +529,7 @@ public class BiddingRoomController implements DashboardController {
         }
     }
 
+    /** Tạo một ô card leaderboard cho một người đặt giá theo hạng */
     private VBox buildLeaderCard(int rank, BidEntry entry) {
         VBox card = new VBox(3);
         String cardStyle = "leader-card";
@@ -536,7 +537,6 @@ public class BiddingRoomController implements DashboardController {
         else if (entry.isMine) cardStyle += " leader-card-me";
         card.getStyleClass().addAll(cardStyle.split(" "));
 
-        // Rank row
         HBox rankRow = new HBox(4);
         rankRow.setAlignment(Pos.CENTER_LEFT);
         Label rankLbl = new Label("#" + rank);
@@ -572,6 +572,7 @@ public class BiddingRoomController implements DashboardController {
     }
 
     /* ══ Live feed ════════════════════════════════ */
+    /** Thêm một hàng bid vào đầu danh sách feed; xóa hàng cuối nếu vượt MAX_FEED_ITEMS */
     private void addFeedItem(BidEntry entry, boolean isNew) {
         HBox row = new HBox(8);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -580,7 +581,6 @@ public class BiddingRoomController implements DashboardController {
         else if (entry.isMine)      rowStyle += " feed-item-mine";
         row.getStyleClass().addAll(rowStyle.split(" "));
 
-        // Avatar
         StackPane av = new StackPane();
         av.getStyleClass().add("feed-av");
         av.setStyle("-fx-background-color: " + entry.avatarBg + "; -fx-background-radius: 7;");
@@ -603,14 +603,15 @@ public class BiddingRoomController implements DashboardController {
         row.getChildren().addAll(av, uname, time, amt);
 
         Platform.runLater(() -> {
-            feedList.getChildren().add(0, row);   // thêm vào đầu
+            feedList.getChildren().add(0, row);
             if (feedList.getChildren().size() > MAX_FEED_ITEMS) {
                 feedList.getChildren().remove(feedList.getChildren().size() - 1);
             }
         });
     }
 
-    /* ══ Range filter ══════════════════════════════ */
+    /* ══ Bộ lọc phạm vi biểu đồ ══════════════════ */
+    /** Lọc biểu đồ theo khoảng thời gian: All / 1h / 30m */
     @FXML
     private void onRange(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
@@ -625,15 +626,14 @@ public class BiddingRoomController implements DashboardController {
         int totalPoints = room.priceHistory.size();
 
         if (clicked == range30m) {
-            // Giữ lại 30% điểm cuối (đại diện 30 phút gần nhất)
+            // Lấy 30% điểm cuối, xấp xỉ 30 phút gần nhất
             int keep = Math.max(1, totalPoints * 30 / 100);
             filtered = room.priceHistory.subList(totalPoints - keep, totalPoints);
         } else if (clicked == range1h) {
-            // Giữ lại 60% điểm cuối (đại diện 1 giờ gần nhất)
+            // Lấy 60% điểm cuối, xấp xỉ 1 giờ gần nhất
             int keep = Math.max(1, totalPoints * 60 / 100);
             filtered = room.priceHistory.subList(totalPoints - keep, totalPoints);
         } else {
-            // rangeAll — hiển thị toàn bộ lịch sử giá
             filtered = room.priceHistory;
         }
 
@@ -641,10 +641,10 @@ public class BiddingRoomController implements DashboardController {
     }
 
     /* ══ Auto-bid ══════════════════════════════════ */
+    /** Bật/tắt auto-bid: mở overlay cấu hình nếu chưa bật, tắt ngay nếu đang bật */
     @FXML
     private void onToggleAutoBid() {
         if (!room.autoBidEnabled) {
-            // Chưa bật → mở sheet cấu hình
             txtMaxBid.clear();
             txtIncrement.setText(String.valueOf(room.minIncrement));
             lblAutoErr.setVisible(false);
@@ -652,12 +652,12 @@ public class BiddingRoomController implements DashboardController {
             autoBidOverlay.setVisible(true);
             autoBidOverlay.setManaged(true);
         } else {
-            // Đang bật → tắt
             room.autoBidEnabled = false;
             updateAutoBidBtn();
         }
     }
 
+    /** Xác nhận cấu hình auto-bid: validate input, lưu DB và cập nhật trạng thái nút */
     @FXML
     private void onConfirmAuto() {
         String maxRaw = txtMaxBid.getText().trim().replaceAll("[^0-9]", "");
@@ -681,7 +681,6 @@ public class BiddingRoomController implements DashboardController {
         room.autoBidMax     = max;
         room.autoBidStep    = step;
 
-        // Lưu auto-bid vào DB qua Server (persist qua restart)
         if (room.auctionId != null && currentUser != null) {
             final long finalMax  = max;
             final long finalStep = step;
@@ -693,7 +692,6 @@ public class BiddingRoomController implements DashboardController {
                 req.addParam("maxBid",    (double) finalMax);
                 req.addParam("increment", (double) finalStep);
                 req.setUserId(currentUser.getId());
-                // Gửi qua ServerClient (có Server thì Socket, không thì local)
                 boolean ok = serverClient.saveAutoBid(
                         room.auctionId, currentUser.getId(),
                         (double) finalMax, (double) finalStep);
@@ -706,19 +704,26 @@ public class BiddingRoomController implements DashboardController {
         hideAutoSheet();
     }
 
+    /** Đóng overlay auto-bid mà không lưu */
     @FXML private void onCancelAuto() { hideAutoSheet(); }
+
+    /** Đóng overlay khi click vào vùng nền bên ngoài sheet */
     @FXML private void onAutoOverlayClick(MouseEvent e) {
         if (e.getTarget() == autoBidOverlay) hideAutoSheet();
     }
+
     private void hideAutoSheet() {
         autoBidOverlay.setVisible(false);
         autoBidOverlay.setManaged(false);
     }
+
     private void showAutoErr(String msg) {
         lblAutoErr.setText(msg);
         lblAutoErr.setVisible(true);
         lblAutoErr.setManaged(true);
     }
+
+    /** Cập nhật style nút auto-bid theo trạng thái bật/tắt */
     private void updateAutoBidBtn() {
         Label icon = (Label) btnAutoBid.getGraphic();
         if (room.autoBidEnabled) {
@@ -732,7 +737,8 @@ public class BiddingRoomController implements DashboardController {
         }
     }
 
-    /* ══ Bid sheet ════════════════════════════════ */
+    /* ══ Sheet đặt giá ════════════════════════════ */
+    /** Mở overlay nhập giá; chỉ hoạt động khi phiên đang LIVE */
     @FXML
     private void onOpenBidSheet() {
         System.out.println("[DEBUG] onOpenBidSheet called, state=" + (room != null ? room.state : "room=NULL"));
@@ -749,6 +755,7 @@ public class BiddingRoomController implements DashboardController {
         bidSheetOverlay.setManaged(true);
     }
 
+    /** Tính và cập nhật 3 mức giá nhanh dựa trên giá tối thiểu hiện tại */
     private void updateQuickButtons() {
         long minBid = room.currentPrice + room.minIncrement;
         long[] quicks = {
@@ -761,6 +768,7 @@ public class BiddingRoomController implements DashboardController {
         qb3.setText(formatShort(quicks[2])); qb3.setUserData(quicks[2]);
     }
 
+    /** Điền giá nhanh vào ô nhập khi nhấn một trong các nút quick-bid */
     @FXML
     private void onQuick(javafx.event.ActionEvent e) {
         Button btn = (Button) e.getSource();
@@ -769,14 +777,15 @@ public class BiddingRoomController implements DashboardController {
         }
     }
 
-    /** Alias cho FXML mới dùng onPlaceBid thay vì onOpenBidSheet */
+    /** Alias cho FXML mới — chuyển sang onOpenBidSheet */
     @FXML
     private void onPlaceBid() { onOpenBidSheet(); }
 
-    /** Alias cho FXML mới dùng onQuickBid thay vì onQuick */
+    /** Alias cho FXML mới — chuyển sang onQuick */
     @FXML
     private void onQuickBid(javafx.event.ActionEvent e) { onQuick(e); }
 
+    /** Validate và xác nhận đặt giá; gửi lên server nếu hợp lệ */
     @FXML
     private void onConfirmBid() {
         System.out.println("[DEBUG] onConfirmBid called");
@@ -797,36 +806,39 @@ public class BiddingRoomController implements DashboardController {
         placeBid(amount, true);
     }
 
+    /** Đóng overlay đặt giá mà không xác nhận */
     @FXML private void onCancelBid() { hideBidSheet(); }
+
+    /** Đóng overlay khi click vào vùng nền bên ngoài sheet */
     @FXML private void onOverlayClick(MouseEvent e) {
         if (e.getTarget() == bidSheetOverlay) hideBidSheet();
     }
+
     private void hideBidSheet() {
         bidSheetOverlay.setVisible(false);
         bidSheetOverlay.setManaged(false);
     }
+
     private void showBidErr(String msg) {
         lblBidErr.setText(msg);
         lblBidErr.setVisible(true);
         lblBidErr.setManaged(true);
     }
 
-    /* ══ Place bid (optimistic update) ═══════════ */
+    /* ══ Đặt giá (optimistic update) ═════════════ */
     /**
-     * Cập nhật UI ngay sau khi đặt giá thành công.
-     * isMine = true nếu là bid của người dùng hiện tại.
-     * Trong thực tế: gọi AuctionService.placeBid() trên background thread,
-     * rồi nhận kết quả qua Observer / WebSocket để gọi hàm này.
+     * Thực hiện đặt giá: nếu isMine thì gửi lên server trên background thread,
+     * nếu là bid từ người khác thì cập nhật UI trực tiếp.
      */
     public void placeBid(long amount, boolean isMine) {
-        String myName = (currentUser != null) ? currentUser.getUsername() : "guest";
-        String name   = isMine ? myName : "bidder_unknown";
+        String myName = (currentUser != null) ? currentUser.getUsername() : "";
+        String name   = isMine ? myName : "Bidder";
         String init   = name.substring(0, Math.min(2, name.length())).toUpperCase();
 
         BidEntry entry = new BidEntry(
                 name, init,
-                isMine ? "#3B6D1118" : "#0C447C22",
-                isMine ? "#97C459"   : "#85B7EB",
+                isMine ? UI.AVATAR_BG_MINE : UI.AVATAR_BG_OTHER,
+                isMine ? UI.AVATAR_FG_MINE : UI.AVATAR_FG_OTHER,
                 amount, "vừa xong", isMine
         );
 
@@ -837,12 +849,10 @@ public class BiddingRoomController implements DashboardController {
 
         if (isMine && room.auctionId != null && currentUser != null) {
             System.out.println("[BiddingRoom] Starting DB task...");
-            // ── Gọi DB trên background thread ──────────────────
-            Task<Boolean> task = new Task<>() {
+            Task<Response> task = new Task<>() {
                 @Override
-                protected Boolean call() {
-                    // Gọi qua ServerClient: nếu có Server → Socket, không thì local
-                    return serverClient.placeBid(
+                protected Response call() {
+                    return serverClient.placeBidResponse(
                             room.auctionId,
                             currentUser.getId(),
                             (double) amount
@@ -851,34 +861,42 @@ public class BiddingRoomController implements DashboardController {
             };
 
             task.setOnSucceeded(e -> {
-                if (task.getValue()) {
-                    // DB lưu thành công → cập nhật UI
-                    applyBidToUI(amount, entry);
+                Response response = task.getValue();
+                if (response != null && response.isSuccess()) {
+                    if (response.getData() instanceof com.bidvault.model.Auction updated) {
+                        long acceptedPrice = (long) updated.getCurrentPriceRaw();
+                        entry.amount = acceptedPrice;
+                        syncRoomFromAuction(updated);
+                        applyAcceptedBidToUI(entry);
+                    } else {
+                        // Server thành công nhưng không trả về Auction — dùng giá client-side
+                        room.currentPrice = amount;
+                        applyBidToUI(amount, entry);
+                    }
                 } else {
-                    // Không thành công (lỗi logic)
-                    Platform.runLater(() ->
-                            showBidErr("Đặt giá thất bại. Vui lòng thử lại.")
-                    );
+                    String message = response != null && response.getMessage() != null
+                            ? response.getMessage()
+                            : "Đặt giá thất bại. Vui lòng thử lại.";
+                    showBidFailure(message);
                 }
             });
 
             task.setOnFailed(e -> {
-                // Lỗi exception (giá thấp, phiên đóng...)
-                String msg = task.getException() != null
-                        ? task.getException().getMessage()
+                Throwable ex = task.getException();
+                String msg = (ex != null && ex.getMessage() != null)
+                        ? ex.getMessage()
                         : "Lỗi không xác định";
-                Platform.runLater(() -> showBidErr(msg));
+                showBidFailure(msg);
             });
 
             new Thread(task, "place-bid").start();
 
         } else {
-            // Bid từ người khác (realtime feed) → cập nhật UI trực tiếp
             applyBidToUI(amount, entry);
         }
     }
 
-    /** Cập nhật toàn bộ UI sau khi bid được chấp nhận */
+    /** Cập nhật giá, lịch sử bid, biểu đồ và feed sau khi nhận bid mới (từ mình hoặc người khác) */
     private void applyBidToUI(long amount, BidEntry entry) {
         room.currentPrice = amount;
         room.bidCount++;
@@ -902,7 +920,51 @@ public class BiddingRoomController implements DashboardController {
         });
     }
 
-    /* ══ Navigation ══════════════════════════════ */
+    /** Đồng bộ trạng thái room từ đối tượng Auction trả về bởi server */
+    private void syncRoomFromAuction(com.bidvault.model.Auction updated) {
+        room.currentPrice = (long) updated.getCurrentPriceRaw();
+        room.bidCount = updated.getBidCount();
+        if (updated.getStatus() != null) {
+            room.state = switch (updated.getStatus()) {
+                case RUNNING -> RoomState.LIVE;
+                case OPEN -> RoomState.OPEN;
+                default -> RoomState.ENDED;
+            };
+        }
+    }
+
+    /** Cập nhật UI sau khi server xác nhận bid của người dùng hiện tại thành công */
+    private void applyAcceptedBidToUI(BidEntry entry) {
+        room.bidHistory.add(0, entry);
+        for (int i = 1; i < room.bidHistory.size(); i++) {
+            BidEntry old = room.bidHistory.get(i);
+            if (old.timeAgo.equals("vừa xong")) old.timeAgo = "1p";
+        }
+
+        room.priceHistory.add(new long[]{chartPointIndex, room.currentPrice});
+        addChartPoint(room.currentPrice);
+
+        refreshPriceHero();
+        refreshMinHint();
+        renderLeaderboard();
+        addFeedItem(entry, true);
+        lblBidCount.setText(String.valueOf(room.bidCount));
+        lblFeedCount.setText(room.bidCount + " bid");
+    }
+
+    /** Hiển thị thông báo lỗi trong overlay đặt giá */
+    private void showBidFailure(String message) {
+        Platform.runLater(() -> {
+            lblBidErr.setText(message);
+            lblBidErr.setVisible(true);
+            lblBidErr.setManaged(true);
+            bidSheetOverlay.setVisible(true);
+            bidSheetOverlay.setManaged(true);
+        });
+    }
+
+    /* ══ Điều hướng ══════════════════════════════ */
+    /** Bật/tắt hiển thị mô tả sản phẩm */
     @FXML
     private void onToggleDescription() {
         if (descContentBox == null || btnToggleDesc == null) return;
@@ -912,6 +974,7 @@ public class BiddingRoomController implements DashboardController {
         btnToggleDesc.setText(visible ? "Xem thêm" : "Thu gọn");
     }
 
+    /** Kết thúc phiên với người thắng — chỉ seller được dùng */
     @FXML
     private void onEndAuction() {
         if (room == null || room.auctionId == null) return;
@@ -925,10 +988,8 @@ public class BiddingRoomController implements DashboardController {
             if (btn == javafx.scene.control.ButtonType.OK) {
                 new Thread(() -> {
                     try {
-                        // Gọi AuctionService để đóng phiên
                         AuctionService.getInstance().finishAuction(room.auctionId);
                         javafx.application.Platform.runLater(() -> {
-                            // Broadcast trạng thái mới đến tất cả client
                             room.state = RoomState.ENDED;
                             applyStateUI();
                             javafx.scene.control.Alert done = new javafx.scene.control.Alert(
@@ -948,45 +1009,77 @@ public class BiddingRoomController implements DashboardController {
         });
     }
 
+    /** Hủy phiên đấu giá — không có người thắng, không có giao dịch */
+    @FXML
+    private void onCancelAuction() {
+        if (room == null || room.auctionId == null) return;
+
+        javafx.scene.control.Alert confirm = new javafx.scene.control.Alert(
+                javafx.scene.control.Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Dừng phiên");
+        confirm.setHeaderText("Dừng phiên: " + room.itemName + "?");
+        confirm.setContentText("Phiên sẽ bị hủy — không có người thắng, không có giao dịch nào.");
+        confirm.showAndWait().ifPresent(btn -> {
+            if (btn == javafx.scene.control.ButtonType.OK) {
+                new Thread(() -> {
+                    try {
+                        AuctionService.getInstance().cancelAuction(room.auctionId);
+                        javafx.application.Platform.runLater(() -> {
+                            room.state = RoomState.ENDED;
+                            applyStateUI();
+                            new javafx.scene.control.Alert(
+                                    javafx.scene.control.Alert.AlertType.INFORMATION,
+                                    "Phiên đấu giá đã bị dừng.").showAndWait();
+                        });
+                    } catch (Exception e) {
+                        javafx.application.Platform.runLater(() ->
+                                new javafx.scene.control.Alert(
+                                        javafx.scene.control.Alert.AlertType.ERROR,
+                                        "Lỗi: " + e.getMessage()).showAndWait()
+                        );
+                    }
+                }, "cancel-auction").start();
+            }
+        });
+    }
+
+    /** Gỡ listener realtime, dừng timer và quay về Dashboard */
     @FXML
     private void onBack() {
-        // Hủy listener realtime trước khi rời màn hình
         if (messageListener != null) {
             serverClient.removeMessageListener(messageListener);
             messageListener = null;
         }
         stopAll();
         try {
-            // Navigate back — nếu MainShell thì dùng shell, không thì fallback
-            Stage stage = (Stage) lblClock.getScene().getWindow();
-            // Try load MainShell
-            try {
-                FXMLLoader shellLoader = new FXMLLoader(getClass().getResource("/fxml/MainShell.fxml"));
-                Parent shellRoot = shellLoader.load();
-                MainShellController shell = shellLoader.getController();
-                shell.setCurrentUser(currentUser);
-                stage.setScene(new Scene(shellRoot, stage.getWidth(), stage.getHeight()));
-            } catch (Exception ex2) {
+            if (shell != null) {
+                shell.loadScreen("/fxml/Dashboard.fxml");
+            } else {
                 FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Dashboard.fxml"));
                 Parent root = loader.load();
                 Object ctrl = loader.getController();
                 if (ctrl instanceof DashboardController dc && currentUser != null) dc.setCurrentUser(currentUser);
+                Stage stage = (Stage) lblClock.getScene().getWindow();
                 stage.setScene(new Scene(root, stage.getWidth(), stage.getHeight()));
             }
         } catch (Exception ex) { ex.printStackTrace(); }
     }
 
+    /** Dừng tất cả animation đang chạy (countdown timer) */
     private void stopAll() {
         if (countdownTimer != null) countdownTimer.stop();
     }
 
+    /** Gọi khi cửa sổ đóng để giải phóng tài nguyên */
     public void onClose() { stopAll(); }
 
-    /* ══ Helpers ══════════════════════════════════ */
+    /* ══ Hàm tiện ích ════════════════════════════ */
+    /** Định dạng giá theo locale Việt Nam, ví dụ: 32.500.000đ */
     private String formatPrice(long price) {
         return FMT.format(price) + "đ";
     }
 
+    /** Định dạng giá dạng rút gọn: tỷ / M / đ */
     private String formatShort(long price) {
         if (price >= 1_000_000_000L) {
             double v = price / 1_000_000_000.0;

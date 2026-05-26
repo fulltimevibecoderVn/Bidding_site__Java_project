@@ -5,31 +5,49 @@ import com.bidvault.USER_HIERACHY.UserRole;
 import com.bidvault.NETWORKING.ServerClient;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.*;
-import javafx.stage.Popup;
 import javafx.stage.Stage;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Controller cho màn hình shell chính (MainShell.fxml).
+ * Quản lý thanh điều hướng sidebar, topbar và vùng nội dung trung tâm.
+ * Đóng vai trò là điểm trung chuyển giữa các màn hình con trong ứng dụng.
+ */
 public class MainShellController {
 
-    // ── Notification store (in-memory, static) ──
+    /**
+     * Danh sách thông báo in-memory dùng chung toàn ứng dụng (tối đa 50 mục).
+     */
     public static final List<NotifItem> NOTIF_LIST = new ArrayList<>();
 
+    /**
+     * Đại diện cho một thông báo hệ thống.
+     */
     public static class NotifItem {
+
+        /** Nội dung thông báo. */
         public final String message;
+
+        /** Thời gian tạo thông báo (định dạng HH:mm). */
         public final String time;
+
+        /** Trạng thái đã đọc hay chưa. */
         public boolean read;
+
+        /**
+         * Tạo thông báo mới với thời gian hiện tại và trạng thái chưa đọc.
+         *
+         * @param message nội dung thông báo
+         */
         public NotifItem(String message) {
             this.message = message;
             this.time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
@@ -37,41 +55,71 @@ public class MainShellController {
         }
     }
 
-    /** Gọi từ bất kỳ controller nào để đẩy thông báo vào hệ thống. Thread-safe. */
+    /**
+     * Đẩy thông báo mới vào đầu danh sách {@link #NOTIF_LIST}.
+     * Danh sách bị giới hạn tối đa 50 mục; mục cũ nhất sẽ bị xóa nếu vượt giới hạn.
+     * Phương thức này an toàn để gọi từ bất kỳ thread nào.
+     *
+     * @param message nội dung thông báo cần đẩy vào
+     */
     public static void pushNotification(String message) {
         NOTIF_LIST.add(0, new NotifItem(message));
         if (NOTIF_LIST.size() > 50) NOTIF_LIST.remove(NOTIF_LIST.size() - 1);
     }
 
-    private Popup notifPopup;
-
-    // ── Content area ──────────────────────────
+    /** Vùng hiển thị nội dung màn hình con. */
     @FXML private StackPane contentPane;
 
-    // ── Topbar ────────────────────────────────
+    /** Nhãn hiển thị tên người dùng trên topbar. */
     @FXML private Label lblUserName;
+
+    /** Nhãn hiển thị chữ cái đầu của tên người dùng trên topbar. */
     @FXML private Label lblUserInitial;
+
+    /** Nhãn hiển thị vai trò của người dùng trên topbar. */
     @FXML private Label lblUserRole;
+
+    /** Nhãn tiêu đề trang hiện tại trên topbar. */
     @FXML private Label lblPageTitle;
 
-    // ── Sidebar nav buttons ───────────────────
-    // (fx:id từ MainShell.fxml)
+    /** Nút điều hướng đến màn hình danh sách phiên đấu giá. */
     @FXML private Button navAuctions;
+
+    /** Nút điều hướng đến màn hình lịch sử bid. */
     @FXML private Button navHistory;
+
+    /** Nút điều hướng đến màn hình thông báo. */
     @FXML private Button navNotif;
+
+    /** Nút điều hướng đến màn hình tài khoản. */
     @FXML private Button navAccount;
-    @FXML private Button navSeller;       // visible=false by default
-    @FXML private Button navAdminUsers;   // visible=false by default
+
+    /** Nút điều hướng đến màn hình quản lý bán hàng (chỉ Seller/Admin). */
+    @FXML private Button navSeller;
+
+    /** Nút điều hướng đến màn hình quản lý người dùng (chỉ Admin). */
+    @FXML private Button navAdminUsers;
+
+    /** Nút điều hướng đến màn hình quản lý phiên đấu giá (chỉ Admin). */
     @FXML private Button navAdminAuctions;
+
+    /** Nút điều hướng mô đun kiểm duyệt (chỉ Admin). */
     @FXML private Button navAdminMod;
+
+    /** Nút điều hướng mô đun báo cáo (chỉ Admin). */
     @FXML private Button navAdminReports;
 
+    /** Người dùng hiện đang đăng nhập. */
     private User currentUser;
 
+    /**
+     * Thiết lập người dùng hiện tại, cập nhật topbar và tải màn hình mặc định.
+     *
+     * @param user người dùng đã đăng nhập thành công
+     */
     public void setCurrentUser(User user) {
         this.currentUser = user;
 
-        // Topbar user info
         if (lblUserName != null)
             lblUserName.setText(user.getFullName() != null && !user.getFullName().isBlank()
                     ? user.getFullName() : user.getUsername());
@@ -83,12 +131,10 @@ public class MainShellController {
             lblUserInitial.setText(String.valueOf(name.charAt(0)).toUpperCase());
         }
 
-        // Hiện nav Seller
         if (user.getRole() == UserRole.SELLER || user.getRole() == UserRole.ADMIN) {
             if (navSeller != null) { navSeller.setVisible(true); navSeller.setManaged(true); }
         }
 
-        // Hiện nav Admin
         if (user.getRole() == UserRole.ADMIN) {
             if (navAuctions != null) { navAuctions.setVisible(false); navAuctions.setManaged(false); }
             if (navHistory != null) { navHistory.setVisible(false); navHistory.setManaged(false); }
@@ -98,7 +144,6 @@ public class MainShellController {
             if (navAdminReports  != null) { navAdminReports.setVisible(false);  navAdminReports.setManaged(false); }
         }
 
-        // Load màn hình mặc định
         if (user.getRole() == UserRole.ADMIN) {
             loadScreen("/fxml/AdminPanel.fxml");
             setActive(navAdminUsers);
@@ -110,21 +155,42 @@ public class MainShellController {
         }
     }
 
-    // ── Nav handlers (khớp với onAction trong FXML) ───
+    /** Xử lý điều hướng đến màn hình danh sách phiên đấu giá. */
     @FXML private void onNavAuctions()    { setActive(navAuctions);    setTitle("Phiên đấu giá");   loadScreen("/fxml/Dashboard.fxml"); }
+
+    /** Xử lý điều hướng đến màn hình lịch sử bid. */
     @FXML private void onNavHistory()     { setActive(navHistory);     setTitle("Lịch sử bid");     loadScreen("/fxml/History.fxml"); }
-    @FXML private void onNavNotif()       { setActive(navNotif); setTitle("Thông báo"); showNotifPopup(); }
+
+    /** Xử lý điều hướng đến màn hình thông báo. */
+    @FXML private void onNavNotif()       { setActive(navNotif); setTitle("Thông báo"); loadScreen("/fxml/Notifications.fxml"); }
+
+    /** Xử lý điều hướng đến màn hình tài khoản cá nhân. */
     @FXML private void onNavAccount()     { setActive(navAccount);     setTitle("Tài khoản");       loadScreen("/fxml/Profile.fxml"); }
+
+    /** Xử lý điều hướng đến màn hình quản lý bán hàng. */
     @FXML private void onNavSeller()      { setActive(navSeller);      setTitle("Quản lý bán");     loadScreen("/fxml/ManageItems.fxml"); }
+
+    /** Xử lý điều hướng đến màn hình quản lý người dùng (Admin). */
     @FXML private void onNavAdminUsers()  { setActive(navAdminUsers);  setTitle("Người dùng");      loadScreen("/fxml/AdminPanel.fxml"); }
+
+    /** Xử lý điều hướng đến màn hình quản lý phiên đấu giá (Admin). */
     @FXML private void onNavAdminAuctions(){ setActive(navAdminAuctions); setTitle("Phiên đấu giá"); loadScreen("/fxml/AdminAuctions.fxml"); }
+
+    /** Xử lý điều hướng đến mô đun kiểm duyệt (Admin). */
     @FXML private void onNavAdminMod()    { setActive(navAdminUsers);  setTitle("Người dùng");      loadScreen("/fxml/AdminPanel.fxml"); }
+
+    /** Xử lý điều hướng đến mô đun báo cáo (Admin). */
     @FXML private void onNavAdminReports(){ setActive(navAdminUsers);  setTitle("Người dùng");      loadScreen("/fxml/AdminPanel.fxml"); }
 
-    // ── Topbar handlers ───────────────────────
-    @FXML private void onOpenNotif()   { showNotifPopup(); }
+    /** Xử lý mở màn hình thông báo từ topbar. */
+    @FXML private void onOpenNotif()   { setActive(navNotif); setTitle("Thông báo"); loadScreen("/fxml/Notifications.fxml"); }
+
+    /** Xử lý mở màn hình tài khoản từ topbar. */
     @FXML private void onOpenProfile() { setActive(navAccount); setTitle("Tài khoản"); loadScreen("/fxml/Profile.fxml"); }
 
+    /**
+     * Xử lý sự kiện đăng xuất: gọi logout, ngắt kết nối server và quay về màn hình đăng nhập.
+     */
     @FXML private void onLogout() {
         try {
             if (currentUser != null) currentUser.logout();
@@ -138,112 +204,19 @@ public class MainShellController {
         } catch (Exception e) { e.printStackTrace(); }
     }
 
-    // ── Notification popup ───────────────────────────────
-    /** Public accessor cho các controller con gọi vào */
-    public void showNotifPopupPublic() { showNotifPopup(); }
-    private void showNotifPopup() {
-        if (notifPopup != null && notifPopup.isShowing()) {
-            notifPopup.hide();
-            return;
-        }
-
-        VBox container = new VBox(0);
-        container.setStyle(
-                "-fx-background-color: #1C2030; -fx-border-color: #2E3450; " +
-                        "-fx-border-radius: 12; -fx-background-radius: 12; " +
-                        "-fx-effect: dropshadow(gaussian,rgba(0,0,0,0.5),16,0,0,4); " +
-                        "-fx-min-width: 320; -fx-max-width: 320;");
-
-        // Header
-        HBox header = new HBox();
-        header.setPadding(new Insets(14, 16, 12, 16));
-        header.setAlignment(Pos.CENTER_LEFT);
-        Label lblTitle = new Label("Thông báo");
-        lblTitle.setStyle("-fx-text-fill: #e8e4dc; -fx-font-size: 15; -fx-font-weight: bold;");
-        long unread = NOTIF_LIST.stream().filter(n -> !n.read).count();
-        Label badge = new Label(unread > 0 ? String.valueOf(unread) : "");
-        badge.setStyle("-fx-background-color: #EF9F27; -fx-text-fill: white; " +
-                "-fx-font-size: 11; -fx-font-weight: bold; " +
-                "-fx-background-radius: 10; -fx-padding: 1 6 1 6;");
-        badge.setVisible(unread > 0);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        header.getChildren().addAll(lblTitle, spacer, badge);
-
-        // Divider
-        Region sep = new Region();
-        sep.setPrefHeight(1);
-        sep.setStyle("-fx-background-color: #2E3450;");
-
-        // List
-        VBox listBox = new VBox(0);
-        if (NOTIF_LIST.isEmpty()) {
-            Label empty = new Label("Chưa có thông báo nào");
-            empty.setStyle("-fx-text-fill: #8a8fa8; -fx-font-size: 13;");
-            empty.setPadding(new Insets(20, 16, 20, 16));
-            listBox.getChildren().add(empty);
-        } else {
-            for (int i = 0; i < NOTIF_LIST.size(); i++) {
-                NotifItem item = NOTIF_LIST.get(i);
-                HBox row = new HBox(10);
-                row.setPadding(new Insets(10, 16, 10, 16));
-                row.setAlignment(Pos.TOP_LEFT);
-                row.setStyle(item.read
-                        ? "-fx-background-color: transparent;"
-                        : "-fx-background-color: #EF9F2710;");
-
-                Label dot = new Label(item.read ? "  " : "●");
-                dot.setStyle("-fx-text-fill: #EF9F27; -fx-font-size: 10;");
-                dot.setMinWidth(14);
-
-                VBox textBox = new VBox(2);
-                Label msg = new Label(item.message);
-                msg.setStyle("-fx-text-fill: #e8e4dc; -fx-font-size: 13;");
-                msg.setWrapText(true);
-                msg.setMaxWidth(255);
-                Label time = new Label(item.time);
-                time.setStyle("-fx-text-fill: #5a6080; -fx-font-size: 11;");
-                textBox.getChildren().addAll(msg, time);
-
-                row.getChildren().addAll(dot, textBox);
-                NotifItem captured = item;
-                row.setOnMouseClicked(e -> {
-                    captured.read = true;
-                    row.setStyle("-fx-background-color: transparent;");
-                    dot.setText("  ");
-                });
-                listBox.getChildren().add(row);
-
-                if (i < NOTIF_LIST.size() - 1) {
-                    Region div = new Region();
-                    div.setPrefHeight(1);
-                    div.setStyle("-fx-background-color: #23293d;");
-                    listBox.getChildren().add(div);
-                }
-            }
-        }
-
-        ScrollPane scroll = new ScrollPane(listBox);
-        scroll.setFitToWidth(true);
-        scroll.setPrefHeight(Math.min(380, NOTIF_LIST.size() * 62 + 40));
-        scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent; " +
-                "-fx-border-color: transparent;");
-
-        container.getChildren().addAll(header, sep, scroll);
-
-        notifPopup = new Popup();
-        notifPopup.setAutoHide(true);
-        notifPopup.getContent().add(container);
-
-        Stage stage = (Stage) contentPane.getScene().getWindow();
-        double x = stage.getX() + stage.getWidth() - 340;
-        double y = stage.getY() + 60;
-        notifPopup.show(stage, x, y);
-    }
-
-    // ── Public API ────────────────────────────
+    /**
+     * Trả về vùng nội dung trung tâm để các controller khác có thể thao tác trực tiếp.
+     *
+     * @return {@link StackPane} chứa màn hình con đang hiển thị
+     */
     public StackPane getContentPane() { return contentPane; }
 
+    /**
+     * Tải và hiển thị màn hình con theo đường dẫn FXML.
+     * Tự động truyền {@code currentUser} và tham chiếu shell cho controller con nếu phù hợp.
+     *
+     * @param fxmlPath đường dẫn tài nguyên FXML (ví dụ: {@code "/fxml/Dashboard.fxml"})
+     */
     public void loadScreen(String fxmlPath) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
@@ -257,18 +230,58 @@ public class MainShellController {
         }
     }
 
-    // ── Helpers ───────────────────────────────
+    /** CSS style cho nút điều hướng ở trạng thái bình thường. */
+    private static final String NAV_NORMAL =
+            "-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-padding: 10 12;" +
+            " -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px; -fx-alignment: CENTER_LEFT;";
+
+    /** CSS style cho nút điều hướng khi hover. */
+    private static final String NAV_HOVER =
+            "-fx-background-color: #1e293b; -fx-text-fill: #e2e8f0; -fx-padding: 10 12;" +
+            " -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px; -fx-alignment: CENTER_LEFT;";
+
+    /** CSS style cho nút điều hướng khi đang active. */
+    private static final String NAV_ACTIVE =
+            "-fx-background-color: #1d4ed8; -fx-text-fill: #ffffff; -fx-padding: 10 12;" +
+            " -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px; -fx-font-weight: bold; -fx-alignment: CENTER_LEFT;";
+
+    /**
+     * Khởi tạo controller sau khi FXML được nạp.
+     * Gán hiệu ứng hover cho tất cả các nút điều hướng trong sidebar.
+     */
+    @FXML
+    public void initialize() {
+        Button[] allNav = { navAuctions, navHistory, navNotif, navAccount,
+                navSeller, navAdminUsers, navAdminAuctions, navAdminMod, navAdminReports };
+        for (Button b : allNav) {
+            if (b == null) continue;
+            b.setStyle(NAV_NORMAL);
+            b.setOnMouseEntered(e -> { if (!b.getStyle().contains("#1d4ed8")) b.setStyle(NAV_HOVER); });
+            b.setOnMouseExited(e -> { if (!b.getStyle().contains("#1d4ed8")) b.setStyle(NAV_NORMAL); });
+        }
+    }
+
+    /**
+     * Cập nhật tiêu đề trang trên topbar.
+     *
+     * @param title tiêu đề cần hiển thị
+     */
     private void setTitle(String title) {
         if (lblPageTitle != null) lblPageTitle.setText(title);
     }
 
+    /**
+     * Đặt nút được chọn thành trạng thái active và reset tất cả các nút còn lại.
+     *
+     * @param active nút cần được đánh dấu là active
+     */
     private void setActive(Button active) {
         Button[] all = { navAuctions, navHistory, navNotif, navAccount,
                 navSeller, navAdminUsers, navAdminAuctions, navAdminMod, navAdminReports };
         for (Button b : all) {
             if (b == null) continue;
-            b.getStyleClass().removeAll("nav-item-ah-active");
+            b.setStyle(NAV_NORMAL);
         }
-        if (active != null) active.getStyleClass().add("nav-item-ah-active");
+        if (active != null) active.setStyle(NAV_ACTIVE);
     }
 }

@@ -13,16 +13,31 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.stage.Stage;
 
+/**
+ * Controller cho màn hình đăng nhập (Login.fxml).
+ * Xử lý xác thực người dùng thông qua {@link AuthService} và điều hướng đến shell chính sau khi đăng nhập thành công.
+ */
 public class LoginController {
 
-    /* ── FXML — Login.fxml mới ── */
+    /** Trường nhập tên đăng nhập. */
     @FXML private TextField     txtUsername;
+
+    /** Trường nhập mật khẩu. */
     @FXML private PasswordField txtPassword;
+
+    /** Nhãn hiển thị thông báo lỗi. */
     @FXML private Label         lblError;
+
+    /** Nút thực hiện đăng nhập. */
     @FXML private Button        btnLogin;
 
+    /** Dịch vụ xác thực người dùng. */
     private final AuthService authService = AuthService.getInstance();
 
+    /**
+     * Khởi tạo controller sau khi FXML được nạp.
+     * Thiết lập sự kiện nhấn Enter trên các trường nhập liệu và ẩn nhãn lỗi mặc định.
+     */
     @FXML
     public void initialize() {
         if (txtPassword != null) txtPassword.setOnAction(e -> onLogin());
@@ -32,6 +47,10 @@ public class LoginController {
         if (lblError != null) { lblError.setVisible(false); lblError.setManaged(false); }
     }
 
+    /**
+     * Xử lý sự kiện nhấn nút đăng nhập.
+     * Thực hiện xác thực trên background thread, thử lần lượt các vai trò BIDDER, SELLER, ADMIN.
+     */
     @FXML
     private void onLogin() {
         if (txtUsername == null || txtPassword == null) return;
@@ -67,6 +86,9 @@ public class LoginController {
         new Thread(task, "login-thread").start();
     }
 
+    /**
+     * Xử lý sự kiện nhấn nút chuyển sang màn hình đăng ký.
+     */
     @FXML
     private void onRegister() {
         try {
@@ -78,6 +100,11 @@ public class LoginController {
         } catch (Exception ex) { ex.printStackTrace(); }
     }
 
+    /**
+     * Điều hướng đến màn hình shell chính sau khi đăng nhập thành công.
+     *
+     * @param user đối tượng người dùng vừa đăng nhập
+     */
     private void navigateToShell(User user) {
         Platform.runLater(() -> {
             try {
@@ -98,6 +125,11 @@ public class LoginController {
         });
     }
 
+    /**
+     * Lấy tham chiếu đến cửa sổ hiện tại thông qua bất kỳ node FXML nào có sẵn.
+     *
+     * @return đối tượng {@link Stage} hiện tại, hoặc {@code null} nếu không tìm thấy
+     */
     private Stage getStage() {
         if (btnLogin != null && btnLogin.getScene() != null)
             return (Stage) btnLogin.getScene().getWindow();
@@ -110,6 +142,11 @@ public class LoginController {
         return null;
     }
 
+    /**
+     * Hiển thị thông báo lỗi trên nhãn lỗi.
+     *
+     * @param msg nội dung thông báo lỗi; nếu {@code null} sẽ hiển thị "Đã xảy ra lỗi"
+     */
     private void showError(String msg) {
         Platform.runLater(() -> {
             if (lblError != null) {
@@ -120,10 +157,19 @@ public class LoginController {
         });
     }
 
+    /**
+     * Ẩn nhãn thông báo lỗi.
+     */
     private void hideError() {
         if (lblError != null) { lblError.setVisible(false); lblError.setManaged(false); }
     }
 
+    /**
+     * Chuyển đổi trạng thái đang tải của form đăng nhập.
+     * Khi đang tải, các trường nhập liệu và nút đăng nhập bị vô hiệu hóa.
+     *
+     * @param on {@code true} để bật trạng thái tải, {@code false} để tắt
+     */
     private void setLoading(boolean on) {
         Platform.runLater(() -> {
             if (btnLogin  != null) { btnLogin.setDisable(on); btnLogin.setText(on ? "Đang xác thực..." : "Đăng nhập"); }

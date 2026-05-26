@@ -10,20 +10,33 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * AuctionRepository — CRUD bảng auctions trong SQLite.
+ * Xử lý toàn bộ thao tác CRUD với bảng {@code auctions} và {@code bids} trong MySQL.
+ *
+ * <p>Cung cấp các phương thức truy vấn, lưu, cập nhật, xóa phiên đấu giá và
+ * lịch sử đặt giá; đồng thời chuyển đổi {@link ResultSet} thành domain object
+ * {@link Auction} để tầng service sử dụng.</p>
  */
 public class AuctionRepository {
 
+    /** Định dạng datetime dùng khi đọc/ghi cột DATETIME trong MySQL. */
     private static final DateTimeFormatter FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    /** Kết nối JDBC tới database. */
     private final Connection conn;
 
+    /**
+     * Khởi tạo repository, lấy kết nối từ {@link DatabaseManager}.
+     */
     public AuctionRepository() {
         this.conn = DatabaseManager.getInstance().getConnection();
     }
 
-    // ── LẤY TẤT CẢ AUCTIONS ─────────────────────────────────────
+    /**
+     * Lấy toàn bộ phiên đấu giá, sắp xếp theo thời gian tạo mới nhất trước.
+     *
+     * @return danh sách tất cả phiên đấu giá
+     */
     public List<Auction> findAll() {
         List<Auction> list = new ArrayList<>();
         String sql = "SELECT * FROM auctions ORDER BY created_at DESC";
@@ -36,7 +49,12 @@ public class AuctionRepository {
         return list;
     }
 
-    // ── LẤY AUCTIONS ĐANG CHẠY (RUNNING hoặc OPEN) ──────────────
+    /**
+     * Lấy các phiên đang hoạt động (trạng thái RUNNING hoặc OPEN),
+     * sắp xếp theo {@code end_time} tăng dần (phiên sắp hết hạn được ưu tiên trước).
+     *
+     * @return danh sách phiên đang hoạt động
+     */
     public List<Auction> findActive() {
         List<Auction> list = new ArrayList<>();
         String sql = "SELECT * FROM auctions WHERE status IN ('RUNNING','OPEN') ORDER BY end_time ASC";
@@ -49,7 +67,12 @@ public class AuctionRepository {
         return list;
     }
 
-    // ── TÌM THEO ID ─────────────────────────────────────────────
+    /**
+     * Tìm một phiên đấu giá theo ID.
+     *
+     * @param id ID của phiên cần tìm
+     * @return domain object {@link Auction}, hoặc {@code null} nếu không tồn tại
+     */
     public Auction findById(String id) {
         String sql = "SELECT * FROM auctions WHERE id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -62,7 +85,12 @@ public class AuctionRepository {
         return null;
     }
 
-    // ── TÌM THEO ITEM ID ────────────────────────────────────────
+    /**
+     * Tìm phiên đấu giá theo {@code item_id}.
+     *
+     * @param itemId ID của sản phẩm
+     * @return domain object {@link Auction}, hoặc {@code null} nếu item chưa có phiên nào
+     */
     public Auction findByItemId(String itemId) {
         String sql = "SELECT * FROM auctions WHERE item_id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -75,7 +103,12 @@ public class AuctionRepository {
         return null;
     }
 
-    // ── LƯU AUCTION MỚI ─────────────────────────────────────────
+    /**
+     * Chèn một phiên đấu giá mới vào bảng {@code auctions}.
+     *
+     * @param auction domain object cần lưu
+     * @return chính object đầu vào nếu thành công, {@code null} nếu lỗi DB
+     */
     public Auction save(Auction auction) {
         String sql = """
             INSERT INTO auctions(id, item_id, start_time, end_time, status, current_price)
@@ -99,7 +132,13 @@ public class AuctionRepository {
         }
     }
 
-    // ── CẬP NHẬT TRẠNG THÁI VÀ GIÁ ─────────────────────────────
+    /**
+     * Cập nhật trạng thái, giá hiện tại, thời gian kết thúc và người thắng hiện tại của phiên.
+     * Được gọi sau mỗi lần đặt giá thành công hoặc thay đổi trạng thái phiên.
+     *
+     * @param auction domain object chứa dữ liệu cần cập nhật
+     * @return {@code true} nếu cập nhật thành công ít nhất 1 hàng
+     */
     public boolean update(Auction auction) {
         String sql = """
             UPDATE auctions
@@ -120,19 +159,21 @@ public class AuctionRepository {
         }
     }
 
-    // ── LƯU MỘT BID VÀO BẢNG bids ───────────────────────────────
-
-    // ── XÓA AUCTION + BIDS LIÊN QUAN ────────────────────────
+    /**
+     * Xóa phiên đấu giá và toàn bộ bids liên quan.
+     * Thứ tự xóa: xóa bids trước, sau đó xóa auction để tuân thủ ràng buộc khóa ngoại.
+     *
+     * @param auctionId ID phiên cần xóa
+     * @return {@code true} nếu xóa phiên thành công
+     */
     public boolean delete(String auctionId) {
         try {
-            // Xóa bids trước
             try (PreparedStatement ps = conn.prepareStatement(
                     "DELETE FROM bids WHERE auction_id = ?")) {
                 ps.setString(1, auctionId);
                 int bids = ps.executeUpdate();
                 System.out.println("[AuctionRepo] Deleted " + bids + " bids for: " + auctionId);
             }
-            // Xóa auction
             try (PreparedStatement ps = conn.prepareStatement(
                     "DELETE FROM auctions WHERE id = ?")) {
                 ps.setString(1, auctionId);
@@ -146,8 +187,14 @@ public class AuctionRepository {
         }
     }
 
-
-    // ── CẬP NHẬT THỜI GIAN KẾT THÚC ────────────────────────────
+    /**
+     * Cập nhật riêng trường {@code end_time} của một phiên.
+     * Dùng khi Admin gia hạn phiên đấu giá.
+     *
+     * @param auctionId  ID phiên cần cập nhật
+     * @param newEndTime Thời gian kết thúc mới
+     * @return {@code true} nếu cập nhật thành công
+     */
     public boolean updateEndTime(String auctionId, java.time.LocalDateTime newEndTime) {
         String sql = "UPDATE auctions SET end_time = ? WHERE id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -162,8 +209,13 @@ public class AuctionRepository {
         }
     }
 
-
-    // ── XÓA LỊCH SỬ BID CỦA MỘT USER ───────────────────────────
+    /**
+     * Xóa toàn bộ lịch sử đặt giá của một bidder trong bảng {@code bids}.
+     * Dùng khi Admin xóa tài khoản bidder.
+     *
+     * @param bidderId ID của bidder cần xóa lịch sử
+     * @return {@code true} nếu thao tác không gặp lỗi DB
+     */
     public boolean clearBidHistory(String bidderId) {
         String sql = "DELETE FROM bids WHERE bidder_id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -177,9 +229,14 @@ public class AuctionRepository {
         }
     }
 
-
-    // ── LỊCH SỬ BID THEO SELLER (join qua auctions→items) ───────
-    /** Lấy tất cả bid trong các phiên của một seller, kèm tên bidder */
+    /**
+     * Lấy tất cả lượt đặt giá trong các phiên thuộc về một seller.
+     * Sử dụng JOIN qua {@code auctions → items} để lọc theo {@code seller_id};
+     * kèm theo tên bidder từ bảng {@code users}.
+     *
+     * @param sellerId ID của seller
+     * @return danh sách {@link BidRecord} của seller
+     */
     public List<BidRecord> findBidsBySeller(String sellerId) {
         List<BidRecord> list = new ArrayList<>();
         String sql = """
@@ -215,7 +272,14 @@ public class AuctionRepository {
         return list;
     }
 
-    // ── XÓA LỊCH SỬ BID THEO SELLER (xóa bids trong phiên của seller) ──
+    /**
+     * Xóa toàn bộ bids thuộc các phiên của một seller.
+     * Sử dụng subquery: {@code DELETE bids WHERE auction_id IN (auctions của seller)}.
+     * Dùng khi Admin xóa tài khoản seller.
+     *
+     * @param sellerId ID của seller
+     * @return {@code true} nếu thao tác không gặp lỗi DB
+     */
     public boolean clearBidHistoryForSeller(String sellerId) {
         String sql = """
             DELETE FROM bids
@@ -236,6 +300,16 @@ public class AuctionRepository {
         }
     }
 
+    /**
+     * Ghi nhận một lượt đặt giá: chèn bản ghi vào bảng {@code bids},
+     * đồng thời cập nhật {@code current_price} trong bảng {@code auctions}
+     * và xác nhận lại từ DB để đảm bảo tính nhất quán.
+     *
+     * @param auctionId ID phiên đấu giá
+     * @param bidderId  ID người đặt giá
+     * @param amount    Số tiền đặt giá
+     * @return {@code true} nếu ghi thành công
+     */
     public boolean saveBid(String auctionId, String bidderId, double amount) {
         String bidId = java.util.UUID.randomUUID().toString();
         System.out.println("[AuctionRepo] saveBid — auctionId=" + auctionId
@@ -250,7 +324,6 @@ public class AuctionRepository {
             int rows = ps.executeUpdate();
             System.out.println("[AuctionRepo] bids INSERT rows=" + rows);
 
-            // Cập nhật current_price trong auctions
             try (PreparedStatement upd = conn.prepareStatement(
                     "UPDATE auctions SET current_price = ? WHERE id = ?")) {
                 upd.setDouble(1, amount);
@@ -259,7 +332,7 @@ public class AuctionRepository {
                 System.out.println("[AuctionRepo] auctions UPDATE rows=" + upRows
                         + " current_price=" + amount);
 
-                // Verify: đọc lại từ DB để chắc chắn
+                // Đọc lại để xác nhận current_price đã được ghi đúng vào DB
                 try (PreparedStatement check = conn.prepareStatement(
                         "SELECT current_price FROM auctions WHERE id = ?")) {
                     check.setString(1, auctionId);
@@ -278,8 +351,13 @@ public class AuctionRepository {
         }
     }
 
-
-    // ── LẤY TẤT CẢ BIDS CỦA 1 PHIÊN (kèm username) ─────────────
+    /**
+     * Lấy toàn bộ lịch sử đặt giá của một phiên, join với bảng {@code users}
+     * để lấy tên hiển thị; sắp xếp theo {@code amount} giảm dần (giá cao nhất lên đầu).
+     *
+     * @param auctionId ID phiên cần truy vấn
+     * @return danh sách {@link BidHistoryEntry}
+     */
     public List<BidHistoryEntry> findBidsByAuction(String auctionId) {
         List<BidHistoryEntry> list = new ArrayList<>();
         String sql = """
@@ -309,28 +387,49 @@ public class AuctionRepository {
         return list;
     }
 
-    /** DTO cho 1 lượt bid trong lịch sử phiên */
+    /**
+     * DTO đại diện cho một lượt đặt giá trong lịch sử phiên, dùng để hiển thị trên UI.
+     */
     public static class BidHistoryEntry {
+        /** Tên hiển thị của người đặt giá (fullName ưu tiên, fallback về username). */
         public final String username;
+        /** Số tiền đã đặt. */
         public final double amount;
+        /** Timestamp của lượt đặt giá (định dạng "yyyy-MM-dd HH:mm:ss"). */
         public final String timestamp;
 
+        /**
+         * Tạo một entry lịch sử đặt giá.
+         *
+         * @param username  tên hiển thị người đặt giá
+         * @param amount    số tiền đặt
+         * @param timestamp thời điểm đặt giá
+         */
         public BidHistoryEntry(String username, double amount, String timestamp) {
             this.username  = username;
             this.amount    = amount;
             this.timestamp = timestamp;
         }
 
-        /** Format thời gian: "14:32" */
+        /**
+         * Trích phần giờ:phút từ timestamp DB (định dạng "yyyy-MM-dd HH:mm:ss").
+         * Ví dụ: {@code "2024-01-15 14:32:00"} → {@code "14:32"}.
+         *
+         * @return chuỗi giờ:phút, hoặc {@code "—"} nếu timestamp null/lỗi
+         */
         public String formatTime() {
             if (timestamp == null) return "—";
             try {
-                // Format DB: "2024-12-15 14:32:00"
                 return timestamp.substring(11, 16);
             } catch (Exception e) { return "—"; }
         }
 
-        /** Initials: "Nguyen Van A" → "NA" */
+        /**
+         * Tạo chữ viết tắt từ tên người dùng.
+         * Ví dụ: {@code "Nguyen Van A"} → {@code "NA"}.
+         *
+         * @return chuỗi viết tắt 1–2 ký tự in hoa
+         */
         public String initials() {
             if (username == null || username.isBlank()) return "?";
             String[] parts = username.trim().split("\\s+");
@@ -340,7 +439,14 @@ public class AuctionRepository {
         }
     }
 
-    // ── LẤY LỊCH SỬ BID CỦA MỘT USER ───────────────────────────
+    /**
+     * Lấy toàn bộ lịch sử đặt giá của một bidder, join với {@code auctions} và {@code items}
+     * để lấy tên sản phẩm, danh mục, giá hiện tại và trạng thái phiên.
+     * Dùng cho màn hình MyBids và Dashboard.
+     *
+     * @param bidderId ID của bidder cần truy vấn
+     * @return danh sách {@link BidRecord} sắp xếp theo thời gian giảm dần
+     */
     public List<BidRecord> findBidsByUser(String bidderId) {
         List<BidRecord> list = new ArrayList<>();
         String sql = """
@@ -372,7 +478,16 @@ public class AuctionRepository {
         return list;
     }
 
-    // ── MAP ResultSet → Auction ──────────────────────────────────
+    /**
+     * Chuyển đổi một hàng {@link ResultSet} thành domain object {@link Auction}.
+     * Tái tạo trạng thái bằng cách gọi các phương thức transition (start/finish/cancel)
+     * vì {@link Auction} không có setter cho status; đồng thời khôi phục
+     * {@code currentWinnerId} từ DB.
+     *
+     * @param rs ResultSet đang trỏ tới hàng cần đọc
+     * @return domain object {@link Auction} tương ứng
+     * @throws SQLException nếu có lỗi đọc dữ liệu từ ResultSet
+     */
     private Auction mapRow(ResultSet rs) throws SQLException {
         String id           = rs.getString("id");
         String itemId       = rs.getString("item_id");
@@ -389,27 +504,52 @@ public class AuctionRepository {
 
         Auction auction = new Auction(id, itemId, currentPrice, endTime);
 
-        // Restore status
+        // Tái tạo trạng thái domain object bằng các phương thức transition
         if (status == AuctionStatus.RUNNING) auction.start();
         else if (status == AuctionStatus.FINISHED) { auction.start(); auction.finish(); }
         else if (status == AuctionStatus.CANCELED) auction.cancel();
 
-        // Restore currentWinnerId từ DB (quan trọng cho auto-bid engine)
+        // Khôi phục currentWinnerId — cần thiết để auto-bid engine biết ai đang dẫn đầu
         try {
             String winnerId = rs.getString("current_winner_id");
             if (winnerId != null && !winnerId.isBlank()) {
                 auction.setCurrentWinnerId(winnerId);
             }
-        } catch (Exception ignored) {} // cột chưa có → bỏ qua
+        } catch (Exception ignored) {} // cột có thể chưa tồn tại trong schema cũ
 
         return auction;
     }
 
-    // ── Inner class: kết quả bid cho UI ─────────────────────────
+    /**
+     * DTO tổng hợp thông tin một lượt đặt giá kèm thông tin phiên và sản phẩm, dùng cho UI.
+     */
     public static class BidRecord {
-        public final String auctionId, itemName, category, status, timestamp;
-        public final double myBid, currentPrice;
+        /** ID phiên đấu giá. */
+        public final String auctionId;
+        /** Tên sản phẩm. */
+        public final String itemName;
+        /** Danh mục sản phẩm. */
+        public final String category;
+        /** Trạng thái phiên (RUNNING, FINISHED, v.v.). */
+        public final String status;
+        /** Thời điểm đặt giá. */
+        public final String timestamp;
+        /** Giá người dùng đã đặt. */
+        public final double myBid;
+        /** Giá hiện tại cao nhất trong phiên. */
+        public final double currentPrice;
 
+        /**
+         * Tạo một bản ghi đặt giá.
+         *
+         * @param auctionId    ID phiên
+         * @param itemName     tên sản phẩm
+         * @param category     danh mục
+         * @param myBid        giá người dùng đặt
+         * @param currentPrice giá cao nhất hiện tại
+         * @param status       trạng thái phiên
+         * @param timestamp    thời điểm đặt giá
+         */
         public BidRecord(String auctionId, String itemName, String category,
                          double myBid, double currentPrice,
                          String status, String timestamp) {
@@ -422,7 +562,12 @@ public class AuctionRepository {
             this.timestamp    = timestamp;
         }
 
-        // Đang dẫn đầu nếu giá của mình = giá hiện tại và phiên chưa kết thúc
+        /**
+         * Kiểm tra user có đang dẫn đầu không.
+         * Điều kiện: giá đặt bằng giá hiện tại cao nhất VÀ phiên đang RUNNING.
+         *
+         * @return {@code true} nếu user đang dẫn đầu
+         */
         public boolean isLeading() {
             return myBid >= currentPrice && "RUNNING".equals(status);
         }

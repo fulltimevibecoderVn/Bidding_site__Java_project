@@ -15,21 +15,40 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 /**
- * ServerClient — kết nối đến AuctionServer qua 2 Socket riêng biệt:
+ * Client-side proxy kết nối đến {@link AuctionServer} qua hai socket riêng biệt.
  *
- *   Socket 1 (rpc):  Client → Server (Request) + Server → Client (Response)
- *                    Dùng cho các lệnh đồng bộ: login, placeBid, getAuctions...
+ * <p>Thiết kế hai kênh giao tiếp:</p>
+ * <ul>
+ *   <li><b>Socket RPC</b>: gửi {@link Request} và nhận {@link Response} đồng bộ
+ *       (login, placeBid, getAuctions...).</li>
+ *   <li><b>Socket Push</b>: nhận {@link Message} server chủ động gửi xuống theo thời gian thực
+ *       (BID_UPDATE, STATUS_CHANGE...) qua thread daemon.</li>
+ * </ul>
  *
- *   Socket 2 (push): Server → Client (Message) chủ động push
- *                    Dùng cho realtime: BID_UPDATE, STATUS_CHANGE...
+ * <p>Tách hai socket tránh xung đột stream giữa {@link #sendRequest(Request)}
+ * và thread lắng nghe push. Nếu không kết nối được server, tự động chuyển sang
+ * <b>LOCAL mode</b>: gọi trực tiếp {@link AuctionService} và {@link AuthService}
+ * mà không qua mạng.</p>
  *
- * Tách 2 socket tránh xung đột stream giữa sendRequest() và listener thread.
- * Nếu không kết nối được Server → fallback về LOCAL mode (gọi Service trực tiếp).
+ * <p>Singleton Pattern: truy cập qua {@link #getInstance()}.</p>
+ *
+ * @see AuctionServer
+ * @see Request
+ * @see Response
+ * @see Message
  */
 public class ServerClient {
 
     // ── Singleton ────────────────────────────────────────────────
-    private static volatile ServerClient instance; // volatile cho Double-Checked Locking
+
+    /** Instance duy nhất, volatile để đảm bảo Double-Checked Locking an toàn. */
+    private static volatile ServerClient instance;
+
+    /**
+     * Lấy instance duy nhất của {@code ServerClient}.
+     *
+     * @return Instance singleton của {@code ServerClient}
+     */
     public static ServerClient getInstance() {
         if (instance == null) {
             synchronized (ServerClient.class) {
@@ -39,37 +58,64 @@ public class ServerClient {
         return instance;
     }
 
-    // ── Socket 1: RPC (Request ↔ Response) ──────────────────────
-    private Socket           rpcSocket;
+    // ── Socket RPC (Request ↔ Response) ─────────────────────────
+
+    /** Socket kênh RPC — gửi Request và nhận Response đồng bộ. */
+    private Socket             rpcSocket;
+
+    /** Luồng ghi object ra RPC socket. */
     private ObjectOutputStream rpcOut;
+
+    /** Luồng đọc object từ RPC socket. */
     private ObjectInputStream  rpcIn;
 
-    // ── Socket 2: Push (Message từ Server) ──────────────────────
-    private Socket           pushSocket;
-    private ObjectInputStream  pushIn;
+    // ── Socket Push (Message từ Server) ─────────────────────────
 
+    /** Socket kênh push — nhận Message server chủ động gửi xuống. */
+    private Socket            pushSocket;
+
+    /** Luồng đọc object từ push socket. */
+    private ObjectInputStream pushIn;
+
+    /** Trạng thái kết nối hiện tại. */
     private boolean connected = false;
 
     // ── Listener realtime ────────────────────────────────────────
+
+    /**
+     * Danh sách listener nhận {@link Message} từ push socket.
+     * Dùng {@link CopyOnWriteArrayList} để an toàn khi thêm/xóa listener từ nhiều thread.
+     */
     private final List<Consumer<Message>> messageListeners = new CopyOnWriteArrayList<>();
 
     // ── Local fallback ───────────────────────────────────────────
+
+    /** Service đấu giá dùng cho LOCAL mode khi không kết nối được server. */
     private final AuctionService localAuctionService = AuctionService.getInstance();
+
+    /** Service xác thực dùng cho LOCAL mode khi không kết nối được server. */
     private final AuthService    localAuthService    = AuthService.getInstance();
 
+    /** Constructor private — chỉ tạo qua {@link #getInstance()}. */
     private ServerClient() {}
 
-    // ── Kết nối ─────────────────────────────────────────────────
-
+    /**
+     * Kết nối đến server tại địa chỉ và cổng chỉ định.
+     *
+     * <p>Khởi tạo socket RPC (cổng {@code port}) và socket push (cổng {@code port + 1}),
+     * sau đó khởi động thread lắng nghe push. Nếu thất bại, tự chuyển sang LOCAL mode.</p>
+     *
+     * @param host Địa chỉ IP hoặc hostname của server
+     * @param port Cổng RPC của server (push port = port + 1)
+     * @return {@code true} nếu kết nối thành công, {@code false} nếu thất bại (LOCAL mode)
+     */
     public boolean connect(String host, int port) {
         try {
-            // Socket 1: RPC
             rpcSocket = new Socket(host, port);
             rpcOut = new ObjectOutputStream(rpcSocket.getOutputStream());
             rpcOut.flush();
             rpcIn  = new ObjectInputStream(rpcSocket.getInputStream());
 
-            // Socket 2: Push (cổng port+1)
             pushSocket = new Socket(host, port + 1);
             pushIn = new ObjectInputStream(pushSocket.getInputStream());
 
@@ -85,13 +131,28 @@ public class ServerClient {
         }
     }
 
+    /**
+     * Kết nối đến server mặc định ({@code localhost} trên cổng {@link AuctionServer#PORT}).
+     *
+     * @return {@code true} nếu kết nối thành công
+     */
     public boolean connect() { return connect("localhost", AuctionServer.PORT); }
+
+    /**
+     * Kiểm tra trạng thái kết nối đến server.
+     *
+     * @return {@code true} nếu đang kết nối và socket chưa đóng
+     */
     public boolean isConnected() {
         return connected && rpcSocket != null && !rpcSocket.isClosed();
     }
 
-    // ── Push listener thread ─────────────────────────────────────
-
+    /**
+     * Khởi động thread daemon lắng nghe {@link Message} từ push socket.
+     *
+     * <p>Thread đọc liên tục từ {@code pushIn} và phân phát Message đến tất cả listener đã đăng ký.
+     * Tự dừng khi push socket đóng hoặc mất kết nối.</p>
+     */
     private void startPushListener() {
         Thread t = new Thread(() -> {
             System.out.println("[Client] Push listener started.");
@@ -116,8 +177,15 @@ public class ServerClient {
         t.start();
     }
 
-    // ── RPC: gửi Request, nhận Response (synchronized, chỉ 1 thread dùng) ──
-
+    /**
+     * Gửi {@link Request} đến server và chờ {@link Response} (đồng bộ, thread-safe).
+     *
+     * <p>{@code synchronized} đảm bảo chỉ một thread dùng RPC socket tại một thời điểm,
+     * tránh xen lẫn giữa các lệnh gửi đồng thời.</p>
+     *
+     * @param req Request cần gửi
+     * @return Response từ server, hoặc Response lỗi 503 nếu mất kết nối
+     */
     private synchronized Response sendRequest(Request req) {
         try {
             rpcOut.writeObject(req);
@@ -133,8 +201,17 @@ public class ServerClient {
         }
     }
 
-    // ── API public ───────────────────────────────────────────────
-
+    /**
+     * Đăng nhập vào hệ thống.
+     *
+     * <p>Nếu đang kết nối server: gửi Request {@link RequestType#LOGIN}.
+     * LOCAL mode: gọi trực tiếp {@link AuthService#login(String, String, UserRole)}.</p>
+     *
+     * @param username Tên đăng nhập
+     * @param password Mật khẩu
+     * @param role     Vai trò người dùng
+     * @return Response thành công kèm {@link User}, hoặc lỗi 401
+     */
     public Response login(String username, String password, UserRole role) {
         if (isConnected()) {
             Request req = new Request(RequestType.LOGIN);
@@ -149,6 +226,20 @@ public class ServerClient {
         } catch (Exception e) { return Response.error(e.getMessage(), 401); }
     }
 
+    /**
+     * Đăng ký tài khoản mới.
+     *
+     * <p>Nếu đang kết nối server: gửi Request {@link RequestType#REGISTER}.
+     * LOCAL mode: gọi trực tiếp {@link AuthService#register}.</p>
+     *
+     * @param firstName Họ của người dùng
+     * @param lastName  Tên của người dùng
+     * @param email     Địa chỉ email
+     * @param username  Tên đăng nhập
+     * @param password  Mật khẩu
+     * @param role      Vai trò người dùng
+     * @return Response thành công hoặc lỗi
+     */
     public Response register(String firstName, String lastName, String email,
                              String username, String password, UserRole role) {
         if (isConnected()) {
@@ -167,6 +258,11 @@ public class ServerClient {
         } catch (Exception e) { return Response.error(e.getMessage()); }
     }
 
+    /**
+     * Lấy danh sách tất cả phiên đấu giá.
+     *
+     * @return Danh sách {@link Auction}, rỗng nếu có lỗi hoặc không có dữ liệu
+     */
     @SuppressWarnings("unchecked")
     public List<Auction> getAllAuctions() {
         if (isConnected()) {
@@ -178,6 +274,12 @@ public class ServerClient {
         return localAuctionService.getAllAuctions();
     }
 
+    /**
+     * Lấy chi tiết một phiên đấu giá theo ID.
+     *
+     * @param auctionId ID phiên cần lấy
+     * @return Đối tượng {@link Auction} nếu tìm thấy, {@code null} nếu không
+     */
     public Auction getAuctionById(String auctionId) {
         if (isConnected()) {
             Request req = new Request(RequestType.GET_AUCTION_DETAILS);
@@ -189,18 +291,54 @@ public class ServerClient {
         return localAuctionService.getAuctionById(auctionId);
     }
 
+    /**
+     * Đặt giá cho một phiên đấu giá (trả về boolean).
+     *
+     * @param auctionId ID phiên đấu giá
+     * @param bidderId  ID người đặt giá
+     * @param amount    Số tiền đặt giá
+     * @return {@code true} nếu đặt giá thành công
+     */
     public boolean placeBid(String auctionId, String bidderId, double amount) {
+        Response res = placeBidResponse(auctionId, bidderId, amount);
+        return res != null && res.isSuccess();
+    }
+
+    /**
+     * Đặt giá cho một phiên đấu giá (trả về Response đầy đủ).
+     *
+     * <p>LOCAL mode: tự broadcast không qua server.</p>
+     *
+     * @param auctionId ID phiên đấu giá
+     * @param bidderId  ID người đặt giá
+     * @param amount    Số tiền đặt giá
+     * @return Response thành công kèm {@link Auction} đã cập nhật, hoặc lỗi
+     */
+    public Response placeBidResponse(String auctionId, String bidderId, double amount) {
         if (isConnected()) {
             Request req = new Request(RequestType.PLACE_BID);
             req.addParam("auctionId", auctionId);
             req.addParam("amount",    amount);
             req.setUserId(bidderId);
-            Response res = sendRequest(req);
-            return res != null && res.isSuccess();
+            return sendRequest(req);
         }
-        return localAuctionService.placeBid(auctionId, bidderId, amount);
+        try {
+            boolean ok = localAuctionService.placeBid(auctionId, bidderId, amount);
+            if (!ok) return Response.error("Giá phải cao hơn giá hiện tại.");
+            Auction updated = localAuctionService.getAuctionById(auctionId);
+            return Response.ok("Đặt giá thành công!", updated);
+        } catch (Exception e) {
+            return Response.error(e.getMessage());
+        }
     }
 
+    /**
+     * Tạo phiên đấu giá mới cho sản phẩm.
+     *
+     * @param itemId        ID sản phẩm đưa ra đấu giá
+     * @param durationHours Thời lượng phiên tính bằng giờ
+     * @return {@link Auction} vừa tạo, hoặc {@code null} nếu thất bại
+     */
     public Auction createAuction(String itemId, int durationHours) {
         if (isConnected()) {
             Request req = new Request(RequestType.CREATE_AUCTION);
@@ -215,7 +353,15 @@ public class ServerClient {
 
     /**
      * Cập nhật thông tin cá nhân (fullName, email) và tuỳ chọn đổi mật khẩu.
-     * @return Response với data là User đã cập nhật nếu thành công
+     *
+     * <p>Chỉ dùng khi đang kết nối server. Nếu LOCAL mode, dùng overload
+     * {@link #updateProfile(String, String, String, String, String)}.</p>
+     *
+     * @param fullName    Họ tên đầy đủ mới
+     * @param email       Địa chỉ email mới
+     * @param oldPassword Mật khẩu hiện tại (null nếu không đổi mật khẩu)
+     * @param newPassword Mật khẩu mới (null nếu không đổi)
+     * @return Response thành công kèm {@link User} đã cập nhật, hoặc lỗi
      */
     public Response updateProfile(String fullName, String email,
                                   String oldPassword, String newPassword) {
@@ -227,12 +373,21 @@ public class ServerClient {
             if (newPassword != null) req.addParam("newPassword", newPassword);
             return sendRequest(req);
         }
-        // LOCAL fallback — không thể dùng, cần userId từ caller
         return Response.error("Không thể kết nối server");
     }
 
     /**
-     * Overload cho LOCAL mode — truyền userId trực tiếp.
+     * Cập nhật thông tin cá nhân ở LOCAL mode (truyền userId trực tiếp).
+     *
+     * <p>Nếu đang kết nối server, ủy quyền cho
+     * {@link #updateProfile(String, String, String, String)}.</p>
+     *
+     * @param userId      ID người dùng cần cập nhật
+     * @param fullName    Họ tên đầy đủ mới
+     * @param email       Địa chỉ email mới
+     * @param oldPassword Mật khẩu hiện tại (null nếu không đổi)
+     * @param newPassword Mật khẩu mới (null nếu không đổi)
+     * @return Response thành công hoặc lỗi
      */
     public Response updateProfile(String userId, String fullName, String email,
                                   String oldPassword, String newPassword) {
@@ -247,6 +402,18 @@ public class ServerClient {
                 : Response.error("Cập nhật thất bại");
     }
 
+    /**
+     * Lưu cài đặt auto-bid cho người dùng trong một phiên đấu giá.
+     *
+     * <p>Nếu đang kết nối server: gửi Request {@link RequestType#SET_AUTO_BID}.
+     * LOCAL mode: lưu trực tiếp vào DB qua {@link com.bidvault.DATA.AutoBidRepository}.</p>
+     *
+     * @param auctionId ID phiên đấu giá
+     * @param bidderId  ID người dùng đặt auto-bid
+     * @param maxBid    Giá tối đa sẵn sàng trả
+     * @param increment Bước tăng giá mỗi lần auto-bid
+     * @return {@code true} nếu lưu thành công
+     */
     public boolean saveAutoBid(String auctionId, String bidderId,
                                double maxBid, double increment) {
         if (isConnected()) {
@@ -263,25 +430,37 @@ public class ServerClient {
                 .save(auctionId, bidderId, maxBid, increment);
     }
 
-    // ── Listener management ──────────────────────────────────────
-
+    /**
+     * Đăng ký listener nhận {@link Message} push từ server theo thời gian thực.
+     *
+     * @param listener Consumer xử lý Message nhận được
+     */
     public void addMessageListener(Consumer<Message> listener) {
         messageListeners.add(listener);
     }
 
+    /**
+     * Hủy đăng ký listener nhận Message push.
+     *
+     * @param listener Consumer cần gỡ bỏ
+     */
     public void removeMessageListener(Consumer<Message> listener) {
         messageListeners.remove(listener);
     }
 
-    // ── Disconnect ───────────────────────────────────────────────
-
+    /**
+     * Ngắt kết nối khỏi server và đóng tất cả socket, stream.
+     *
+     * <p>Sau khi gọi, {@link #isConnected()} trả về {@code false} và
+     * các lệnh tiếp theo sẽ chạy ở LOCAL mode.</p>
+     */
     public void disconnect() {
         connected = false;
-        try { if (rpcIn    != null) rpcIn.close();    } catch (IOException ignored) {}
-        try { if (rpcOut   != null) rpcOut.close();   } catch (IOException ignored) {}
-        try { if (rpcSocket!= null) rpcSocket.close();} catch (IOException ignored) {}
-        try { if (pushIn   != null) pushIn.close();   } catch (IOException ignored) {}
-        try { if (pushSocket!=null) pushSocket.close();} catch (IOException ignored) {}
+        try { if (rpcIn     != null) rpcIn.close();     } catch (IOException ignored) {}
+        try { if (rpcOut    != null) rpcOut.close();    } catch (IOException ignored) {}
+        try { if (rpcSocket != null) rpcSocket.close(); } catch (IOException ignored) {}
+        try { if (pushIn    != null) pushIn.close();    } catch (IOException ignored) {}
+        try { if (pushSocket != null) pushSocket.close(); } catch (IOException ignored) {}
         System.out.println("[Client] Đã ngắt kết nối.");
     }
 }

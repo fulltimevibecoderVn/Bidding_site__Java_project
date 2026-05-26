@@ -7,30 +7,44 @@ import java.sql.*;
 import java.util.Properties;
 
 /**
- * DatabaseManager — Singleton quản lý kết nối MySQL.
+ * Quản lý kết nối MySQL theo pattern Singleton.
  *
- * Cấu hình kết nối đọc từ: src/main/resources/db.properties
- *   db.host, db.port, db.name, db.username, db.password
+ * <p>Cấu hình kết nối được đọc từ {@code src/main/resources/db.properties}
+ * với các khóa: {@code db.host}, {@code db.port}, {@code db.name},
+ * {@code db.username}, {@code db.password}. Nếu file không tồn tại,
+ * các giá trị mặc định (localhost/3306/bidvault/root) được sử dụng.</p>
  *
- * Schema:
- *   users    (id, username, password, email, full_name, role, is_banned)
- *   items    (id, name, category, start_price, seller_id, description)
- *   auctions (id, item_id, start_time, end_time, status, current_price, current_winner_id)
- *   bids     (id, auction_id, bidder_id, amount, timestamp)
- *   auto_bids(id, auction_id, bidder_id, max_bid, increment, active)
+ * <p>Schema các bảng được khởi tạo tự động khi lần đầu kết nối:
+ * <ul>
+ *   <li>{@code users}     — id, username, password, email, full_name, role, is_banned</li>
+ *   <li>{@code items}     — id, name, category, start_price, seller_id, description</li>
+ *   <li>{@code auctions}  — id, item_id, start_time, end_time, status, current_price, current_winner_id</li>
+ *   <li>{@code bids}      — id, auction_id, bidder_id, amount, timestamp</li>
+ *   <li>{@code auto_bids} — id, auction_id, bidder_id, max_bid, increment, active</li>
+ * </ul>
+ * </p>
  */
 public class DatabaseManager {
 
+    /** Instance duy nhất của Singleton. */
     private static DatabaseManager instance;
+
+    /** Kết nối JDBC hiện tại tới MySQL. */
     private Connection connection;
 
-    // ── Singleton ──────────────────────────────────────────────────────────
+    /** Khởi tạo kết nối, tạo schema và seed dữ liệu admin mặc định. */
     private DatabaseManager() {
         connect();
         initSchema();
         seedDefaultAdmin();
     }
 
+    /**
+     * Trả về instance duy nhất của {@code DatabaseManager}.
+     * Tạo mới nếu chưa tồn tại.
+     *
+     * @return instance singleton
+     */
     public static DatabaseManager getInstance() {
         if (instance == null) {
             instance = new DatabaseManager();
@@ -38,7 +52,12 @@ public class DatabaseManager {
         return instance;
     }
 
-    // ── Đọc cấu hình từ db.properties ──────────────────────────────────────
+    /**
+     * Đọc cấu hình kết nối từ {@code db.properties} trong classpath.
+     * Nếu file không tồn tại hoặc không đọc được, trả về giá trị mặc định.
+     *
+     * @return {@link Properties} chứa toàn bộ cấu hình kết nối
+     */
     private static Properties loadDbProperties() {
         Properties props = new Properties();
         props.setProperty("db.host",                    "localhost");
@@ -63,7 +82,15 @@ public class DatabaseManager {
         return props;
     }
 
-    // ── Kết nối MySQL ───────────────────────────────────────────────────────
+    /**
+     * Thiết lập kết nối MySQL theo hai bước:
+     * <ol>
+     *   <li>Tạo database nếu chưa tồn tại bằng cách kết nối vào server (không chỉ định DB).</li>
+     *   <li>Kết nối vào database chính với encoding UTF-8.</li>
+     * </ol>
+     *
+     * @throws RuntimeException nếu driver JDBC không tìm thấy hoặc không thể kết nối
+     */
     private void connect() {
         Properties cfg = loadDbProperties();
 
@@ -77,7 +104,6 @@ public class DatabaseManager {
         String tz      = cfg.getProperty("db.serverTimezone");
         String charset = cfg.getProperty("db.characterEncoding");
 
-        // Bước 1: tạo database nếu chưa có
         String baseUrl = String.format(
                 "jdbc:mysql://%s:%s/?useSSL=%s&allowPublicKeyRetrieval=%s&serverTimezone=%s",
                 host, port, useSSL, pubKey, tz);
@@ -93,7 +119,6 @@ public class DatabaseManager {
             System.err.println("[DB] Could not auto-create database: " + e.getMessage());
         }
 
-        // Bước 2: kết nối vào database chính
         String url = String.format(
                 "jdbc:mysql://%s:%s/%s?useSSL=%s&allowPublicKeyRetrieval=%s&serverTimezone=%s&characterEncoding=%s",
                 host, port, dbName, useSSL, pubKey, tz, charset);
@@ -112,7 +137,12 @@ public class DatabaseManager {
         }
     }
 
-    // ── Lấy connection (auto-reconnect nếu mất kết nối) ────────────────────
+    /**
+     * Trả về kết nối JDBC hiện tại.
+     * Nếu kết nối đã đóng hoặc không hợp lệ, tự động kết nối lại trước khi trả về.
+     *
+     * @return {@link Connection} đang hoạt động
+     */
     public Connection getConnection() {
         try {
             if (connection == null || connection.isClosed() || !connection.isValid(2)) {
@@ -125,7 +155,12 @@ public class DatabaseManager {
         return connection;
     }
 
-    // ── Tạo schema ──────────────────────────────────────────────────────────
+    /**
+     * Khởi tạo toàn bộ schema bằng các câu lệnh {@code CREATE TABLE IF NOT EXISTS}.
+     * Được gọi một lần trong constructor ngay sau khi kết nối thành công.
+     *
+     * @throws RuntimeException nếu có lỗi SQL khi tạo bảng
+     */
     private void initSchema() {
         String[] ddl = {
 
@@ -206,7 +241,10 @@ public class DatabaseManager {
         }
     }
 
-    // ── Seed admin mặc định ─────────────────────────────────────────────────
+    /**
+     * Tạo tài khoản admin mặc định ({@code admin}/{@code admin123}) nếu bảng users còn rỗng.
+     * Mật khẩu được hash SHA-256 trước khi lưu vào DB.
+     */
     private void seedDefaultAdmin() {
         try (PreparedStatement ps = connection.prepareStatement("SELECT COUNT(*) FROM users")) {
             ResultSet rs = ps.executeQuery();
@@ -227,7 +265,13 @@ public class DatabaseManager {
         }
     }
 
-    // ── Hash password (SHA-256) ─────────────────────────────────────────────
+    /**
+     * Băm mật khẩu bằng thuật toán SHA-256 và trả về chuỗi hex 64 ký tự.
+     * Nếu thuật toán không khả dụng (không xảy ra trên JVM chuẩn), trả về plain text.
+     *
+     * @param plain mật khẩu gốc (plain text)
+     * @return chuỗi hex SHA-256, hoặc plain text nếu có lỗi
+     */
     public static String hashPassword(String plain) {
         try {
             var md = java.security.MessageDigest.getInstance("SHA-256");
@@ -240,7 +284,10 @@ public class DatabaseManager {
         }
     }
 
-    // ── Đóng kết nối ───────────────────────────────────────────────────────
+    /**
+     * Đóng kết nối JDBC nếu đang mở.
+     * Nên gọi khi ứng dụng tắt để giải phóng tài nguyên.
+     */
     public void close() {
         try {
             if (connection != null && !connection.isClosed()) {

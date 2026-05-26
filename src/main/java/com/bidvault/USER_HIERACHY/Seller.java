@@ -1,224 +1,150 @@
-package com.bidvault.USER_HIERACHY; // Khai báo package chứa các lớp thực thể
+package com.bidvault.USER_HIERACHY;
 
-import com.bidvault.abstract_base_cases.Entity;
-
-import java.util.ArrayList;   // Import ArrayList để dùng cho danh sách sản phẩm
-import java.util.Collections; // Import Collections để bảo vệ danh sách khi trả về
-import java.util.List;        // Import interface List để khai báo kiểu danh sách
-
-// NOTE: Item sẽ được import khi bạn hoàn thiện class đó.
-// import item.Item;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
- * Lớp Seller - đại diện cho người bán trong hệ thống đấu giá.
+ * Lớp Seller — đại diện cho người bán trong hệ thống đấu giá.
  *
  * <p>Kế thừa từ {@link User} và cung cấp các chức năng:</p>
  * <ul>
- *   <li>Tạo và đăng sản phẩm lên hệ thống</li>
- *   <li>Xóa sản phẩm khỏi danh sách</li>
- *   <li>Xem danh sách sản phẩm đang bán</li>
- *   <li>Theo dõi doanh thu từ các phiên đấu giá thành công</li>
+ *   <li>Tạo sản phẩm đưa ra đấu giá ({@link #createItem})</li>
+ *   <li>Xóa sản phẩm khỏi danh sách ({@link #removeItem})</li>
+ *   <li>Theo dõi tổng doanh thu ({@link #addRevenue})</li>
  * </ul>
  *
- * <p>Cây kế thừa:</p>
- * <pre>
- *   Entity → User → Seller
- * </pre>
+ * <p>Cây kế thừa: {@code Entity → User → Seller}</p>
+ *
+ * <p><b>Lưu ý:</b> Các phương thức trong lớp này là prototype OOP phục vụ yêu cầu
+ * học thuật. Trong hệ thống thực, việc tạo/xóa sản phẩm được xử lý qua
+ * {@code ItemRepository} ở tầng DATA.</p>
  *
  * @author Nhóm sinh viên
  * @version 1.0
  * @see User
- * @see Bidder
- * @see Admin
  */
-public class Seller extends User { // Seller kế thừa User, đại diện người bán
-
-    // =========================================================
-    // FIELDS (Thuộc tính riêng của Seller)
-    // =========================================================
+public class Seller extends User {
 
     /**
-     * Danh sách các sản phẩm mà Seller này đang đưa ra để đấu giá.
-     *
-     * <p>Mỗi phần tử là một {@code Item} (Electronics, Art hoặc Vehicle).
-     * Dùng {@code List<Object>} tạm thời; thay bằng {@code List<Item>} khi có class Item.</p>
+     * Danh sách các sản phẩm mà Seller đang đưa ra đấu giá.
+     * Dùng {@code List<Object>} vì tầng domain và tầng UI dùng các class Item khác nhau.
      */
-    private List<Object> itemsForSale; // Danh sách sản phẩm đang bán (thay Object bằng Item khi có)
+    private List<Object> itemsForSale;
 
     /**
-     * Tổng doanh thu mà Seller đã nhận được từ các phiên đấu giá thành công.
-     *
-     * <p>Được tăng lên khi một phiên đấu giá của Seller kết thúc với trạng thái PAID.</p>
+     * Tổng doanh thu tích lũy từ các phiên đấu giá thành công (đơn vị: VNĐ).
+     * Được tăng lên khi một phiên của Seller chuyển sang trạng thái PAID.
      */
-    private double revenue; // Tổng doanh thu tích lũy, ban đầu là 0.0
+    private double revenue;
 
-    // CONSTRUCTORS
     /**
-     * Constructor đầy đủ: tạo Seller với id, username và password.
+     * Tạo Seller với đầy đủ thông tin.
+     * Role tự động đặt là {@link UserRole#SELLER}.
      *
-     * <p>Role tự động được đặt là {@link UserRole#SELLER}.</p>
-     *
-     * @param id       Mã định danh duy nhất. Nếu null, UUID tự sinh.
-     * @param username Tên đăng nhập.
-     * @param password Mật khẩu.
+     * @param id       ID người dùng (null → tự sinh UUID)
+     * @param username Tên đăng nhập
+     * @param password Mật khẩu (đã hash)
      */
-    public Seller(String id, String username, String password) { // Constructor đầy đủ
-        super(id, username, password, UserRole.SELLER); // Gọi constructor User với role=SELLER
-        this.itemsForSale = new ArrayList<>(); // Khởi tạo danh sách sản phẩm rỗng
-        this.revenue = 0.0;                    // Doanh thu ban đầu bằng 0
+    public Seller(String id, String username, String password) {
+        super(id, username, password, UserRole.SELLER);
+        this.itemsForSale = new ArrayList<>();
+        this.revenue      = 0.0;
     }
 
     /**
-     * Constructor rút gọn: tự sinh UUID.
+     * Tạo Seller không cần ID (tự sinh UUID).
      *
-     * @param username Tên đăng nhập.
-     * @param password Mật khẩu.
+     * @param username Tên đăng nhập
+     * @param password Mật khẩu
      */
-    public Seller(String username, String password) { // Constructor không cần id
-        this(null, username, password); // Gọi constructor đầy đủ, id=null → tự sinh UUID
+    public Seller(String username, String password) {
+        this(null, username, password);
     }
 
-    // BUSINESS METHODS (Nghiệp vụ chính)
     /**
      * Tạo một sản phẩm mới và thêm vào danh sách bán của Seller.
      *
-     * <p>Phương thức này là điểm khởi đầu cho việc đăng sản phẩm.
-     * Trong hệ thống hoàn chỉnh, nên dùng {@code ItemFactory} để tạo
-     * đúng loại sản phẩm (Electronics, Art, Vehicle).</p>
+     * <p><b>Lưu ý:</b> Trong hệ thống thực, dùng {@code ItemFactory} kết hợp
+     * {@code ItemRepository} để tạo và lưu sản phẩm. Phương thức này là prototype.</p>
      *
-     * <p><b>Lưu ý:</b> Hiện tại trả về {@code Object} tạm thời.
-     * Khi có class {@code Item}, đổi kiểu trả về thành {@code Item}.</p>
-     *
-     * @param name        Tên sản phẩm. Không được null hoặc rỗng.
-     * @param description Mô tả chi tiết sản phẩm.
-     * @param startPrice  Giá khởi điểm. Phải lớn hơn 0.
-     * @return Đối tượng {@code Item} vừa được tạo, hoặc {@code null} nếu thất bại.
+     * @param name        Tên sản phẩm — không được null hoặc rỗng
+     * @param description Mô tả chi tiết sản phẩm
+     * @param startPrice  Giá khởi điểm — phải lớn hơn 0
+     * @return Đối tượng Item vừa tạo (hiện trả về {@code null} vì chưa tích hợp đầy đủ)
      */
-    public Object createItem(String name, String description, double startPrice) { // Tạo và đăng sản phẩm
-        // Kiểm tra đầu vào: tên sản phẩm không được rỗng
-        if (name == null || name.isBlank()) { // Nếu tên null hoặc chỉ toàn khoảng trắng
-            System.out.println("[ITEM] Lỗi: Tên sản phẩm không được để trống!"); // In lỗi
-            return null; // Trả về null: tạo thất bại
+    public Object createItem(String name, String description, double startPrice) {
+        if (name == null || name.isBlank()) {
+            System.out.println("[ITEM] Lỗi: Tên sản phẩm không được để trống!");
+            return null;
         }
-
-        // Kiểm tra giá khởi điểm hợp lệ
-        if (startPrice <= 0) { // Giá phải dương
-            System.out.println("[ITEM] Lỗi: Giá khởi điểm phải lớn hơn 0!"); // In lỗi
-            return null; // Trả về null: tạo thất bại
+        if (startPrice <= 0) {
+            System.out.println("[ITEM] Lỗi: Giá khởi điểm phải lớn hơn 0!");
+            return null;
         }
-
-        // TODO: Dùng ItemFactory khi có:
-        // Item newItem = ItemFactory.createItem(ItemCategory.OTHER, name, startPrice, params);
-        // newItem.setDescription(description);
-        // newItem.setSellerId(this.id);
-        // itemsForSale.add(newItem);
-        // markUpdated();
-        // return newItem;
-
-        // Placeholder: in thông báo và trả về null cho đến khi tích hợp Item
-        System.out.println("[ITEM] Đã tạo sản phẩm: " + name + " | Giá khởi điểm: " + startPrice); // Thông báo
-        markUpdated(); // Cập nhật thời gian sửa đổi của Seller
-        return null;   // TODO: thay bằng newItem khi có class Item
+        System.out.println("[ITEM] Đã tạo sản phẩm: " + name + " | Giá khởi điểm: " + startPrice);
+        markUpdated();
+        return null;
     }
 
     /**
-     * Xóa một sản phẩm khỏi danh sách bán dựa trên ID sản phẩm.
+     * Xóa một sản phẩm khỏi danh sách bán dựa trên ID.
      *
-     * <p><b>Lưu ý:</b> Không nên xóa sản phẩm khi phiên đấu giá đang chạy.
-     * Logic kiểm tra này nên được thực hiện ở tầng Server.</p>
+     * <p><b>Lưu ý:</b> Không nên xóa khi phiên đấu giá đang RUNNING.
+     * Kiểm tra trạng thái phiên phải được thực hiện ở tầng Service/Server.</p>
      *
-     * @param itemId ID của sản phẩm muốn xóa.
+     * @param itemId ID của sản phẩm muốn xóa
      */
-    public void removeItem(String itemId) { // Xóa sản phẩm theo id
-        // Kiểm tra id hợp lệ
-        if (itemId == null || itemId.isBlank()) { // Nếu id null hoặc rỗng
-            System.out.println("[ITEM] Lỗi: ItemId không hợp lệ!"); // In lỗi
-            return; // Thoát sớm
+    public void removeItem(String itemId) {
+        if (itemId == null || itemId.isBlank()) {
+            System.out.println("[ITEM] Lỗi: ItemId không hợp lệ!");
+            return;
         }
-
-        // TODO: Tìm và xóa Item có id khớp:
-        // boolean removed = itemsForSale.removeIf(item -> ((Item) item).getId().equals(itemId));
-        // if (removed) {
-        //     System.out.println("[ITEM] Đã xóa sản phẩm: " + itemId);
-        //     markUpdated();
-        // } else {
-        //     System.out.println("[ITEM] Không tìm thấy sản phẩm: " + itemId);
-        // }
-
-        System.out.println("[ITEM] Yêu cầu xóa sản phẩm có ID: " + itemId); // Thông báo tạm thời
+        System.out.println("[ITEM] Yêu cầu xóa sản phẩm có ID: " + itemId);
     }
 
     /**
-     * Cộng thêm doanh thu cho Seller (gọi khi phiên đấu giá kết thúc thành công).
+     * Cộng thêm doanh thu cho Seller (gọi khi phiên đấu giá kết thúc và thanh toán thành công).
      *
-     * <p>Phương thức này được gọi bởi {@code AuctionManager} sau khi
-     * phiên đấu giá chuyển sang trạng thái {@code PAID}.</p>
-     *
-     * @param amount Số tiền cộng thêm vào doanh thu. Phải lớn hơn 0.
+     * @param amount Số tiền cộng thêm — phải lớn hơn 0
      */
-    public void addRevenue(double amount) { // Cộng doanh thu sau mỗi phiên đấu giá thành công
-        if (amount <= 0) { // Kiểm tra số tiền hợp lệ
-            System.out.println("[REVENUE] Lỗi: Số tiền doanh thu phải lớn hơn 0!"); // In lỗi
-            return; // Thoát nếu không hợp lệ
+    public void addRevenue(double amount) {
+        if (amount <= 0) {
+            System.out.println("[REVENUE] Lỗi: Số tiền doanh thu phải lớn hơn 0!");
+            return;
         }
-        this.revenue += amount; // Cộng thêm vào tổng doanh thu
-        markUpdated();           // Đánh dấu đối tượng đã thay đổi
-        System.out.println("[REVENUE] Doanh thu mới: " + revenue + " VNĐ"); // Thông báo
+        this.revenue += amount;
+        markUpdated();
+        System.out.println("[REVENUE] Doanh thu mới: " + revenue + " VNĐ");
     }
 
-    // OVERRIDE ABSTRACT METHOD
-    /**
-     * In thông tin của Seller ra console.
-     *
-     * <p>Override phương thức abstract {@code printInfo()} từ {@link Entity}/{@link User}.
-     * Hiển thị thông tin đặc thù của Seller: danh sách sản phẩm và doanh thu.</p>
-     */
-    @Override // Ghi đè printInfo() từ Entity (thông qua User)
-    public void printInfo() { // Cài đặt cụ thể cho Seller
-        System.out.println("====== THÔNG TIN SELLER ======"); // In tiêu đề
-        System.out.println("ID         : " + id);            // In ID từ Entity
-        System.out.println("Username   : " + username);      // In username từ User
-        System.out.println("Email      : " + email);         // In email từ User
-        System.out.println("Họ tên     : " + fullName);      // In họ tên từ User
-        System.out.println("Số SP bán  : " + itemsForSale.size()); // In số sản phẩm đang bán
-        System.out.println("Doanh thu  : " + revenue + " VNĐ");    // In tổng doanh thu
-        System.out.println("Đăng nhập  : " + (loggedIn ? "Có" : "Không")); // In trạng thái
-        System.out.println("=============================="); // Kết thúc
-    }
-
-    // GETTERS
-    /**
-     * Lấy danh sách sản phẩm đang được rao bán (danh sách chỉ đọc).
-     *
-     * <p>Dùng {@code unmodifiableList} để tránh việc bên ngoài thêm/xóa
-     * trực tiếp mà không qua {@link #createItem} hoặc {@link #removeItem}.</p>
-     *
-     * @return Danh sách {@code Item} không thể sửa đổi.
-     */
-    public List<Object> getItemsForSale() { // Getter trả về danh sách sản phẩm (chỉ đọc)
-        return Collections.unmodifiableList(itemsForSale); // Bảo vệ danh sách nội bộ
+    /** In thông tin Seller ra console, bao gồm số sản phẩm và doanh thu. */
+    @Override
+    public void printInfo() {
+        System.out.println("====== THÔNG TIN SELLER ======");
+        System.out.println("ID         : " + id);
+        System.out.println("Username   : " + username);
+        System.out.println("Email      : " + email);
+        System.out.println("Họ tên     : " + fullName);
+        System.out.println("Số SP bán  : " + itemsForSale.size());
+        System.out.println("Doanh thu  : " + revenue + " VNĐ");
+        System.out.println("Đăng nhập  : " + (loggedIn ? "Có" : "Không"));
+        System.out.println("==============================");
     }
 
     /**
-     * Lấy tổng doanh thu tích lũy của Seller.
-     *
-     * @return Tổng doanh thu (double, đơn vị VNĐ).
+     * @return Danh sách sản phẩm đang rao bán (chỉ đọc, không sửa được từ ngoài).
      */
-    public double getRevenue() { // Getter cho doanh thu
-        return revenue; // Trả về tổng doanh thu
+    public List<Object> getItemsForSale() {
+        return Collections.unmodifiableList(itemsForSale);
     }
 
-    /**
-     * Trả về biểu diễn chuỗi của Seller, tiện cho debug.
-     *
-     * @return Chuỗi dạng {@code "Seller{id='...', username='...', revenue=...}"}
-     */
-    @Override // Override toString() từ Object
-    public String toString() { // Biểu diễn chuỗi
-        return "Seller{" +                          // Bắt đầu chuỗi
-                "id='" + id + '\'' +                // Thêm id
-                ", username='" + username + '\'' +  // Thêm username
-                ", revenue=" + revenue +            // Thêm doanh thu
-                '}'; // Kết thúc
+    /** @return Tổng doanh thu tích lũy (VNĐ). */
+    public double getRevenue() { return revenue; }
+
+    /** @return Chuỗi dạng {@code "Seller{id='...', username='...', revenue=...}"}. */
+    @Override
+    public String toString() {
+        return "Seller{id='" + id + "', username='" + username + "', revenue=" + revenue + '}';
     }
 }

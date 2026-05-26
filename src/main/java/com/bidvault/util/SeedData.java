@@ -14,23 +14,42 @@ import com.bidvault.USER_HIERACHY.UserRole;
 import java.time.LocalDateTime;
 
 /**
- * SeedData — tạo dữ liệu mẫu vào DB để test app.
+ * Tiện ích tạo dữ liệu mẫu vào DB để test ứng dụng.
  *
- * Chạy 1 lần: mvn exec:java -Dexec.mainClass="com.bidvault.util.SeedData"
- * Hoặc gọi SeedData.run() trong App.java khi khởi động (chỉ nếu DB rỗng).
+ * <p>Chạy 1 lần khi DB còn trống để có dữ liệu demo:
+ * 3 users, 5 items, 5 auctions theo các trạng thái khác nhau.</p>
+ *
+ * <p>Cách chạy:</p>
+ * <pre>
+ *   mvn exec:java -Dexec.mainClass="com.bidvault.util.SeedData"
+ * </pre>
+ *
+ * <p>Hoặc gọi {@link #run()} trong {@code App.java} khi khởi động (chỉ nếu DB rỗng).</p>
  */
 public class SeedData {
 
+    /**
+     * Điểm vào chương trình — gọi {@link #run()}.
+     *
+     * @param args Không sử dụng
+     */
     public static void main(String[] args) {
         run();
     }
 
+    /**
+     * Seed dữ liệu mẫu vào DB nếu chưa có dữ liệu.
+     *
+     * <p>Tạo: seller1, bidder1, bidder2; 5 sản phẩm (Electronics, Art, Vehicle);
+     * 5 phiên đấu giá (RUNNING và OPEN) với thời gian kết thúc khác nhau.</p>
+     *
+     * <p>Bỏ qua nếu DB đã có item (idempotent).</p>
+     */
     public static void run() {
         ItemRepository    itemRepo    = new ItemRepository();
         AuctionRepository auctionRepo = new AuctionRepository();
         UserRepository    userRepo    = new UserRepository();
 
-        // ── Kiểm tra đã seed chưa ──────────────────────────────
         if (!itemRepo.findAll().isEmpty()) {
             System.out.println("[Seed] Đã có dữ liệu, bỏ qua seed.");
             return;
@@ -38,7 +57,7 @@ public class SeedData {
 
         System.out.println("[Seed] Bắt đầu tạo dữ liệu mẫu...");
 
-        // ── Tạo user mẫu ──────────────────────────────────────
+        // Tạo user mẫu
         userRepo.register("seller1",  "123456", "seller1@test.com",  "Nguyễn Văn An",  UserRole.SELLER);
         userRepo.register("bidder1",  "123456", "bidder1@test.com",  "Trần Thị Bình",  UserRole.BIDDER);
         userRepo.register("bidder2",  "123456", "bidder2@test.com",  "Lê Minh Châu",   UserRole.BIDDER);
@@ -47,7 +66,7 @@ public class SeedData {
         var seller = userRepo.findByUsername("seller1");
         String sellerId = seller != null ? seller.getId() : "seller-unknown";
 
-        // ── Tạo items ──────────────────────────────────────────
+        // Tạo items
         Electronics macbook = new Electronics("MacBook Pro M3 14\"", 25_000_000, "Apple");
         macbook.setSellerId(sellerId);
         macbook.setDescription("Apple");
@@ -73,7 +92,7 @@ public class SeedData {
         seiko.setDescription("Seiko");
         itemRepo.save(seiko);
 
-        // ── Tạo auctions ───────────────────────────────────────
+        // Tạo auctions
         // Phiên 1: đang RUNNING, kết thúc sau 2 giờ
         Auction a1 = new Auction(macbook.getId(), 25_000_000,
                 LocalDateTime.now().plusHours(2));

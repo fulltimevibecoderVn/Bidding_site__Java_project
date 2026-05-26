@@ -20,43 +20,107 @@ import java.net.Socket;
 import java.util.List;
 
 /**
- * ClientHandler — xử lý 1 Client:
- *   - rpcSocket : đọc Request → xử lý → gửi Response (đồng bộ)
- *   - pushSocket: chỉ gửi Message push xuống Client (realtime)
+ * Xử lý toàn bộ giao tiếp với một client kết nối đến server.
+ *
+ * <p>Mỗi client được quản lý bởi một instance {@code ClientHandler} riêng, chạy trên thread daemon độc lập.
+ * Handler duy trì hai kênh giao tiếp:</p>
+ * <ul>
+ *   <li><b>rpcSocket</b>: đọc {@link Request} từ client, xử lý và gửi lại {@link Response} (đồng bộ).</li>
+ *   <li><b>pushSocket</b>: chỉ gửi {@link Message} xuống client theo thời gian thực (không nhận).</li>
+ * </ul>
+ *
+ * <p>Handler cũng implement {@link AuctionObserver} để nhận sự kiện đấu giá từ lõi hệ thống
+ * và tự động push Message đến client đang theo dõi phiên đó.</p>
+ *
+ * @see AuctionServer
+ * @see Request
+ * @see Response
+ * @see Message
  */
 public class ClientHandler implements Runnable, AuctionObserver {
 
     // ── RPC socket ───────────────────────────────────────────────
+
+    /** Socket dùng cho kênh RPC (Request/Response đồng bộ). */
     private final Socket         rpcSocket;
+
+    /** Luồng đọc object từ RPC socket. */
     private ObjectInputStream    rpcIn;
+
+    /** Luồng ghi object ra RPC socket. */
     private ObjectOutputStream   rpcOut;
 
     // ── Push socket (được set sau bởi AuctionServer) ─────────────
+
+    /**
+     * Socket dùng để push Message realtime xuống client.
+     * Được gán bởi {@link AuctionServer#acceptPushConnections()} sau khi client kết nối cổng push.
+     */
     private Socket               pushSocket;
+
+    /** Luồng ghi object ra push socket. */
     private ObjectOutputStream   pushOut;
 
-    private final AuctionServer server;
-    private final String        clientIp;
+    /** Tham chiếu đến server để broadcast và gọi removeClient khi ngắt kết nối. */
+    private final AuctionServer  server;
+
+    /** Địa chỉ IP của client, dùng để ghép push socket. */
+    private final String         clientIp;
 
     // ── Services ─────────────────────────────────────────────────
+
+    /** Service xử lý nghiệp vụ đấu giá. */
     private final AuctionService auctionService = AuctionService.getInstance();
+
+    /** Service xử lý xác thực và đăng ký tài khoản. */
     private final AuthService    authService    = AuthService.getInstance();
+
+    /** Repository thao tác CRUD sản phẩm với cơ sở dữ liệu. */
     private final ItemRepository itemRepo       = new ItemRepository();
+
+    /** Repository thao tác CRUD người dùng với cơ sở dữ liệu. */
     private final UserRepository userRepo       = new UserRepository();
 
+    /** Người dùng hiện đang đăng nhập trên kết nối này, {@code null} nếu chưa đăng nhập. */
     private User   currentUser;
+
+    /** ID phiên đấu giá client đang theo dõi, dùng để lọc push Message. */
     private String watchingAuctionId;
 
+    /**
+     * Khởi tạo ClientHandler với RPC socket và tham chiếu đến server.
+     *
+     * @param rpcSocket Socket RPC vừa được chấp nhận từ {@link AuctionServer}
+     * @param server    Server quản lý danh sách client và broadcast
+     */
     public ClientHandler(Socket rpcSocket, AuctionServer server) {
         this.rpcSocket = rpcSocket;
         this.server    = server;
         this.clientIp  = rpcSocket.getInetAddress().getHostAddress();
     }
 
-    public String  getClientIp()    { return clientIp; }
-    public boolean hasPushSocket()  { return pushSocket != null; }
+    /**
+     * Trả về địa chỉ IP của client.
+     *
+     * @return Chuỗi địa chỉ IP dạng {@code "x.x.x.x"}
+     */
+    public String  getClientIp()   { return clientIp; }
 
-    /** Được gọi bởi AuctionServer khi push socket kết nối. */
+    /**
+     * Kiểm tra push socket đã được gán chưa.
+     *
+     * @return {@code true} nếu push socket đã sẵn sàng
+     */
+    public boolean hasPushSocket() { return pushSocket != null; }
+
+    /**
+     * Gán push socket và khởi tạo luồng ghi ({@code pushOut}).
+     *
+     * <p>Được gọi bởi {@link AuctionServer} khi client kết nối cổng push.
+     * Phương thức được {@code synchronized} để tránh race condition khi nhiều thread truy cập.</p>
+     *
+     * @param pushSocket Socket push vừa kết nối từ client
+     */
     public synchronized void setPushSocket(Socket pushSocket) {
         this.pushSocket = pushSocket;
         try {
@@ -68,8 +132,12 @@ public class ClientHandler implements Runnable, AuctionObserver {
         }
     }
 
-    // ── Runnable: vòng lặp đọc Request ──────────────────────────
-
+    /**
+     * Vòng lặp chính của handler: đọc {@link Request} từ RPC socket và gửi {@link Response}.
+     *
+     * <p>Khởi tạo stream RPC, sau đó liên tục đọc object từ socket.
+     * Kết thúc khi socket đóng hoặc client ngắt kết nối ({@link EOFException} / {@link java.net.SocketException}).</p>
+     */
     @Override
     public void run() {
         try {
@@ -97,8 +165,12 @@ public class ClientHandler implements Runnable, AuctionObserver {
         }
     }
 
-    // ── Điều phối Request ────────────────────────────────────────
-
+    /**
+     * Điều phối {@link Request} đến handler tương ứng theo {@link RequestType}.
+     *
+     * @param req Request nhận được từ client
+     * @return Response kết quả sau khi xử lý
+     */
     private Response handleRequest(Request req) {
         System.out.println("[Handler] " + req.getType()
                 + " từ " + (currentUser != null ? currentUser.getUsername() : "anonymous"));
@@ -121,8 +193,12 @@ public class ClientHandler implements Runnable, AuctionObserver {
         };
     }
 
-    // ── Handlers ─────────────────────────────────────────────────
-
+    /**
+     * Xử lý yêu cầu đăng nhập.
+     *
+     * @param req Request chứa các param: {@code username}, {@code password}, {@code role}
+     * @return Response thành công kèm đối tượng {@link User}, hoặc lỗi 401
+     */
     private Response handleLogin(Request req) {
         try {
             String username = (String) req.getParam("username");
@@ -133,6 +209,13 @@ public class ClientHandler implements Runnable, AuctionObserver {
         } catch (Exception e) { return Response.error(e.getMessage(), 401); }
     }
 
+    /**
+     * Xử lý yêu cầu đăng ký tài khoản mới.
+     *
+     * @param req Request chứa các param: {@code firstName}, {@code lastName}, {@code email},
+     *            {@code username}, {@code password}, {@code role}
+     * @return Response thành công hoặc lỗi nếu username đã tồn tại
+     */
     private Response handleRegister(Request req) {
         try {
             authService.register(
@@ -144,11 +227,22 @@ public class ClientHandler implements Runnable, AuctionObserver {
         } catch (Exception e) { return Response.error(e.getMessage()); }
     }
 
+    /**
+     * Xử lý yêu cầu đăng xuất: xóa trạng thái đăng nhập và phiên theo dõi.
+     *
+     * @return Response thông báo đã đăng xuất
+     */
     private Response handleLogout() {
-        currentUser = null; watchingAuctionId = null;
+        currentUser = null;
+        watchingAuctionId = null;
         return Response.ok("Đã đăng xuất");
     }
 
+    /**
+     * Lấy danh sách tất cả phiên đấu giá.
+     *
+     * @return Response thành công chứa {@code List<Auction>}, hoặc lỗi
+     */
     private Response handleGetAuctions() {
         try {
             List<Auction> list = auctionService.getAllAuctions();
@@ -156,6 +250,12 @@ public class ClientHandler implements Runnable, AuctionObserver {
         } catch (Exception e) { return Response.error(e.getMessage()); }
     }
 
+    /**
+     * Lấy chi tiết một phiên đấu giá và đánh dấu client đang theo dõi phiên đó.
+     *
+     * @param req Request chứa param {@code auctionId}
+     * @return Response thành công chứa {@link Auction}, hoặc lỗi 404
+     */
     private Response handleGetAuctionDetails(Request req) {
         try {
             String id = (String) req.getParam("auctionId");
@@ -165,6 +265,15 @@ public class ClientHandler implements Runnable, AuctionObserver {
         } catch (Exception e) { return Response.error(e.getMessage()); }
     }
 
+    /**
+     * Xử lý yêu cầu đặt giá cho một phiên đấu giá.
+     *
+     * <p>Sau khi đặt giá thành công, tra username của bidder và broadcast
+     * {@link MessageType#BID_UPDATE} đến toàn bộ client.</p>
+     *
+     * @param req Request chứa các param: {@code auctionId}, {@code amount}; userId trong header
+     * @return Response thành công kèm {@link Auction} đã cập nhật, hoặc lỗi
+     */
     private Response handlePlaceBid(Request req) {
         if (currentUser == null) return Response.error("Chưa đăng nhập", 401);
         try {
@@ -175,19 +284,29 @@ public class ClientHandler implements Runnable, AuctionObserver {
             boolean ok = auctionService.placeBid(auctionId, bidderId, amount);
             if (!ok) return Response.error("Giá phải cao hơn giá hiện tại.");
 
-            // Tra username để Client hiển thị đúng tên
+            // Tra username để client hiển thị đúng tên người đặt giá
             com.bidvault.USER_HIERACHY.User bidder = userRepo.findById(bidderId);
             String bidderName = (bidder != null && bidder.getUsername() != null)
                     ? bidder.getUsername() : bidderId;
 
             Auction updated = auctionService.getAuctionById(auctionId);
-            // Broadcast realtime — senderId = username (không phải UUID)
             server.broadcast(new Message(MessageType.BID_UPDATE, updated, bidderName));
 
             return Response.ok("Đặt giá thành công!", updated);
         } catch (Exception e) { return Response.error("Lỗi: " + e.getMessage()); }
     }
 
+    /**
+     * Xử lý yêu cầu tạo sản phẩm mới.
+     *
+     * <p>Loại sản phẩm ({@link Electronics}, {@link Art}, {@link Vehicle}) được xác định
+     * theo {@link ItemCategory}. Các tham số đặc thù theo loại ({@code brand}, {@code artist},
+     * {@code make}) được đọc từ Request với giá trị mặc định "Không rõ" nếu thiếu.</p>
+     *
+     * @param req Request chứa các param: {@code name}, {@code description}, {@code startPrice},
+     *            {@code category}, và các tham số đặc thù theo loại
+     * @return Response thành công kèm {@link Item} đã lưu, hoặc lỗi
+     */
     private Response handleCreateItem(Request req) {
         if (currentUser == null) return Response.error("Chưa đăng nhập", 401);
         try {
@@ -196,7 +315,6 @@ public class ClientHandler implements Runnable, AuctionObserver {
             double startPrice = ((Number) req.getParam("startPrice")).doubleValue();
             ItemCategory cat  = ItemCategory.valueOf((String) req.getParam("category"));
 
-            // Lấy tham số đặc thù theo từng loại sản phẩm (BUG FIX: trước đây truyền nhầm desc vào slot brand/artist/make)
             String brand  = getStringParam(req, "brand",  "Không rõ");
             String artist = getStringParam(req, "artist", "Không rõ");
             String make   = getStringParam(req, "make",   "Không rõ");
@@ -216,6 +334,12 @@ public class ClientHandler implements Runnable, AuctionObserver {
         } catch (Exception e) { return Response.error(e.getMessage()); }
     }
 
+    /**
+     * Xử lý yêu cầu cập nhật thông tin sản phẩm.
+     *
+     * @param req Request chứa param {@code item} là đối tượng {@link Item} đã sửa
+     * @return Response thành công hoặc lỗi
+     */
     private Response handleUpdateItem(Request req) {
         if (currentUser == null) return Response.error("Chưa đăng nhập", 401);
         try {
@@ -225,6 +349,12 @@ public class ClientHandler implements Runnable, AuctionObserver {
         } catch (Exception e) { return Response.error(e.getMessage()); }
     }
 
+    /**
+     * Xử lý yêu cầu xóa sản phẩm theo ID.
+     *
+     * @param req Request chứa param {@code itemId}
+     * @return Response thành công hoặc lỗi
+     */
     private Response handleDeleteItem(Request req) {
         if (currentUser == null) return Response.error("Chưa đăng nhập", 401);
         try {
@@ -234,6 +364,11 @@ public class ClientHandler implements Runnable, AuctionObserver {
         } catch (Exception e) { return Response.error(e.getMessage()); }
     }
 
+    /**
+     * Lấy danh sách sản phẩm của người dùng hiện tại (theo sellerId).
+     *
+     * @return Response thành công chứa {@code List<Item>}, hoặc lỗi
+     */
     private Response handleGetItems() {
         if (currentUser == null) return Response.error("Chưa đăng nhập", 401);
         try {
@@ -241,10 +376,16 @@ public class ClientHandler implements Runnable, AuctionObserver {
         } catch (Exception e) { return Response.error(e.getMessage()); }
     }
 
+    /**
+     * Xử lý yêu cầu tạo phiên đấu giá mới cho một sản phẩm.
+     *
+     * @param req Request chứa các param: {@code itemId}, {@code durationHours}
+     * @return Response thành công kèm {@link Auction} vừa tạo, hoặc lỗi
+     */
     private Response handleCreateAuction(Request req) {
         if (currentUser == null) return Response.error("Chưa đăng nhập", 401);
         try {
-            String itemId       = (String) req.getParam("itemId");
+            String itemId        = (String) req.getParam("itemId");
             int    durationHours = ((Number) req.getParam("durationHours")).intValue();
             Auction a = auctionService.createAuction(itemId, durationHours);
             return a != null ? Response.ok("Tạo phiên thành công", a)
@@ -252,14 +393,21 @@ public class ClientHandler implements Runnable, AuctionObserver {
         } catch (Exception e) { return Response.error(e.getMessage()); }
     }
 
+    /**
+     * Trả về thông tin người dùng hiện đang đăng nhập.
+     *
+     * @return Response thành công chứa đối tượng {@link User}, hoặc lỗi 401
+     */
     private Response handleGetProfile() {
         if (currentUser == null) return Response.error("Chưa đăng nhập", 401);
         return Response.ok("OK", currentUser);
     }
 
-    // ── Gửi dữ liệu ─────────────────────────────────────────────
-
-    /** Gửi Response qua RPC socket (đồng bộ). */
+    /**
+     * Gửi {@link Response} qua RPC socket (đồng bộ, thread-safe).
+     *
+     * @param response Response cần gửi về cho client
+     */
     public synchronized void sendRpcResponse(Response response) {
         try {
             rpcOut.writeObject(response);
@@ -270,9 +418,15 @@ public class ClientHandler implements Runnable, AuctionObserver {
         }
     }
 
-    /** Gửi Message push qua push socket (realtime). */
+    /**
+     * Gửi {@link Message} push qua push socket (realtime, thread-safe).
+     *
+     * <p>Bỏ qua nếu push socket chưa sẵn sàng.</p>
+     *
+     * @param message Message cần push xuống client
+     */
     public synchronized void sendPushMessage(Message message) {
-        if (pushOut == null) return; // push socket chưa sẵn sàng
+        if (pushOut == null) return;
         try {
             pushOut.writeObject(message);
             pushOut.flush();
@@ -282,8 +436,11 @@ public class ClientHandler implements Runnable, AuctionObserver {
         }
     }
 
-    // ── AuctionObserver ──────────────────────────────────────────
-
+    /**
+     * Callback khi có giá mới được đặt trong phiên client đang theo dõi.
+     *
+     * @param event Sự kiện bid chứa thông tin phiên và giao dịch
+     */
     @Override
     public void onBidPlaced(BidEvent event) {
         if (watchingAuctionId != null && watchingAuctionId.equals(event.getAuctionId()))
@@ -291,6 +448,12 @@ public class ClientHandler implements Runnable, AuctionObserver {
                     event.getTransaction().getBidderId()));
     }
 
+    /**
+     * Callback khi trạng thái phiên đấu giá thay đổi (OPEN → RUNNING → FINISHED).
+     *
+     * @param auction   Phiên đấu giá bị thay đổi trạng thái
+     * @param newStatus Trạng thái mới của phiên
+     */
     @Override
     public void onAuctionStatusChanged(
             com.bidvault.AUCTION_CORE.Auction auction,
@@ -300,6 +463,12 @@ public class ClientHandler implements Runnable, AuctionObserver {
                     auction.getId() + ":" + newStatus.name(), null));
     }
 
+    /**
+     * Callback khi phiên đấu giá được gia hạn thêm thời gian.
+     *
+     * @param auction      Phiên đấu giá được gia hạn
+     * @param extraSeconds Số giây gia hạn thêm
+     */
     @Override
     public void onAuctionExtended(
             com.bidvault.AUCTION_CORE.Auction auction, int extraSeconds) {
@@ -308,8 +477,16 @@ public class ClientHandler implements Runnable, AuctionObserver {
                     "EXTENDED:" + extraSeconds, null));
     }
 
-    // ── Set Auto-Bid ─────────────────────────────────────────────
-
+    /**
+     * Xử lý yêu cầu cập nhật thông tin cá nhân (fullName, email) và tuỳ chọn đổi mật khẩu.
+     *
+     * <p>Nếu client truyền {@code newPassword}, phải cung cấp {@code oldPassword} hợp lệ.
+     * Sau khi cập nhật DB, đồng bộ lại object {@code currentUser} trong memory.</p>
+     *
+     * @param req Request chứa các param: {@code fullName}, {@code email},
+     *            {@code oldPassword} (tuỳ chọn), {@code newPassword} (tuỳ chọn)
+     * @return Response thành công kèm {@link User} đã cập nhật, hoặc lỗi
+     */
     private Response handleUpdateProfile(Request req) {
         if (currentUser == null) return Response.error("Chưa đăng nhập", 401);
         try {
@@ -320,7 +497,6 @@ public class ClientHandler implements Runnable, AuctionObserver {
 
             UserRepository userRepo = new UserRepository();
 
-            // Đổi mật khẩu nếu người dùng điền mật khẩu mới
             if (newPassword != null && !newPassword.isBlank()) {
                 if (oldPassword == null || oldPassword.isBlank())
                     return Response.error("Vui lòng nhập mật khẩu hiện tại");
@@ -328,11 +504,10 @@ public class ClientHandler implements Runnable, AuctionObserver {
                 if (!changed) return Response.error("Mật khẩu hiện tại không đúng");
             }
 
-            // Cập nhật fullName và email
             boolean updated = userRepo.updateProfile(currentUser.getId(), fullName, email);
             if (!updated) return Response.error("Cập nhật thất bại");
 
-            // Đồng bộ object trong memory
+            // Đồng bộ lại object User trong memory sau khi DB cập nhật thành công
             currentUser.setFullName(fullName);
             currentUser.setEmail(email);
 
@@ -342,6 +517,12 @@ public class ClientHandler implements Runnable, AuctionObserver {
         }
     }
 
+    /**
+     * Xử lý yêu cầu cài đặt auto-bid cho phiên đấu giá.
+     *
+     * @param req Request chứa các param: {@code auctionId}, {@code maxBid}, {@code increment}
+     * @return Response thành công hoặc lỗi nếu không lưu được
+     */
     private Response handleSetAutoBid(Request req) {
         if (currentUser == null) return Response.error("Chưa đăng nhập", 401);
         try {
@@ -358,24 +539,31 @@ public class ClientHandler implements Runnable, AuctionObserver {
         }
     }
 
-
-    // ── Helpers ──────────────────────────────────────────────────
-
-    /** Lấy String param từ Request, trả về defaultValue nếu null/blank. */
+    /**
+     * Lấy tham số String từ {@link Request}, trả về {@code defaultValue} nếu tham số null hoặc blank.
+     *
+     * @param req          Request cần trích xuất tham số
+     * @param key          Tên tham số
+     * @param defaultValue Giá trị mặc định khi tham số không hợp lệ
+     * @return Giá trị tham số hoặc {@code defaultValue}
+     */
     private String getStringParam(Request req, String key, String defaultValue) {
         Object val = req.getParam(key);
         if (val instanceof String s && !s.isBlank()) return s;
         return defaultValue;
     }
 
-    // ── Cleanup ──────────────────────────────────────────────────
-
+    /**
+     * Đóng tất cả stream và socket, xóa handler khỏi danh sách client của server.
+     *
+     * <p>Được gọi trong khối {@code finally} của {@link #run()} khi kết nối kết thúc.</p>
+     */
     private void cleanup() {
-        try { if (rpcIn    != null) rpcIn.close();     } catch (IOException ignored) {}
-        try { if (rpcOut   != null) rpcOut.close();    } catch (IOException ignored) {}
-        try { if (!rpcSocket.isClosed()) rpcSocket.close(); } catch (IOException ignored) {}
-        try { if (pushOut  != null) pushOut.close();   } catch (IOException ignored) {}
-        try { if (pushSocket != null) pushSocket.close(); } catch (IOException ignored) {}
+        try { if (rpcIn     != null) rpcIn.close();               } catch (IOException ignored) {}
+        try { if (rpcOut    != null) rpcOut.close();              } catch (IOException ignored) {}
+        try { if (!rpcSocket.isClosed()) rpcSocket.close();       } catch (IOException ignored) {}
+        try { if (pushOut   != null) pushOut.close();             } catch (IOException ignored) {}
+        try { if (pushSocket != null) pushSocket.close();         } catch (IOException ignored) {}
         server.removeClient(this);
         System.out.println("[Handler] Cleanup: " + (currentUser != null ? currentUser.getUsername() : clientIp));
     }

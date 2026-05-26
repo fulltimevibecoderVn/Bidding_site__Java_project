@@ -11,21 +11,28 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ItemRepository — CRUD bảng items trong SQLite.
+ * Xử lý toàn bộ thao tác CRUD với bảng {@code items} trong MySQL.
  *
- * Cột "description" được dùng để lưu thông tin phụ (brand / artist / make)
- * tùy theo loại sản phẩm, vì bảng items dùng chung 1 schema.
+ * <p>Cột {@code description} được dùng để lưu thông tin phụ (brand / artist / make)
+ * tùy theo loại sản phẩm, vì bảng {@code items} dùng chung một schema cho mọi category.</p>
  */
 public class ItemRepository {
 
+    /** Kết nối JDBC tới database. */
     private final Connection conn;
 
+    /**
+     * Khởi tạo repository, lấy kết nối từ {@link DatabaseManager}.
+     */
     public ItemRepository() {
         this.conn = DatabaseManager.getInstance().getConnection();
-        // Cột description đã có trong schema MySQL (DatabaseManager.initSchema)
     }
 
-    // ── LẤY TẤT CẢ ──────────────────────────────────────────────
+    /**
+     * Lấy toàn bộ danh sách sản phẩm, sắp xếp theo thời gian tạo mới nhất trước.
+     *
+     * @return danh sách tất cả {@link Item}
+     */
     public List<Item> findAll() {
         List<Item> list = new ArrayList<>();
         String sql = "SELECT * FROM items ORDER BY created_at DESC";
@@ -38,7 +45,12 @@ public class ItemRepository {
         return list;
     }
 
-    // ── TÌM THEO ID ─────────────────────────────────────────────
+    /**
+     * Tìm một sản phẩm theo ID.
+     *
+     * @param id ID của sản phẩm cần tìm
+     * @return {@link Item} tương ứng, hoặc {@code null} nếu không tồn tại
+     */
     public Item findById(String id) {
         String sql = "SELECT * FROM items WHERE id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -51,7 +63,12 @@ public class ItemRepository {
         return null;
     }
 
-    // ── TÌM THEO SELLER ─────────────────────────────────────────
+    /**
+     * Lấy danh sách sản phẩm thuộc về một seller, sắp xếp theo thời gian tạo mới nhất trước.
+     *
+     * @param sellerId ID của seller
+     * @return danh sách {@link Item} của seller
+     */
     public List<Item> findBySeller(String sellerId) {
         List<Item> list = new ArrayList<>();
         String sql = "SELECT * FROM items WHERE seller_id = ? ORDER BY created_at DESC";
@@ -65,7 +82,12 @@ public class ItemRepository {
         return list;
     }
 
-    // ── LƯU MỚI ─────────────────────────────────────────────────
+    /**
+     * Chèn một sản phẩm mới vào bảng {@code items}.
+     *
+     * @param item sản phẩm cần lưu
+     * @return chính object đầu vào nếu thành công, {@code null} nếu lỗi DB
+     */
     public Item save(Item item) {
         String sql = """
             INSERT INTO items(id, name, category, start_price, seller_id, description)
@@ -87,8 +109,12 @@ public class ItemRepository {
         }
     }
 
-
-    // ── CẬP NHẬT ITEM ────────────────────────────────────
+    /**
+     * Cập nhật thông tin sản phẩm (tên, giá khởi điểm, mô tả, danh mục).
+     *
+     * @param item sản phẩm chứa dữ liệu cần cập nhật
+     * @return {@code true} nếu cập nhật thành công ít nhất 1 hàng
+     */
     public boolean update(Item item) {
         String sql = """
             UPDATE items SET name = ?, start_price = ?, description = ?, category = ?
@@ -109,7 +135,12 @@ public class ItemRepository {
         }
     }
 
-    // ── XÓA ─────────────────────────────────────────────────────
+    /**
+     * Xóa một sản phẩm khỏi DB theo ID.
+     *
+     * @param id ID sản phẩm cần xóa
+     * @return {@code true} nếu xóa thành công
+     */
     public boolean delete(String id) {
         try (PreparedStatement ps = conn.prepareStatement("DELETE FROM items WHERE id = ?")) {
             ps.setString(1, id);
@@ -120,7 +151,19 @@ public class ItemRepository {
         }
     }
 
-    // ── MAP ResultSet → Item subclass ────────────────────────────
+    /**
+     * Chuyển đổi một hàng {@link ResultSet} thành subclass {@link Item} tương ứng
+     * ({@link Electronics}, {@link Art}, hoặc {@link Vehicle}) dựa trên cột {@code category}.
+     *
+     * <p>Lưu ý: constructor của các subclass nhận tham số brand/artist/make thay vì description.
+     * Do đó sau khi tạo object, cần gán lại {@code description} thực từ DB vào trường cha
+     * bằng {@link Item#setDescription} để {@link Item#getDescription()} trả đúng mô tả
+     * người dùng đã nhập.</p>
+     *
+     * @param rs ResultSet đang trỏ tới hàng cần đọc
+     * @return subclass {@link Item} tương ứng với category
+     * @throws SQLException nếu có lỗi đọc dữ liệu từ ResultSet
+     */
     private Item mapRow(ResultSet rs) throws SQLException {
         String id          = rs.getString("id");
         String name        = rs.getString("name");

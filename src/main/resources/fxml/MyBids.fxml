@@ -5,72 +5,112 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane prefHeight="680.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.MyBidsController">
+<BorderPane prefHeight="680.0" prefWidth="960.0" style="-fx-background-color: #f1f5f9;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bidvault.controller.MyBidsController">
     <top>
-        <VBox spacing="10.0">
-            <padding><Insets bottom="12.0" left="18.0" right="18.0" top="18.0" /></padding>
-            <HBox alignment="CENTER_LEFT" spacing="10.0">
-                <VBox>
-                    <Label text="Lịch sử đấu giá">
-                        <font><Font name="System Bold" size="22.0" /></font>
-                    </Label>
-                    <Label fx:id="lblSubtitle" text="Các phiên bạn đã tham gia" />
+        <VBox spacing="12.0" style="-fx-background-color: #ffffff; -fx-border-color: transparent transparent #e2e8f0 transparent; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.05),6,0,0,2);">
+            <padding><Insets bottom="14.0" left="20.0" right="20.0" top="18.0" /></padding>
+
+            <!-- Header -->
+            <HBox alignment="CENTER_LEFT" spacing="12.0">
+                <VBox spacing="2.0">
+                    <Label style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #0f172a;" text="📋  Lịch sử đấu giá" />
+                    <Label fx:id="lblSubtitle" style="-fx-text-fill: #64748b; -fx-font-size: 12px;" text="Các phiên bạn đã tham gia" />
                 </VBox>
                 <Region HBox.hgrow="ALWAYS" />
-                <TextField fx:id="txtSearch" onAction="#onSearch" promptText="Tìm sản phẩm..." />
-                <ComboBox fx:id="cmbSort" onAction="#onToggleSort" prefWidth="160.0" />
-                <Button mnemonicParsing="false" onAction="#onReload" text="Tải lại" />
-                <Label fx:id="lblClock" text="--:--" />
+                <TextField fx:id="txtSearch" onAction="#onSearch" promptText="🔍  Tìm sản phẩm..."
+                           style="-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 7 12; -fx-font-size: 13px;" prefWidth="200.0" />
+                <ComboBox fx:id="cmbSort" onAction="#onToggleSort" prefWidth="160.0"
+                          style="-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-background-radius: 8; -fx-font-size: 13px;" />
+                <Button mnemonicParsing="false" onAction="#onReload"
+                        style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-padding: 7 14; -fx-cursor: hand; -fx-font-size: 13px;"
+                        text="↻  Tải lại" />
+                <Label fx:id="lblClock" style="-fx-text-fill: #94a3b8; -fx-font-size: 13px;" text="--:--" />
             </HBox>
-            <HBox spacing="10.0">
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Tổng bid" /><Label fx:id="lblTotalBids" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đã thắng" /><Label fx:id="lblWonCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đang live" /><Label fx:id="lblLiveCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đã thua" /><Label fx:id="lblLostCount" text="0"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
-                <VBox spacing="3.0" HBox.hgrow="ALWAYS"><Label text="Đã chi" /><Label fx:id="lblTotalSpent" text="0đ"><font><Font name="System Bold" size="20.0" /></font></Label></VBox>
+
+            <!-- Stat cards -->
+            <HBox spacing="12.0">
+                <VBox spacing="4.0" style="-fx-background-color: #f8fafc; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                    <Label style="-fx-font-size: 16px;" text="📊" />
+                    <Label style="-fx-text-fill: #475569; -fx-font-size: 11px; -fx-font-weight: bold;" text="TỔNG BID" />
+                    <Label fx:id="lblTotalBids" style="-fx-text-fill: #0f172a; -fx-font-size: 24px; -fx-font-weight: bold;" text="0" />
+                </VBox>
+                <VBox spacing="4.0" style="-fx-background-color: #eff6ff; -fx-background-radius: 12; -fx-border-color: #93c5fd; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                    <Label style="-fx-font-size: 16px;" text="🏆" />
+                    <Label style="-fx-text-fill: #1d4ed8; -fx-font-size: 11px; -fx-font-weight: bold;" text="ĐÃ THẮNG" />
+                    <Label fx:id="lblWonCount" style="-fx-text-fill: #1e3a8a; -fx-font-size: 24px; -fx-font-weight: bold;" text="0" />
+                </VBox>
+                <VBox spacing="4.0" style="-fx-background-color: #f0fdf4; -fx-background-radius: 12; -fx-border-color: #86efac; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                    <Label style="-fx-font-size: 16px;" text="🔴" />
+                    <Label style="-fx-text-fill: #15803d; -fx-font-size: 11px; -fx-font-weight: bold;" text="ĐANG LIVE" />
+                    <Label fx:id="lblLiveCount" style="-fx-text-fill: #14532d; -fx-font-size: 24px; -fx-font-weight: bold;" text="0" />
+                </VBox>
+                <VBox spacing="4.0" style="-fx-background-color: #fef2f2; -fx-background-radius: 12; -fx-border-color: #fca5a5; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                    <Label style="-fx-font-size: 16px;" text="😔" />
+                    <Label style="-fx-text-fill: #dc2626; -fx-font-size: 11px; -fx-font-weight: bold;" text="ĐÃ THUA" />
+                    <Label fx:id="lblLostCount" style="-fx-text-fill: #7f1d1d; -fx-font-size: 24px; -fx-font-weight: bold;" text="0" />
+                </VBox>
+                <VBox spacing="4.0" style="-fx-background-color: #fffbeb; -fx-background-radius: 12; -fx-border-color: #fcd34d; -fx-border-radius: 12; -fx-padding: 14 16; -fx-effect: dropshadow(gaussian,rgba(0,0,0,0.04),4,0,0,1);" HBox.hgrow="ALWAYS">
+                    <Label style="-fx-font-size: 16px;" text="💸" />
+                    <Label style="-fx-text-fill: #92400e; -fx-font-size: 11px; -fx-font-weight: bold;" text="TỔNG CHI" />
+                    <Label fx:id="lblTotalSpent" style="-fx-text-fill: #78350f; -fx-font-size: 20px; -fx-font-weight: bold;" text="0đ" />
+                </VBox>
             </HBox>
-            <HBox spacing="8.0">
-                <Button fx:id="tabMine" mnemonicParsing="false" onAction="#onTabChange" text="Của tôi" />
-                <Button fx:id="tabLeading" mnemonicParsing="false" onAction="#onTabChange" text="Đang dẫn" />
-                <Button fx:id="tabOutbid" mnemonicParsing="false" onAction="#onTabChange" text="Bị vượt" />
-                <Button fx:id="tabWonBtn" mnemonicParsing="false" onAction="#onTabChange" text="Đã thắng" />
-                <Button fx:id="tabAllBids" mnemonicParsing="false" onAction="#onTabChange" text="Tất cả" />
+
+            <!-- Tab pills -->
+            <HBox spacing="6.0">
+                <Button fx:id="tabMine" mnemonicParsing="false" onAction="#onTabChange"
+                        style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 999; -fx-padding: 5 16; -fx-cursor: hand; -fx-font-size: 12px; -fx-font-weight: bold;"
+                        text="Của tôi" />
+                <Button fx:id="tabLeading" mnemonicParsing="false" onAction="#onTabChange"
+                        style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 16; -fx-cursor: hand; -fx-font-size: 12px;"
+                        text="▲  Đang dẫn" />
+                <Button fx:id="tabOutbid" mnemonicParsing="false" onAction="#onTabChange"
+                        style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 16; -fx-cursor: hand; -fx-font-size: 12px;"
+                        text="▼  Bị vượt" />
+                <Button fx:id="tabWonBtn" mnemonicParsing="false" onAction="#onTabChange"
+                        style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 16; -fx-cursor: hand; -fx-font-size: 12px;"
+                        text="🏆  Đã thắng" />
+                <Button fx:id="tabAllBids" mnemonicParsing="false" onAction="#onTabChange"
+                        style="-fx-background-color: #f1f5f9; -fx-text-fill: #475569; -fx-background-radius: 999; -fx-border-color: #e2e8f0; -fx-border-radius: 999; -fx-padding: 5 16; -fx-cursor: hand; -fx-font-size: 12px;"
+                        text="Tất cả" />
             </HBox>
+
+            <!-- Hidden dummy refs -->
             <HBox managed="false" visible="false">
-                <Button fx:id="tabAll" onAction="#onFilter" text="All" />
-                <Button fx:id="tabLive" onAction="#onFilter" text="Live" />
-                <Button fx:id="tabWon" onAction="#onFilter" text="Won" />
-                <Button fx:id="tabLost" onAction="#onFilter" text="Lost" />
-                <Button fx:id="tabPending" onAction="#onFilter" text="Pending" />
-                <VBox fx:id="bidContainer" />
-                <VBox fx:id="navHome" />
-                <VBox fx:id="navAuction" />
-                <VBox fx:id="navMine" />
-                <VBox fx:id="navProfile" />
+                <Button fx:id="tabAll" /><Button fx:id="tabLive" /><Button fx:id="tabWon" />
+                <Button fx:id="tabLost" /><Button fx:id="tabPending" /><VBox fx:id="bidContainer" />
+                <VBox fx:id="navHome" /><VBox fx:id="navAuction" /><VBox fx:id="navMine" /><VBox fx:id="navProfile" />
                 <VBox fx:id="balanceCard"><Label fx:id="lblBalance" /></VBox>
                 <VBox fx:id="revenueCard"><Label fx:id="lblRevenue" /></VBox>
                 <Label fx:id="colBidder" />
             </HBox>
         </VBox>
     </top>
+
     <center>
         <SplitPane dividerPositions="0.72">
-            <ScrollPane fitToWidth="true">
-                <VBox spacing="6.0">
-                    <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
-                    <HBox spacing="12.0"><Label text="Sản phẩm" /><Region HBox.hgrow="ALWAYS" /><Label text="Giá" /><Label text="Trạng thái" /></HBox>
-                    <Separator />
-                    <VBox fx:id="tableRows" spacing="6.0" />
-                    <VBox fx:id="emptyState" alignment="CENTER" managed="false" visible="false">
-                        <Label text="Chưa có lịch sử bid" />
-                        <Button mnemonicParsing="false" onAction="#onExplore" text="Khám phá phiên đấu giá" />
+            <!-- Left: bid list -->
+            <ScrollPane fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;">
+                <VBox spacing="8.0">
+                    <padding><Insets bottom="20.0" left="20.0" right="20.0" top="20.0" /></padding>
+                    <VBox fx:id="tableRows" spacing="8.0" />
+                    <VBox fx:id="emptyState" alignment="CENTER" managed="false" spacing="12.0" visible="false">
+                        <padding><Insets top="40.0" /></padding>
+                        <Label style="-fx-font-size: 48px;" text="📋" />
+                        <Label style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #475569;" text="Chưa có lịch sử bid" />
+                        <Button mnemonicParsing="false" onAction="#onExplore"
+                                style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-background-radius: 8; -fx-padding: 8 20; -fx-cursor: hand; -fx-font-size: 13px;"
+                                text="Khám phá phiên đấu giá →" />
                     </VBox>
                 </VBox>
             </ScrollPane>
-            <VBox spacing="10.0">
-                <padding><Insets bottom="18.0" left="18.0" right="18.0" top="18.0" /></padding>
-                <Label text="Tóm tắt" />
-                <VBox fx:id="summaryRows" spacing="8.0" />
+
+            <!-- Right: summary panel -->
+            <VBox spacing="12.0" style="-fx-background-color: #ffffff; -fx-border-color: transparent transparent transparent #e2e8f0;">
+                <padding><Insets bottom="20.0" left="20.0" right="20.0" top="20.0" /></padding>
+                <Label style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0f172a;" text="📊  Tóm tắt" />
+                <Separator />
+                <VBox fx:id="summaryRows" spacing="10.0" />
             </VBox>
         </SplitPane>
     </center>

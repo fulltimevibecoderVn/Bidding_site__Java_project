@@ -1,8 +1,7 @@
-package com.bidvault.AUCTION_CORE; // Khai báo package chứa toàn bộ logic trung tâm của hệ thống đấu giá
-
+package com.bidvault.AUCTION_CORE;
 
 /**
- * Interface AuctionObserver - định nghĩa hợp đồng (contract) cho Observer Pattern.
+ * Interface AuctionObserver — định nghĩa hợp đồng (contract) cho Observer Pattern.
  *
  * <p>Đây là thành phần cốt lõi của <b>Observer Pattern</b> trong hệ thống đấu giá.
  * Bất kỳ đối tượng nào muốn nhận thông báo khi có sự kiện trong phiên đấu giá
@@ -26,14 +25,14 @@ package com.bidvault.AUCTION_CORE; // Khai báo package chứa toàn bộ logic 
  * @author Nhóm sinh viên
  * @version 1.0
  * @see Auction
- * @see com.bidvault.AUCTION_CORE.BidEvent
+ * @see BidEvent
  */
-public interface AuctionObserver { // interface: chỉ định nghĩa hành vi, không có trạng thái
+public interface AuctionObserver {
 
     /**
      * Được gọi khi có một lần đặt giá hợp lệ mới trong phiên đấu giá.
      *
-     * <p>Observer nhận đầy đủ thông tin về sự kiện qua {@link com.bidvault.auction_core.BidEvent}:
+     * <p>Observer nhận đầy đủ thông tin về sự kiện qua {@link BidEvent}:
      * giá cũ, giá mới, ai đặt, lúc nào.</p>
      *
      * <p>Lưu ý: phương thức này có thể được gọi từ nhiều thread khác nhau
@@ -42,7 +41,7 @@ public interface AuctionObserver { // interface: chỉ định nghĩa hành vi, 
      *
      * @param event Đối tượng chứa toàn bộ thông tin về lần đặt giá vừa xảy ra
      */
-    void onBidPlaced(com.bidvault.AUCTION_CORE.BidEvent event); // Callback: được gọi khi có bid mới hợp lệ
+    void onBidPlaced(BidEvent event);
 
     /**
      * Được gọi khi trạng thái phiên đấu giá thay đổi.
@@ -58,7 +57,7 @@ public interface AuctionObserver { // interface: chỉ định nghĩa hành vi, 
      * @param auction   Phiên đấu giá vừa đổi trạng thái
      * @param newStatus Trạng thái mới của phiên
      */
-    void onAuctionStatusChanged(Auction auction, AuctionStatus newStatus); // Callback: được gọi khi trạng thái phiên đổi
+    void onAuctionStatusChanged(Auction auction, AuctionStatus newStatus);
 
     /**
      * Được gọi khi phiên đấu giá được gia hạn thêm thời gian (Anti-sniping).
@@ -69,5 +68,5 @@ public interface AuctionObserver { // interface: chỉ định nghĩa hành vi, 
      * @param auction      Phiên đấu giá vừa được gia hạn
      * @param extraSeconds Số giây được gia hạn thêm
      */
-    void onAuctionExtended(Auction auction, int extraSeconds); // Callback: được gọi khi phiên được gia hạn (anti-sniping)
+    void onAuctionExtended(Auction auction, int extraSeconds);
 }
