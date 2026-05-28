@@ -2,12 +2,12 @@ package com.bidvault.controller;
 
 import com.bidvault.controller.MainShellController;
 
-import com.bidvault.USER_HIERACHY.User;
+import com.bidvault.domain.user.User;
 import com.bidvault.service.AuctionService;
-import com.bidvault.NETWORKING.ServerClient;
-import com.bidvault.NETWORKING.Message;
-import com.bidvault.NETWORKING.MessageType;
-import com.bidvault.NETWORKING.Response;
+import com.bidvault.networking.ServerClient;
+import com.bidvault.networking.Message;
+import com.bidvault.networking.MessageType;
+import com.bidvault.networking.Response;
 import com.bidvault.util.UI;
 import java.util.function.Consumer;
 import javafx.concurrent.Task;
@@ -188,7 +188,7 @@ public class BiddingRoomController implements DashboardController, ShellAware {
     /** Xử lý tin push từ server: cập nhật giá realtime khi có bid mới từ người khác */
     private void handleServerMessage(Message msg) {
         if (msg.getType() == MessageType.BID_UPDATE) {
-            if (msg.getPayload() instanceof com.bidvault.model.Auction updatedAuction) {
+            if (msg.getPayload() instanceof com.bidvault.dto.Auction updatedAuction) {
                 if (!updatedAuction.getAuctionId().equals(room.auctionId)) return;
 
                 long newPrice = (long) updatedAuction.getCurrentPriceRaw();
@@ -308,9 +308,9 @@ public class BiddingRoomController implements DashboardController, ShellAware {
     private String resolveCategoryLabel() {
         if (room == null || room.auctionId == null) return "-";
         try {
-            var auction = new com.bidvault.DATA.AuctionRepository().findById(room.auctionId);
+            var auction = new com.bidvault.repository.AuctionRepository().findById(room.auctionId);
             if (auction == null) return "-";
-            var item = new com.bidvault.DATA.ItemRepository().findById(auction.getItemId());
+            var item = new com.bidvault.repository.ItemRepository().findById(auction.getItemId());
             if (item == null || item.getCategory() == null) return "-";
             return switch (item.getCategory()) {
                 case ELECTRONICS -> "Điện tử";
@@ -355,7 +355,7 @@ public class BiddingRoomController implements DashboardController, ShellAware {
                 && room.sellerId != null
                 && room.sellerId.equals(currentUser.getId());
         boolean isSeller = (currentUser != null
-                && currentUser.getRole() == com.bidvault.USER_HIERACHY.UserRole.SELLER)
+                && currentUser.getRole() == com.bidvault.domain.user.UserRole.SELLER)
                 || isAuctionOwner;
 
         if (isSeller) {
@@ -685,9 +685,9 @@ public class BiddingRoomController implements DashboardController, ShellAware {
             final long finalMax  = max;
             final long finalStep = step;
             new Thread(() -> {
-                com.bidvault.NETWORKING.Request req =
-                        new com.bidvault.NETWORKING.Request(
-                                com.bidvault.NETWORKING.RequestType.SET_AUTO_BID);
+                com.bidvault.networking.Request req =
+                        new com.bidvault.networking.Request(
+                                com.bidvault.networking.RequestType.SET_AUTO_BID);
                 req.addParam("auctionId", room.auctionId);
                 req.addParam("maxBid",    (double) finalMax);
                 req.addParam("increment", (double) finalStep);
@@ -863,7 +863,7 @@ public class BiddingRoomController implements DashboardController, ShellAware {
             task.setOnSucceeded(e -> {
                 Response response = task.getValue();
                 if (response != null && response.isSuccess()) {
-                    if (response.getData() instanceof com.bidvault.model.Auction updated) {
+                    if (response.getData() instanceof com.bidvault.dto.Auction updated) {
                         long acceptedPrice = (long) updated.getCurrentPriceRaw();
                         entry.amount = acceptedPrice;
                         syncRoomFromAuction(updated);
@@ -928,7 +928,7 @@ public class BiddingRoomController implements DashboardController, ShellAware {
     }
 
     /** Đồng bộ trạng thái room từ đối tượng Auction trả về bởi server */
-    private void syncRoomFromAuction(com.bidvault.model.Auction updated) {
+    private void syncRoomFromAuction(com.bidvault.dto.Auction updated) {
         room.currentPrice = (long) updated.getCurrentPriceRaw();
         room.bidCount = updated.getBidCount();
         if (updated.getStatus() != null) {

@@ -1,9 +1,10 @@
 package com.bidvault.controller;
 
-import com.bidvault.USER_HIERACHY.*;
+import com.bidvault.domain.user.User;
+import com.bidvault.domain.user.UserRole;
 import com.bidvault.service.AuthService;
-import com.bidvault.NETWORKING.ServerClient;
-import com.bidvault.NETWORKING.Response;
+import com.bidvault.networking.ServerClient;
+import com.bidvault.networking.Response;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;

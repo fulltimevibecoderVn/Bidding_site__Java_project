@@ -1,11 +1,11 @@
 package com.bidvault.controller;
 
-import com.bidvault.AUCTION_CORE.AuctionStatus;
-import com.bidvault.DATA.AuctionRepository;
-import com.bidvault.DATA.ItemRepository;
-import com.bidvault.DATA.UserRepository;
-import com.bidvault.USER_HIERACHY.User;
-import com.bidvault.USER_HIERACHY.UserRole;
+import com.bidvault.domain.auction.AuctionStatus;
+import com.bidvault.repository.AuctionRepository;
+import com.bidvault.repository.ItemRepository;
+import com.bidvault.repository.UserRepository;
+import com.bidvault.domain.user.User;
+import com.bidvault.domain.user.UserRole;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -25,8 +25,8 @@ import java.text.DecimalFormat;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import com.bidvault.NETWORKING.ServerClient;
-import com.bidvault.NETWORKING.Response;
+import com.bidvault.networking.ServerClient;
+import com.bidvault.networking.Response;
 
 /**
  * Controller cho màn hình hồ sơ người dùng (Profile.fxml).
@@ -331,10 +331,10 @@ public class ProfileController implements DashboardController, ShellAware {
             }
 
             case SELLER -> {
-                List<com.bidvault.ITEM_HIERACHY.Item> items = itemRepo.findBySeller(uid);
+                List<com.bidvault.domain.item.Item> items = itemRepo.findBySeller(uid);
                 data.stat1 = items.size();
                 long liveCount = 0, soldCount = 0, revenue = 0;
-                for (com.bidvault.ITEM_HIERACHY.Item item : items) {
+                for (com.bidvault.domain.item.Item item : items) {
                     var auction = auctionRepo.findByItemId(item.getId());
                     if (auction != null) {
                         if (auction.getStatus() == AuctionStatus.RUNNING) liveCount++;
@@ -652,7 +652,7 @@ public class ProfileController implements DashboardController, ShellAware {
             if (btn == javafx.scene.control.ButtonType.OK) {
                 new Thread(() -> {
                     boolean ok;
-                    if (currentUser.getRole() == com.bidvault.USER_HIERACHY.UserRole.SELLER) {
+                    if (currentUser.getRole() == com.bidvault.domain.user.UserRole.SELLER) {
                         ok = auctionRepo.clearBidHistoryForSeller(currentUser.getId());
                     } else {
                         ok = auctionRepo.clearBidHistory(currentUser.getId());

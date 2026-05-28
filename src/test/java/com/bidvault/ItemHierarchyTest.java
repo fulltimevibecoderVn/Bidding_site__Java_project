@@ -1,6 +1,6 @@
 package com.bidvault;
 
-import com.bidvault.ITEM_HIERACHY.*;
+import com.bidvault.domain.item.*;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -129,11 +129,11 @@ class ItemHierarchyTest {
         Map<String, Object> pArt  = new HashMap<>(); pArt.put("artist", "Artist");
         Map<String, Object> pVeh  = new HashMap<>(); pVeh.put("make", "Honda");
 
-        Item elec = com.bidvault.AUCTION_CORE.ItemFactory
+        Item elec = com.bidvault.domain.item.ItemFactory
                 .createItem(ItemCategory.ELECTRONICS, "Laptop", 10_000_000, pElec);
-        Item art  = com.bidvault.AUCTION_CORE.ItemFactory
+        Item art  = com.bidvault.domain.item.ItemFactory
                 .createItem(ItemCategory.ART, "Tranh", 5_000_000, pArt);
-        Item veh  = com.bidvault.AUCTION_CORE.ItemFactory
+        Item veh  = com.bidvault.domain.item.ItemFactory
                 .createItem(ItemCategory.VEHICLE, "Xe", 100_000_000, pVeh);
 
         assertInstanceOf(Electronics.class, elec);

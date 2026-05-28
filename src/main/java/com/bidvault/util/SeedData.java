@@ -1,15 +1,13 @@
 package com.bidvault.util;
 
-import com.bidvault.DATA.AuctionRepository;
-import com.bidvault.DATA.DatabaseManager;
-import com.bidvault.DATA.ItemRepository;
-import com.bidvault.DATA.UserRepository;
-import com.bidvault.AUCTION_CORE.Auction;
-import com.bidvault.ITEM_HIERACHY.Electronics;
-import com.bidvault.ITEM_HIERACHY.Art;
-import com.bidvault.ITEM_HIERACHY.Vehicle;
-import com.bidvault.ITEM_HIERACHY.ItemCategory;
-import com.bidvault.USER_HIERACHY.UserRole;
+import com.bidvault.repository.AuctionRepository;
+import com.bidvault.repository.ItemRepository;
+import com.bidvault.repository.UserRepository;
+import com.bidvault.domain.auction.Auction;
+import com.bidvault.domain.item.Electronics;
+import com.bidvault.domain.item.Art;
+import com.bidvault.domain.item.Vehicle;
+import com.bidvault.domain.user.UserRole;
 
 import java.time.LocalDateTime;
 

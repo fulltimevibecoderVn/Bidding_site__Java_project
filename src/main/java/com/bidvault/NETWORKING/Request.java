@@ -1,4 +1,4 @@
-package com.bidvault.NETWORKING;
+package com.bidvault.networking;
 
 import java.io.Serial;
 import java.io.Serializable;

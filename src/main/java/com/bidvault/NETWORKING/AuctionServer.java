@@ -1,4 +1,4 @@
-package com.bidvault.NETWORKING;
+package com.bidvault.networking;
 
 import com.bidvault.service.AuctionScheduler;
 

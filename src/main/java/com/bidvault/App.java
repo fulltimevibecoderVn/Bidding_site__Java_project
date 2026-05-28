@@ -1,7 +1,7 @@
 package com.bidvault;
 
-import com.bidvault.NETWORKING.AuctionServer;
-import com.bidvault.NETWORKING.ServerClient;
+import com.bidvault.networking.AuctionServer;
+import com.bidvault.networking.ServerClient;
 import com.bidvault.service.AuctionScheduler;
 import com.bidvault.util.SeedData;
 import javafx.application.Application;

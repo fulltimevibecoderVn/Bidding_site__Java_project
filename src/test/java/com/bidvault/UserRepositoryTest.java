@@ -1,8 +1,8 @@
 package com.bidvault;
 
-import com.bidvault.DATA.UserRepository;
-import com.bidvault.USER_HIERACHY.User;
-import com.bidvault.USER_HIERACHY.UserRole;
+import com.bidvault.repository.UserRepository;
+import com.bidvault.domain.user.User;
+import com.bidvault.domain.user.UserRole;
 import org.junit.jupiter.api.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -18,7 +18,7 @@ class UserRepositoryTest {
     private static UserRepository repo;
 
     private static boolean isDbAvailable() {
-        try { com.bidvault.DATA.DatabaseManager.getInstance(); return true; }
+        try { com.bidvault.repository.DatabaseManager.getInstance(); return true; }
         catch (Exception e) { return false; }
     }
 

@@ -1,11 +1,11 @@
-package com.bidvault.NETWORKING;
+package com.bidvault.networking;
 
-import com.bidvault.USER_HIERACHY.User;
-import com.bidvault.USER_HIERACHY.UserRole;
-import com.bidvault.model.Auction;
+import com.bidvault.domain.user.User;
+import com.bidvault.domain.user.UserRole;
+import com.bidvault.dto.Auction;
 import com.bidvault.service.AuctionService;
 import com.bidvault.service.AuthService;
-import com.bidvault.DATA.UserRepository;
+import com.bidvault.repository.UserRepository;
 
 import java.io.*;
 import java.net.Socket;
@@ -406,7 +406,7 @@ public class ServerClient {
      * Lưu cài đặt auto-bid cho người dùng trong một phiên đấu giá.
      *
      * <p>Nếu đang kết nối server: gửi Request {@link RequestType#SET_AUTO_BID}.
-     * LOCAL mode: lưu trực tiếp vào DB qua {@link com.bidvault.DATA.AutoBidRepository}.</p>
+     * LOCAL mode: lưu trực tiếp vào DB qua {@link com.bidvault.repository.AutoBidRepository}.</p>
      *
      * @param auctionId ID phiên đấu giá
      * @param bidderId  ID người dùng đặt auto-bid
@@ -426,7 +426,7 @@ public class ServerClient {
             return res != null && res.isSuccess();
         }
         // LOCAL fallback — lưu thẳng vào DB
-        return new com.bidvault.DATA.AutoBidRepository()
+        return new com.bidvault.repository.AutoBidRepository()
                 .save(auctionId, bidderId, maxBid, increment);
     }
 

@@ -1,9 +1,9 @@
 package com.bidvault.service;
 
-import com.bidvault.DATA.DatabaseManager;
-import com.bidvault.DATA.UserRepository;
-import com.bidvault.USER_HIERACHY.User;
-import com.bidvault.USER_HIERACHY.UserRole;
+import com.bidvault.repository.DatabaseManager;
+import com.bidvault.repository.UserRepository;
+import com.bidvault.domain.user.User;
+import com.bidvault.domain.user.UserRole;
 
 /**
  * Dịch vụ xác thực người dùng: đăng nhập và đăng ký tài khoản.

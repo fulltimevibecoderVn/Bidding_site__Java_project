@@ -1,12 +1,12 @@
 package com.bidvault.controller;
 
-import com.bidvault.USER_HIERACHY.UserRole;
-import com.bidvault.model.Role;
-import com.bidvault.DATA.AuctionRepository;
-import com.bidvault.DATA.ItemRepository;
+import com.bidvault.domain.user.UserRole;
+import com.bidvault.dto.Role;
+import com.bidvault.repository.AuctionRepository;
+import com.bidvault.repository.ItemRepository;
 import javafx.concurrent.Task;
-import com.bidvault.USER_HIERACHY.User;
-import com.bidvault.DATA.UserRepository;
+import com.bidvault.domain.user.User;
+import com.bidvault.repository.UserRepository;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -122,7 +122,7 @@ public class UserManagementController implements DashboardController, ShellAware
     /** Shell điều hướng chứa màn hình này. */
     private MainShellController shell;
     /** Repository thao tác với dữ liệu người dùng. */
-    private final com.bidvault.DATA.UserRepository userRepo = new com.bidvault.DATA.UserRepository();
+    private final com.bidvault.repository.UserRepository userRepo = new com.bidvault.repository.UserRepository();
 
     /* ══ AdminUserRecord ══════════════════════ */
 
@@ -284,8 +284,8 @@ public class UserManagementController implements DashboardController, ShellAware
             @Override
             protected List<AdminUserRecord> call() {
                 List<AdminUserRecord> result = new ArrayList<>();
-                java.util.List<com.bidvault.USER_HIERACHY.User> users = userRepo.findAll();
-                for (com.bidvault.USER_HIERACHY.User u : users) {
+                java.util.List<com.bidvault.domain.user.User> users = userRepo.findAll();
+                for (com.bidvault.domain.user.User u : users) {
                     UserStatus status = u.isBanned() ? UserStatus.BANNED : UserStatus.ACTIVE;
                     AdminUserRecord rec = new AdminUserRecord(
                             u.getId(),
@@ -861,9 +861,9 @@ public class UserManagementController implements DashboardController, ShellAware
      * @param rec bản ghi người dùng cần đổi vai trò
      */
     private void doChangeRole(AdminUserRecord rec) {
-        com.bidvault.USER_HIERACHY.UserRole newRole =
-                (rec.role == Role.BIDDER) ? com.bidvault.USER_HIERACHY.UserRole.SELLER
-                                          : com.bidvault.USER_HIERACHY.UserRole.BIDDER;
+        com.bidvault.domain.user.UserRole newRole =
+                (rec.role == Role.BIDDER) ? com.bidvault.domain.user.UserRole.SELLER
+                                          : com.bidvault.domain.user.UserRole.BIDDER;
         Task<Boolean> t = new Task<>() {
             @Override protected Boolean call() {
                 return userRepo.changeRole(rec.id, newRole);
@@ -1142,9 +1142,9 @@ public class UserManagementController implements DashboardController, ShellAware
      * Tóm tắt thống kê hệ thống và hiển thị trong dialog (tính năng Dashboard nội bộ).
      */
     private void showDashboard() {
-        com.bidvault.DATA.AuctionRepository aRepo = new com.bidvault.DATA.AuctionRepository();
-        com.bidvault.DATA.UserRepository    uRepo = new com.bidvault.DATA.UserRepository();
-        com.bidvault.DATA.ItemRepository    iRepo = new com.bidvault.DATA.ItemRepository();
+        com.bidvault.repository.AuctionRepository aRepo = new com.bidvault.repository.AuctionRepository();
+        com.bidvault.repository.UserRepository    uRepo = new com.bidvault.repository.UserRepository();
+        com.bidvault.repository.ItemRepository    iRepo = new com.bidvault.repository.ItemRepository();
 
         javafx.concurrent.Task<String> task = new javafx.concurrent.Task<>() {
             @Override protected String call() {
@@ -1157,9 +1157,9 @@ public class UserManagementController implements DashboardController, ShellAware
                         .mapToLong(a -> a.getBidHistory().size()).sum();
 
                 double totalRevenue = aRepo.findAll().stream()
-                        .filter(a -> a.getStatus() == com.bidvault.AUCTION_CORE.AuctionStatus.FINISHED
-                                  || a.getStatus() == com.bidvault.AUCTION_CORE.AuctionStatus.PAID)
-                        .mapToDouble(com.bidvault.AUCTION_CORE.Auction::getCurrentPrice).sum();
+                        .filter(a -> a.getStatus() == com.bidvault.domain.auction.AuctionStatus.FINISHED
+                                  || a.getStatus() == com.bidvault.domain.auction.AuctionStatus.PAID)
+                        .mapToDouble(com.bidvault.domain.auction.Auction::getCurrentPrice).sum();
 
                 java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
                 StringBuilder sb = new StringBuilder();
@@ -1198,23 +1198,23 @@ public class UserManagementController implements DashboardController, ShellAware
      * Thống kê chi tiết hệ thống và hiển thị trong dialog (tính năng Reports nội bộ).
      */
     private void showReports() {
-        com.bidvault.DATA.AuctionRepository aRepo = new com.bidvault.DATA.AuctionRepository();
-        com.bidvault.DATA.UserRepository    uRepo = new com.bidvault.DATA.UserRepository();
+        com.bidvault.repository.AuctionRepository aRepo = new com.bidvault.repository.AuctionRepository();
+        com.bidvault.repository.UserRepository    uRepo = new com.bidvault.repository.UserRepository();
 
         javafx.concurrent.Task<String> task = new javafx.concurrent.Task<>() {
             @Override protected String call() {
                 var auctions = aRepo.findAll();
                 var users    = uRepo.findAll();
 
-                long running  = auctions.stream().filter(a -> a.getStatus() == com.bidvault.AUCTION_CORE.AuctionStatus.RUNNING).count();
-                long finished = auctions.stream().filter(a -> a.getStatus() == com.bidvault.AUCTION_CORE.AuctionStatus.FINISHED
-                                                           || a.getStatus() == com.bidvault.AUCTION_CORE.AuctionStatus.PAID).count();
-                long canceled = auctions.stream().filter(a -> a.getStatus() == com.bidvault.AUCTION_CORE.AuctionStatus.CANCELED).count();
-                long banned   = users.stream().filter(com.bidvault.USER_HIERACHY.User::isBanned).count();
-                long bidders  = users.stream().filter(u -> u.getRole() == com.bidvault.USER_HIERACHY.UserRole.BIDDER).count();
-                long sellers  = users.stream().filter(u -> u.getRole() == com.bidvault.USER_HIERACHY.UserRole.SELLER).count();
+                long running  = auctions.stream().filter(a -> a.getStatus() == com.bidvault.domain.auction.AuctionStatus.RUNNING).count();
+                long finished = auctions.stream().filter(a -> a.getStatus() == com.bidvault.domain.auction.AuctionStatus.FINISHED
+                                                           || a.getStatus() == com.bidvault.domain.auction.AuctionStatus.PAID).count();
+                long canceled = auctions.stream().filter(a -> a.getStatus() == com.bidvault.domain.auction.AuctionStatus.CANCELED).count();
+                long banned   = users.stream().filter(com.bidvault.domain.user.User::isBanned).count();
+                long bidders  = users.stream().filter(u -> u.getRole() == com.bidvault.domain.user.UserRole.BIDDER).count();
+                long sellers  = users.stream().filter(u -> u.getRole() == com.bidvault.domain.user.UserRole.SELLER).count();
 
-                double totalBid = auctions.stream().mapToDouble(com.bidvault.AUCTION_CORE.Auction::getCurrentPrice).sum();
+                double totalBid = auctions.stream().mapToDouble(com.bidvault.domain.auction.Auction::getCurrentPrice).sum();
                 java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
 
                 StringBuilder sb = new StringBuilder();

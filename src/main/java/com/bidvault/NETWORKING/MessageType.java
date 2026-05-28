@@ -1,4 +1,4 @@
-package com.bidvault.NETWORKING; // Khai báo package chứa các lớp liên quan đến giao tiếp mạng
+package com.bidvault.networking;
 
 /**
  * Enum MessageType - Phân loại các loại thông điệp Server → Client (push realtime).
@@ -11,7 +11,7 @@ package com.bidvault.NETWORKING; // Khai báo package chứa các lớp liên qu
  */
 public enum MessageType { // Khai báo enum loại thông điệp từ Server đến Client
 
-    /** Server thông báo có bid mới trong phiên đấu giá ({@link com.bidvault.AUCTION_CORE.BidEvent}). */
+    /** Server thông báo có bid mới trong phiên đấu giá ({@link com.bidvault.domain.auction.BidEvent}). */
     BID_UPDATE, // Có bid mới: cập nhật giá và người dẫn đầu
 
     /** Server thông báo trạng thái phiên đấu giá thay đổi (OPEN→RUNNING→FINISHED...). */

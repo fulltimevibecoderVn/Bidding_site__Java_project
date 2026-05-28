@@ -1,11 +1,11 @@
 package com.bidvault.service;
 
-import com.bidvault.DATA.AuctionRepository;
-import com.bidvault.DATA.AutoBidRepository;
-import com.bidvault.DATA.ItemRepository;
-import com.bidvault.ITEM_HIERACHY.Item;
-import com.bidvault.model.Auction;
-import com.bidvault.model.BidRecord;
+import com.bidvault.repository.AuctionRepository;
+import com.bidvault.repository.AutoBidRepository;
+import com.bidvault.repository.ItemRepository;
+import com.bidvault.domain.item.Item;
+import com.bidvault.dto.Auction;
+import com.bidvault.dto.BidRecord;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,11 +17,11 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Đóng vai trò trung gian giữa các UI Controller và tầng repository
  * ({@link AuctionRepository}, {@link ItemRepository}, {@link AutoBidRepository});
- * trả về DTO ({@link com.bidvault.model.Auction}) thay vì domain object để
+ * trả về DTO ({@link com.bidvault.dto.Auction}) thay vì domain object để
  * Controller không phụ thuộc vào logic nghiệp vụ.</p>
  *
  * <p>Duy trì một cache nội bộ ({@link #auctionCache}) để đảm bảo mọi thread
- * dùng chung một domain object, giúp {@code bidLock} bên trong {@link com.bidvault.AUCTION_CORE.Auction}
+ * dùng chung một domain object, giúp {@code bidLock} bên trong {@link com.bidvault.domain.auction.Auction}
  * phát huy tác dụng ngăn race condition.</p>
  */
 public class AuctionService {
@@ -39,7 +39,7 @@ public class AuctionService {
     private final ItemRepository    itemRepo;
 
     /** Repository thao tác với bảng users. */
-    private final com.bidvault.DATA.UserRepository userRepo;
+    private final com.bidvault.repository.UserRepository userRepo;
 
     /** Repository thao tác với bảng auto_bids. */
     private final AutoBidRepository autoBidRepo = new AutoBidRepository();
@@ -53,18 +53,18 @@ public class AuctionService {
             = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
-     * Cache domain object {@link com.bidvault.AUCTION_CORE.Auction} theo auctionId.
+     * Cache domain object {@link com.bidvault.domain.auction.Auction} theo auctionId.
      * Đảm bảo tất cả luồng (manual bid và auto-bid) dùng chung một object
-     * để {@code bidLock} bên trong {@link com.bidvault.AUCTION_CORE.Auction} có hiệu lực.
+     * để {@code bidLock} bên trong {@link com.bidvault.domain.auction.Auction} có hiệu lực.
      */
-    private final ConcurrentHashMap<String, com.bidvault.AUCTION_CORE.Auction> auctionCache
+    private final ConcurrentHashMap<String, com.bidvault.domain.auction.Auction> auctionCache
             = new ConcurrentHashMap<>();
 
     /** Khởi tạo service và các repository dependency. */
     private AuctionService() {
         this.auctionRepo = new AuctionRepository();
         this.itemRepo    = new ItemRepository();
-        this.userRepo    = new com.bidvault.DATA.UserRepository();
+        this.userRepo    = new com.bidvault.repository.UserRepository();
     }
 
     /**
@@ -97,9 +97,9 @@ public class AuctionService {
      */
     public List<Auction> getLiveAuctions(int n) {
         List<Auction> result = new ArrayList<>();
-        List<com.bidvault.AUCTION_CORE.Auction> active = auctionRepo.findActive();
+        List<com.bidvault.domain.auction.Auction> active = auctionRepo.findActive();
 
-        for (com.bidvault.AUCTION_CORE.Auction a : active) {
+        for (com.bidvault.domain.auction.Auction a : active) {
             if (result.size() >= n) break;
             Auction dto = buildDTO(a);
             if (dto != null) result.add(dto);
@@ -114,7 +114,7 @@ public class AuctionService {
      */
     public List<Auction> getAllAuctions() {
         List<Auction> result = new ArrayList<>();
-        for (com.bidvault.AUCTION_CORE.Auction a : auctionRepo.findAll()) {
+        for (com.bidvault.domain.auction.Auction a : auctionRepo.findAll()) {
             Auction dto = buildDTO(a);
             if (dto != null) result.add(dto);
         }
@@ -128,7 +128,7 @@ public class AuctionService {
      * @return DTO phiên, hoặc {@code null} nếu không tìm thấy
      */
     public Auction getAuctionById(String auctionId) {
-        com.bidvault.AUCTION_CORE.Auction a = auctionRepo.findById(auctionId);
+        com.bidvault.domain.auction.Auction a = auctionRepo.findById(auctionId);
         return a != null ? buildDTO(a) : null;
     }
 
@@ -217,24 +217,24 @@ public class AuctionService {
         java.time.LocalDateTime endTime =
                 java.time.LocalDateTime.now().plusHours(durationHours);
 
-        com.bidvault.AUCTION_CORE.Auction auction =
-                new com.bidvault.AUCTION_CORE.Auction(itemId, item.getStartPrice(), endTime);
+        com.bidvault.domain.auction.Auction auction =
+                new com.bidvault.domain.auction.Auction(itemId, item.getStartPrice(), endTime);
 
         auction.start(); // phiên tạo bằng overload này luôn bắt đầu ngay
 
-        com.bidvault.AUCTION_CORE.Auction saved = auctionRepo.save(auction);
+        com.bidvault.domain.auction.Auction saved = auctionRepo.save(auction);
         return saved != null ? buildDTO(saved) : null;
     }
 
     /**
-     * Lấy domain object {@link com.bidvault.AUCTION_CORE.Auction} từ cache nội bộ;
+     * Lấy domain object {@link com.bidvault.domain.auction.Auction} từ cache nội bộ;
      * nếu chưa có thì tải từ DB và cache lại.
      * Đảm bảo tất cả luồng dùng chung một object để {@code bidLock} phát huy tác dụng.
      *
      * @param auctionId ID phiên cần lấy
      * @return domain object từ cache (hoặc mới tải từ DB)
      */
-    private com.bidvault.AUCTION_CORE.Auction getOrLoadAuction(String auctionId) {
+    private com.bidvault.domain.auction.Auction getOrLoadAuction(String auctionId) {
         return auctionCache.computeIfAbsent(auctionId, id -> auctionRepo.findById(id));
     }
 
@@ -252,7 +252,7 @@ public class AuctionService {
      * và kích hoạt auto-bid engine sau đó.
      *
      * <p>Dùng chung domain object từ cache để đảm bảo thread-safety qua
-     * {@code bidLock} bên trong {@link com.bidvault.AUCTION_CORE.Auction}.</p>
+     * {@code bidLock} bên trong {@link com.bidvault.domain.auction.Auction}.</p>
      *
      * @param auctionId ID phiên đấu giá
      * @param bidderId  ID người đặt giá
@@ -261,7 +261,7 @@ public class AuctionService {
      * @throws RuntimeException nếu phiên không tồn tại, đã đóng, hoặc giá không hợp lệ
      */
     public boolean placeBid(String auctionId, String bidderId, double amount) {
-        com.bidvault.AUCTION_CORE.Auction auction = getOrLoadAuction(auctionId);
+        com.bidvault.domain.auction.Auction auction = getOrLoadAuction(auctionId);
 
         if (auction == null) {
             throw new RuntimeException("Không tìm thấy phiên đấu giá");
@@ -278,9 +278,9 @@ public class AuctionService {
             }
             return ok;
 
-        } catch (com.bidvault.EXCEPTIONS.AuctionClosedException e) {
+        } catch (com.bidvault.exception.AuctionClosedException e) {
             throw new RuntimeException("Phiên đấu giá đã đóng");
-        } catch (com.bidvault.EXCEPTIONS.InvalidBidException e) {
+        } catch (com.bidvault.exception.InvalidBidException e) {
             throw new RuntimeException(e.getMessage());
         }
     }
@@ -300,7 +300,7 @@ public class AuctionService {
     private String resolveSellerName(String sellerId) {
         if (sellerId == null) return "—";
         try {
-            com.bidvault.USER_HIERACHY.User seller = userRepo.findById(sellerId);
+            com.bidvault.domain.user.User seller = userRepo.findById(sellerId);
             if (seller != null) {
                 String name = seller.getFullName();
                 return (name != null && !name.isBlank()) ? name : seller.getUsername();
@@ -327,23 +327,23 @@ public class AuctionService {
             System.err.println("[AuctionService] Item not found: " + itemId);
             return null;
         }
-        com.bidvault.AUCTION_CORE.Auction auction =
-                new com.bidvault.AUCTION_CORE.Auction(itemId, item.getStartPrice(), endTime);
+        com.bidvault.domain.auction.Auction auction =
+                new com.bidvault.domain.auction.Auction(itemId, item.getStartPrice(), endTime);
         boolean startNow = !startTime.isAfter(java.time.LocalDateTime.now());
         if (startNow) auction.start();
         auction.setStartTime(startTime);
-        com.bidvault.AUCTION_CORE.Auction saved = auctionRepo.save(auction);
+        com.bidvault.domain.auction.Auction saved = auctionRepo.save(auction);
         return saved != null ? buildDTO(saved) : null;
     }
 
     /**
-     * Chuyển domain object {@link com.bidvault.AUCTION_CORE.Auction} + {@link Item}
-     * thành DTO ({@link com.bidvault.model.Auction}) để Controller sử dụng.
+     * Chuyển domain object {@link com.bidvault.domain.auction.Auction} + {@link Item}
+     * thành DTO ({@link com.bidvault.dto.Auction}) để Controller sử dụng.
      *
      * @param a domain object phiên đấu giá
      * @return DTO tương ứng, hoặc {@code null} nếu item đã bị xóa hoặc dữ liệu lỗi
      */
-    private Auction buildDTO(com.bidvault.AUCTION_CORE.Auction a) {
+    private Auction buildDTO(com.bidvault.domain.auction.Auction a) {
         Item item = itemRepo.findById(a.getItemId());
         if (item == null) {
             return null;
@@ -351,7 +351,7 @@ public class AuctionService {
 
         int bidCount = a.getBidHistory().size();
 
-        com.bidvault.model.Auction dto = new Auction(
+        com.bidvault.dto.Auction dto = new Auction(
                 a.getId(),
                 item.getId(),
                 a.getCurrentPrice(),
@@ -385,11 +385,11 @@ public class AuctionService {
      * @throws RuntimeException nếu phiên không tồn tại hoặc không thể kết thúc ở trạng thái hiện tại
      */
     public void finishAuction(String auctionId) {
-        com.bidvault.AUCTION_CORE.Auction auction = getOrLoadAuction(auctionId);
+        com.bidvault.domain.auction.Auction auction = getOrLoadAuction(auctionId);
         if (auction == null) throw new RuntimeException("Không tìm thấy phiên");
-        com.bidvault.AUCTION_CORE.AuctionStatus status = auction.getStatus();
+        com.bidvault.domain.auction.AuctionStatus status = auction.getStatus();
         // Phiên ở OPEN (chưa có bid nào) phải được start trước để chuyển đúng thứ tự trạng thái
-        if (status == com.bidvault.AUCTION_CORE.AuctionStatus.OPEN) {
+        if (status == com.bidvault.domain.auction.AuctionStatus.OPEN) {
             auction.start();
         }
         if (!auction.isActive()) throw new RuntimeException("Phiên không thể kết thúc ở trạng thái: " + auction.getStatus());
@@ -410,11 +410,11 @@ public class AuctionService {
      * @throws RuntimeException nếu phiên không tồn tại hoặc đã FINISHED/PAID
      */
     public void cancelAuction(String auctionId) {
-        com.bidvault.AUCTION_CORE.Auction auction = getOrLoadAuction(auctionId);
+        com.bidvault.domain.auction.Auction auction = getOrLoadAuction(auctionId);
         if (auction == null) throw new RuntimeException("Không tìm thấy phiên");
-        com.bidvault.AUCTION_CORE.AuctionStatus status = auction.getStatus();
-        if (status == com.bidvault.AUCTION_CORE.AuctionStatus.FINISHED
-                || status == com.bidvault.AUCTION_CORE.AuctionStatus.PAID) {
+        com.bidvault.domain.auction.AuctionStatus status = auction.getStatus();
+        if (status == com.bidvault.domain.auction.AuctionStatus.FINISHED
+                || status == com.bidvault.domain.auction.AuctionStatus.PAID) {
             throw new RuntimeException("Phiên đã hoàn tất, không thể hủy.");
         }
         auction.cancel(); // OPEN/RUNNING → CANCELED
@@ -449,7 +449,7 @@ public class AuctionService {
      * @param auction   domain object dùng chung từ cache (để bidLock có hiệu lực)
      */
     private void processAutoBidsFromDb(String auctionId,
-                                       com.bidvault.AUCTION_CORE.Auction auction) {
+                                       com.bidvault.domain.auction.Auction auction) {
         // putIfAbsent trả về null nếu chưa có entry → thread chưa chạy → tiếp tục tạo thread
         if (autoBidRunning.putIfAbsent(auctionId, Boolean.TRUE) != null) {
             System.out.println("[AutoBid] Thread đã đang chạy, bỏ qua tạo mới");
@@ -510,11 +510,11 @@ public class AuctionService {
                                 try { Thread.sleep(150); } catch (InterruptedException ie) { break; }
                                 break; // quay lại đầu while để reload danh sách auto-bid
                             }
-                        } catch (com.bidvault.EXCEPTIONS.InvalidBidException e) {
+                        } catch (com.bidvault.exception.InvalidBidException e) {
                             // Giá không hợp lệ (ví dụ: ai đó vừa đặt cao hơn) — thử bidder tiếp theo
                             System.out.println("[AutoBid] InvalidBid " + ab.bidderId()
                                     + ": " + e.getMessage());
-                        } catch (com.bidvault.EXCEPTIONS.AuctionClosedException e) {
+                        } catch (com.bidvault.exception.AuctionClosedException e) {
                             System.out.println("[AutoBid] Phiên đã đóng, dừng.");
                             return;
                         } catch (Exception e) {

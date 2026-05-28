@@ -1,6 +1,6 @@
 package com.bidvault.controller;
 
-import com.bidvault.USER_HIERACHY.User;
+import com.bidvault.domain.user.User;
 import com.bidvault.util.UI;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -25,7 +25,7 @@ import java.text.NumberFormat;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import com.bidvault.NETWORKING.ServerClient;
+import com.bidvault.networking.ServerClient;
 import javafx.concurrent.Task;
 
 /**
@@ -507,9 +507,9 @@ public class ItemDetailController implements DashboardController, ShellAware {
      */
     private void applyStateUI() {
         boolean isSeller = currentUser != null
-                && currentUser.getRole() == com.bidvault.USER_HIERACHY.UserRole.SELLER;
+                && currentUser.getRole() == com.bidvault.domain.user.UserRole.SELLER;
         boolean isAdmin  = currentUser != null
-                && currentUser.getRole() == com.bidvault.USER_HIERACHY.UserRole.ADMIN;
+                && currentUser.getRole() == com.bidvault.domain.user.UserRole.ADMIN;
 
         switch (auction.state) {
             case LIVE -> {

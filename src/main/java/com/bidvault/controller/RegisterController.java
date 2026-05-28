@@ -1,6 +1,6 @@
 package com.bidvault.controller;
 
-import com.bidvault.USER_HIERACHY.UserRole;
+import com.bidvault.domain.user.UserRole;
 import com.bidvault.service.AuthService;
 import javafx.application.Platform;
 import javafx.concurrent.Task;

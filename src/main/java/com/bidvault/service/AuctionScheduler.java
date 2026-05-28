@@ -1,8 +1,8 @@
 package com.bidvault.service;
 
-import com.bidvault.AUCTION_CORE.Auction;
-import com.bidvault.AUCTION_CORE.AuctionStatus;
-import com.bidvault.DATA.AuctionRepository;
+import com.bidvault.domain.auction.Auction;
+import com.bidvault.domain.auction.AuctionStatus;
+import com.bidvault.repository.AuctionRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;

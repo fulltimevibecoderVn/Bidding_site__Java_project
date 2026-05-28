@@ -1,12 +1,12 @@
 package com.bidvault.controller;
 
-import com.bidvault.USER_HIERACHY.User;
+import com.bidvault.domain.user.User;
 import com.bidvault.controller.BiddingRoomController;
-import com.bidvault.DATA.AuctionRepository;
+import com.bidvault.repository.AuctionRepository;
 import com.bidvault.util.UI;
-import com.bidvault.DATA.ItemRepository;
-import com.bidvault.DATA.UserRepository;
-import com.bidvault.ITEM_HIERACHY.ItemCategory;
+import com.bidvault.repository.ItemRepository;
+import com.bidvault.repository.UserRepository;
+import com.bidvault.domain.item.ItemCategory;
 import javafx.concurrent.Task;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -27,7 +27,7 @@ import javafx.stage.Stage;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import com.bidvault.USER_HIERACHY.UserRole;
+import com.bidvault.domain.user.UserRole;
 import java.util.stream.Collectors;
 
 public class AdminAuctionsController implements DashboardController, ShellAware {
@@ -125,7 +125,7 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
     }
 
     private List<AuctionRecord> allAuctions = new ArrayList<>();
-    private List<com.bidvault.USER_HIERACHY.User> allUserList = new ArrayList<>();
+    private List<User> allUserList = new ArrayList<>();
     private String activeUserRole    = "ALL";
     private String activeAuctionStatus = "ALL";
 
@@ -199,7 +199,7 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
     private void renderDesktopUserTable() {
         if (userTableRows == null) return;
         String kw = txtUserSearch != null ? txtUserSearch.getText().trim().toLowerCase() : "";
-        List<com.bidvault.USER_HIERACHY.User> filtered = allUserList.stream()
+        List<User> filtered = allUserList.stream()
                 .filter(u -> {
                     if (!activeUserRole.equals("ALL")) {
                         try { if (!u.getRole().name().equals(activeUserRole)) return false; }
@@ -218,12 +218,12 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         if (lblUserCount != null) lblUserCount.setText(filtered.size() + " người dùng");
         if (emptyUsers != null) { emptyUsers.setVisible(filtered.isEmpty()); emptyUsers.setManaged(filtered.isEmpty()); }
 
-        for (com.bidvault.USER_HIERACHY.User u : filtered) {
+        for (User u : filtered) {
             userTableRows.getChildren().add(buildDesktopUserRow(u));
         }
     }
 
-    private javafx.scene.layout.HBox buildDesktopUserRow(com.bidvault.USER_HIERACHY.User u) {
+    private javafx.scene.layout.HBox buildDesktopUserRow(User u) {
         javafx.scene.layout.HBox row = new javafx.scene.layout.HBox(12);
         row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         row.getStyleClass().add("table-row");
@@ -325,10 +325,10 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
             @Override
             protected List<AuctionRecord> call() {
                 List<AuctionRecord> result = new ArrayList<>();
-                List<com.bidvault.AUCTION_CORE.Auction> auctions = auctionRepo.findAll();
+                List<com.bidvault.domain.auction.Auction> auctions = auctionRepo.findAll();
 
-                for (com.bidvault.AUCTION_CORE.Auction a : auctions) {
-                    com.bidvault.ITEM_HIERACHY.Item item = itemRepo.findById(a.getItemId());
+                for (com.bidvault.domain.auction.Auction a : auctions) {
+                    com.bidvault.domain.item.Item item = itemRepo.findById(a.getItemId());
                     if (item == null) continue;
 
                     String cat = "elec";
@@ -337,7 +337,7 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
 
                     String timerLabel = "";
                     double timerRatio = 0;
-                    if (a.getStatus() == com.bidvault.AUCTION_CORE.AuctionStatus.RUNNING && a.getEndTime() != null) {
+                    if (a.getStatus() == com.bidvault.domain.auction.AuctionStatus.RUNNING && a.getEndTime() != null) {
                         java.time.Duration rem = java.time.Duration.between(
                                 java.time.LocalDateTime.now(), a.getEndTime());
                         if (!rem.isNegative()) {
@@ -360,13 +360,13 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
 
                     String winner = null, winnerBid = null, payStatus = null;
                     if (uiStatus == UIAuctionStatus.FINISHED && a.getCurrentWinnerId() != null) {
-                        com.bidvault.USER_HIERACHY.User w = userRepo.findById(a.getCurrentWinnerId());
+                        User w = userRepo.findById(a.getCurrentWinnerId());
                         winner    = w != null ? w.getUsername() : a.getCurrentWinnerId();
                         winnerBid = currentPriceFmt;
                         payStatus = "";
                     }
 
-                    com.bidvault.USER_HIERACHY.User seller = userRepo.findById(item.getSellerId());
+                    User seller = userRepo.findById(item.getSellerId());
                     String sellerName = seller != null ? seller.getUsername() : item.getSellerId();
                     int bidCount = a.getBidHistory().size();
 
@@ -390,7 +390,7 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
             refreshDesktopMetrics();
             // Load danh sách user trên background thread rồi cập nhật UI
             new Thread(() -> {
-                List<com.bidvault.USER_HIERACHY.User> users = userRepo.findAll();
+                List<User> users = userRepo.findAll();
                 javafx.application.Platform.runLater(() -> {
                     allUserList = users;
                     if (lblTotalUsers != null) lblTotalUsers.setText(String.valueOf(users.size()));
@@ -692,7 +692,7 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
     private void doStop(AuctionRecord a) {
         Task<Void> t = new Task<>() {
             @Override protected Void call() {
-                com.bidvault.AUCTION_CORE.Auction auction = auctionRepo.findById(a.id);
+                com.bidvault.domain.auction.Auction auction = auctionRepo.findById(a.id);
                 if (auction != null) { auction.cancel(); auctionRepo.update(auction); }
                 return null;
             }

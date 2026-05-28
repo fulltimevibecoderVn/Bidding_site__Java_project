@@ -1,4 +1,4 @@
-package com.bidvault.NETWORKING;
+package com.bidvault.networking;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -30,8 +30,8 @@ public class Message implements Serializable {
 
     /**
      * Nội dung đính kèm của thông điệp.
-     * Ví dụ: {@link com.bidvault.AUCTION_CORE.BidEvent} cho BID_UPDATE,
-     * {@link com.bidvault.AUCTION_CORE.Auction} cho STATUS_CHANGE.
+     * Ví dụ: {@link com.bidvault.domain.auction.BidEvent} cho BID_UPDATE,
+     * {@link com.bidvault.domain.auction.Auction} cho STATUS_CHANGE.
      * Kiểu {@code Object} để linh hoạt; Client ép kiểu dựa vào {@code type}.
      */
     private final Object payload;

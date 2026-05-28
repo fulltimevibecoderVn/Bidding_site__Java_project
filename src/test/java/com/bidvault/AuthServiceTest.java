@@ -1,7 +1,7 @@
 package com.bidvault;
 
-import com.bidvault.USER_HIERACHY.User;
-import com.bidvault.USER_HIERACHY.UserRole;
+import com.bidvault.domain.user.User;
+import com.bidvault.domain.user.UserRole;
 import com.bidvault.service.AuthService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class AuthServiceTest {
 
     private static boolean isMysqlAvailable() {
-        try { com.bidvault.DATA.DatabaseManager.getInstance(); return true; }
+        try { com.bidvault.repository.DatabaseManager.getInstance(); return true; }
         catch (Exception e) { return false; }
     }
 

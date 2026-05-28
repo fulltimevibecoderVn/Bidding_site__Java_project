@@ -1,10 +1,10 @@
 package com.bidvault.controller;
 
-import com.bidvault.USER_HIERACHY.User;
-import com.bidvault.USER_HIERACHY.UserRole;
-import com.bidvault.NETWORKING.Message;
-import com.bidvault.NETWORKING.MessageType;
-import com.bidvault.NETWORKING.ServerClient;
+import com.bidvault.domain.user.User;
+import com.bidvault.domain.user.UserRole;
+import com.bidvault.networking.Message;
+import com.bidvault.networking.MessageType;
+import com.bidvault.networking.ServerClient;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -148,7 +148,7 @@ public class MainShellController {
         // Đăng ký listener nhận push từ server để xử lý thông báo theo vai trò
         globalMsgListener = msg -> {
             if (msg.getType() == MessageType.BID_UPDATE
-                    && msg.getPayload() instanceof com.bidvault.model.Auction auction) {
+                    && msg.getPayload() instanceof com.bidvault.dto.Auction auction) {
 
                 String bidderName = msg.getSenderId() != null ? msg.getSenderId() : "Ai đó";
                 String priceStr   = String.format("%,.0f₫", auction.getCurrentPriceRaw());

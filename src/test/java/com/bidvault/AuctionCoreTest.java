@@ -1,7 +1,7 @@
 package com.bidvault;
 
-import com.bidvault.AUCTION_CORE.*;
-import com.bidvault.EXCEPTIONS.*;
+import com.bidvault.domain.auction.*;
+import com.bidvault.exception.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

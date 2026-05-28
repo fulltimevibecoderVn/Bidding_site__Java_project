@@ -1,4 +1,4 @@
-package com.bidvault.NETWORKING; // Khai báo package chứa các lớp liên quan đến giao tiếp mạng
+package com.bidvault.networking;
 
 /**
  * Enum RequestType - Phân loại các loại yêu cầu từ Client → Server.

@@ -1,9 +1,9 @@
 package com.bidvault.controller;
 
-import com.bidvault.model.Auction;
-import com.bidvault.model.BidRecord;
-import com.bidvault.USER_HIERACHY.User;
-import com.bidvault.DATA.AuctionRepository;
+import com.bidvault.dto.Auction;
+import com.bidvault.dto.BidRecord;
+import com.bidvault.domain.user.User;
+import com.bidvault.repository.AuctionRepository;
 import com.bidvault.service.AuctionService;
 import com.bidvault.controller.ItemDetailController;
 import com.bidvault.util.UI;
@@ -709,7 +709,7 @@ public class DashboardBidderController implements DashboardController, ShellAwar
             if (detail.description == null || detail.description.isBlank()) {
                 var dbAuction = auctionRepo.findById(auction.getAuctionId());
                 if (dbAuction != null) {
-                    var item = new com.bidvault.DATA.ItemRepository().findById(dbAuction.getItemId());
+                    var item = new com.bidvault.repository.ItemRepository().findById(dbAuction.getItemId());
                     if (item != null && item.getDescription() != null) {
                         detail.description = item.getDescription();
                     }

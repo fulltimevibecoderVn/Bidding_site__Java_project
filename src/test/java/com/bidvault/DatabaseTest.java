@@ -1,15 +1,15 @@
 package com.bidvault;
 
-import com.bidvault.DATA.AuctionRepository;
-import com.bidvault.DATA.DatabaseManager;
-import com.bidvault.DATA.ItemRepository;
-import com.bidvault.DATA.UserRepository;
-import com.bidvault.AUCTION_CORE.Auction;
-import com.bidvault.AUCTION_CORE.AuctionStatus;
-import com.bidvault.ITEM_HIERACHY.Electronics;
-import com.bidvault.ITEM_HIERACHY.Item;
-import com.bidvault.USER_HIERACHY.User;
-import com.bidvault.USER_HIERACHY.UserRole;
+import com.bidvault.repository.AuctionRepository;
+import com.bidvault.repository.DatabaseManager;
+import com.bidvault.repository.ItemRepository;
+import com.bidvault.repository.UserRepository;
+import com.bidvault.domain.auction.Auction;
+import com.bidvault.domain.auction.AuctionStatus;
+import com.bidvault.domain.item.Electronics;
+import com.bidvault.domain.item.Item;
+import com.bidvault.domain.user.User;
+import com.bidvault.domain.user.UserRole;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;

@@ -1,6 +1,6 @@
 package com.bidvault.controller;
 
-import com.bidvault.USER_HIERACHY.User;
+import com.bidvault.domain.user.User;
 
 /**
  * Interface chung cho tất cả Dashboard controller.

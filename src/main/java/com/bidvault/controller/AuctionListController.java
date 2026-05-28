@@ -1,12 +1,12 @@
 package com.bidvault.controller;
 
-import com.bidvault.USER_HIERACHY.User;
-import com.bidvault.DATA.ItemRepository;
-import com.bidvault.DATA.AuctionRepository;
+import com.bidvault.domain.user.User;
+import com.bidvault.repository.ItemRepository;
+import com.bidvault.repository.AuctionRepository;
 import com.bidvault.service.AuctionService;
-import com.bidvault.NETWORKING.ServerClient;
-import com.bidvault.model.Auction;
-import com.bidvault.ITEM_HIERACHY.ItemCategory;
+import com.bidvault.networking.ServerClient;
+import com.bidvault.dto.Auction;
+import com.bidvault.domain.item.ItemCategory;
 import com.bidvault.util.UI;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
@@ -582,7 +582,7 @@ public class AuctionListController implements DashboardController, ShellAware {
     @FXML private void onNavMine()    {
         setActiveNav(navMine);
         boolean isSeller = currentUser != null
-                && currentUser.getRole() == com.bidvault.USER_HIERACHY.UserRole.SELLER;
+                && currentUser.getRole() == com.bidvault.domain.user.UserRole.SELLER;
         navigateTo(isSeller ? "/fxml/ManageItems.fxml" : "/fxml/MyBids.fxml");
     }
     /** Điều hướng sang hồ sơ cá nhân. */
@@ -660,19 +660,19 @@ public class AuctionListController implements DashboardController, ShellAware {
                     : ItemDetailController.AuctionState.OPEN;
 
             // Tải lịch sử bid, sắp xếp theo thời gian để vẽ priceHistory
-            java.util.List<com.bidvault.DATA.AuctionRepository.BidHistoryEntry> bids =
+            java.util.List<com.bidvault.repository.AuctionRepository.BidHistoryEntry> bids =
                     auctionRepo.findBidsByAuction(item.id);
             String myUser = currentUser != null ? currentUser.getUsername() : "";
-            java.util.List<com.bidvault.DATA.AuctionRepository.BidHistoryEntry> bidsByTime =
+            java.util.List<com.bidvault.repository.AuctionRepository.BidHistoryEntry> bidsByTime =
                     new java.util.ArrayList<>(bids);
             bidsByTime.sort(java.util.Comparator.comparing(
                     b -> (b.timestamp != null ? b.timestamp : "")));
 
             for (int i = 0; i < bidsByTime.size(); i++) {
-                com.bidvault.DATA.AuctionRepository.BidHistoryEntry b = bidsByTime.get(i);
+                com.bidvault.repository.AuctionRepository.BidHistoryEntry b = bidsByTime.get(i);
                 detail.priceHistory.add(new long[]{i, (long) b.amount});
             }
-            for (com.bidvault.DATA.AuctionRepository.BidHistoryEntry b : bids) {
+            for (com.bidvault.repository.AuctionRepository.BidHistoryEntry b : bids) {
                 boolean isMine = b.username.equals(myUser);
                 detail.bidHistory.add(new ItemDetailController.BidEntry(
                         b.username, b.initials(),
@@ -736,17 +736,17 @@ public class AuctionListController implements DashboardController, ShellAware {
                     : BiddingRoomController.RoomState.OPEN;
 
             // Tải lịch sử bid, sắp xếp theo thời gian để build priceHistory
-            java.util.List<com.bidvault.DATA.AuctionRepository.BidHistoryEntry> bids =
+            java.util.List<com.bidvault.repository.AuctionRepository.BidHistoryEntry> bids =
                     auctionRepo.findBidsByAuction(item.id);
             String myUser = currentUser != null ? currentUser.getUsername() : "";
-            java.util.List<com.bidvault.DATA.AuctionRepository.BidHistoryEntry> bidsByTime =
+            java.util.List<com.bidvault.repository.AuctionRepository.BidHistoryEntry> bidsByTime =
                     new java.util.ArrayList<>(bids);
             bidsByTime.sort(java.util.Comparator.comparing(
                     b -> (b.timestamp != null ? b.timestamp : "")));
             for (int i = 0; i < bidsByTime.size(); i++) {
                 data.priceHistory.add(new long[]{i, (long) bidsByTime.get(i).amount});
             }
-            for (com.bidvault.DATA.AuctionRepository.BidHistoryEntry b : bids) {
+            for (com.bidvault.repository.AuctionRepository.BidHistoryEntry b : bids) {
                 boolean isMine = b.username.equals(myUser);
                 data.bidHistory.add(new BiddingRoomController.BidEntry(
                         b.username, b.initials(),
@@ -866,7 +866,7 @@ public class AuctionListController implements DashboardController, ShellAware {
             final java.time.LocalDateTime finalEndTime = newEndTime;
             javafx.concurrent.Task<Void> task = new javafx.concurrent.Task<>() {
                 @Override protected Void call() {
-                    com.bidvault.ITEM_HIERACHY.Item dbItem = itemRepo.findById(item.itemId);
+                    com.bidvault.domain.item.Item dbItem = itemRepo.findById(item.itemId);
                     if (dbItem != null) {
                         dbItem.setName(newName);
                         try {

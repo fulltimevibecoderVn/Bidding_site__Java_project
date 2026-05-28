@@ -1,17 +1,17 @@
-package com.bidvault.NETWORKING;
+package com.bidvault.networking;
 
-import com.bidvault.AUCTION_CORE.AuctionObserver;
-import com.bidvault.AUCTION_CORE.BidEvent;
-import com.bidvault.DATA.ItemRepository;
-import com.bidvault.DATA.UserRepository;
-import com.bidvault.ITEM_HIERACHY.Art;
-import com.bidvault.ITEM_HIERACHY.Electronics;
-import com.bidvault.ITEM_HIERACHY.Item;
-import com.bidvault.ITEM_HIERACHY.ItemCategory;
-import com.bidvault.ITEM_HIERACHY.Vehicle;
-import com.bidvault.USER_HIERACHY.User;
-import com.bidvault.USER_HIERACHY.UserRole;
-import com.bidvault.model.Auction;
+import com.bidvault.domain.auction.AuctionObserver;
+import com.bidvault.domain.auction.BidEvent;
+import com.bidvault.repository.ItemRepository;
+import com.bidvault.repository.UserRepository;
+import com.bidvault.domain.item.Art;
+import com.bidvault.domain.item.Electronics;
+import com.bidvault.domain.item.Item;
+import com.bidvault.domain.item.ItemCategory;
+import com.bidvault.domain.item.Vehicle;
+import com.bidvault.domain.user.User;
+import com.bidvault.domain.user.UserRole;
+import com.bidvault.dto.Auction;
 import com.bidvault.service.AuctionService;
 import com.bidvault.service.AuthService;
 
@@ -285,7 +285,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
             if (!ok) return Response.error("Giá phải cao hơn giá hiện tại.");
 
             // Tra username để client hiển thị đúng tên người đặt giá
-            com.bidvault.USER_HIERACHY.User bidder = userRepo.findById(bidderId);
+            User bidder = userRepo.findById(bidderId);
             String bidderName = (bidder != null && bidder.getUsername() != null)
                     ? bidder.getUsername() : bidderId;
 
@@ -456,8 +456,8 @@ public class ClientHandler implements Runnable, AuctionObserver {
      */
     @Override
     public void onAuctionStatusChanged(
-            com.bidvault.AUCTION_CORE.Auction auction,
-            com.bidvault.AUCTION_CORE.AuctionStatus newStatus) {
+            com.bidvault.domain.auction.Auction auction,
+            com.bidvault.domain.auction.AuctionStatus newStatus) {
         if (watchingAuctionId != null && watchingAuctionId.equals(auction.getId()))
             sendPushMessage(new Message(MessageType.AUCTION_STATUS_CHANGE,
                     auction.getId() + ":" + newStatus.name(), null));
@@ -471,7 +471,7 @@ public class ClientHandler implements Runnable, AuctionObserver {
      */
     @Override
     public void onAuctionExtended(
-            com.bidvault.AUCTION_CORE.Auction auction, int extraSeconds) {
+            com.bidvault.domain.auction.Auction auction, int extraSeconds) {
         if (watchingAuctionId != null && watchingAuctionId.equals(auction.getId()))
             sendPushMessage(new Message(MessageType.SYSTEM_MESSAGE,
                     "EXTENDED:" + extraSeconds, null));

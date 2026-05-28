@@ -1,6 +1,6 @@
 package com.bidvault;
 
-import com.bidvault.USER_HIERACHY.*;
+import com.bidvault.domain.user.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;

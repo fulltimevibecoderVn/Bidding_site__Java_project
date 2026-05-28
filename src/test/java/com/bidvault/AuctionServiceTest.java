@@ -1,9 +1,9 @@
 package com.bidvault;
 
-import com.bidvault.AUCTION_CORE.Auction;
-import com.bidvault.AUCTION_CORE.AuctionStatus;
-import com.bidvault.EXCEPTIONS.AuctionClosedException;
-import com.bidvault.EXCEPTIONS.InvalidBidException;
+import com.bidvault.domain.auction.Auction;
+import com.bidvault.domain.auction.AuctionStatus;
+import com.bidvault.exception.AuctionClosedException;
+import com.bidvault.exception.InvalidBidException;
 import com.bidvault.service.AuctionService;
 import org.junit.jupiter.api.*;
 
@@ -189,7 +189,7 @@ class AuctionServiceTest {
     // ── Integration tests (cần DB) ───────────────────────────────
 
     private static boolean isDbAvailable() {
-        try { com.bidvault.DATA.DatabaseManager.getInstance(); return true; }
+        try { com.bidvault.repository.DatabaseManager.getInstance(); return true; }
         catch (Exception e) { return false; }
     }
 
@@ -197,7 +197,7 @@ class AuctionServiceTest {
     @DisplayName("getAllAuctions() không trả null")
     void getAllAuctionsNotNull() {
         assumeTrue(isDbAvailable(), "DB không available");
-        List<com.bidvault.model.Auction> auctions = AuctionService.getInstance().getAllAuctions();
+        List<com.bidvault.dto.Auction> auctions = AuctionService.getInstance().getAllAuctions();
         assertNotNull(auctions);
     }
 

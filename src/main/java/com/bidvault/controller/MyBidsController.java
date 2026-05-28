@@ -1,9 +1,9 @@
 package com.bidvault.controller;
 
-import com.bidvault.USER_HIERACHY.User;
+import com.bidvault.domain.user.User;
 import com.bidvault.service.AuctionService;
-import com.bidvault.model.Auction;
-import com.bidvault.DATA.AuctionRepository;
+import com.bidvault.dto.Auction;
+import com.bidvault.repository.AuctionRepository;
 import javafx.concurrent.Task;
 import com.bidvault.controller.BiddingRoomController;
 import javafx.application.Platform;
@@ -305,15 +305,15 @@ public class MyBidsController implements DashboardController, ShellAware {
             @Override
             protected List<BidRecord> call() {
                 List<BidRecord> result = new ArrayList<>();
-                List<com.bidvault.DATA.AuctionRepository.BidRecord> raw =
+                List<com.bidvault.repository.AuctionRepository.BidRecord> raw =
                         auctionRepo.findBidsByUser(currentUser.getId());
 
-                for (com.bidvault.DATA.AuctionRepository.BidRecord r : raw) {
+                for (com.bidvault.repository.AuctionRepository.BidRecord r : raw) {
                     BidStatus status = mapStatus(r);
                     double timerRatio = 0;
                     String timerLabel = "";
                     if ("RUNNING".equals(r.status)) {
-                        com.bidvault.AUCTION_CORE.Auction auction = auctionRepo.findById(r.auctionId);
+                        com.bidvault.domain.auction.Auction auction = auctionRepo.findById(r.auctionId);
                         if (auction != null && auction.getEndTime() != null) {
                             java.time.Duration rem = java.time.Duration.between(
                                     java.time.LocalDateTime.now(), auction.getEndTime());
@@ -398,7 +398,7 @@ public class MyBidsController implements DashboardController, ShellAware {
      * @param r bản ghi bid thô từ database
      * @return trạng thái bid tương ứng
      */
-    private BidStatus mapStatus(com.bidvault.DATA.AuctionRepository.BidRecord r) {
+    private BidStatus mapStatus(com.bidvault.repository.AuctionRepository.BidRecord r) {
         return switch (r.status) {
             case "RUNNING" -> r.isLeading() ? BidStatus.LEADING : BidStatus.LOSING;
             // isLeading() yêu cầu status == "RUNNING" nên không dùng được cho phiên FINISHED/PAID.

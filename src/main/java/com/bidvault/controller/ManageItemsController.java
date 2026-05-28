@@ -1,15 +1,15 @@
 package com.bidvault.controller;
 
-import com.bidvault.DATA.AuctionRepository;
-import com.bidvault.DATA.ItemRepository;
-import com.bidvault.ITEM_HIERACHY.Electronics;
+import com.bidvault.repository.AuctionRepository;
+import com.bidvault.repository.ItemRepository;
+import com.bidvault.domain.item.Electronics;
 import com.bidvault.util.UI;
-import com.bidvault.ITEM_HIERACHY.Item;
-import com.bidvault.ITEM_HIERACHY.ItemCategory;
-import com.bidvault.USER_HIERACHY.User;
-import com.bidvault.USER_HIERACHY.UserRole;
+import com.bidvault.domain.item.Item;
+import com.bidvault.domain.item.ItemCategory;
+import com.bidvault.domain.user.User;
+import com.bidvault.domain.user.UserRole;
 import com.bidvault.service.AuctionService;
-import com.bidvault.model.Auction;
+import com.bidvault.dto.Auction;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.application.Platform;
@@ -173,13 +173,13 @@ public class ManageItemsController implements DashboardController, ShellAware {
                     si.itemId   = item.getId();
                     si.name     = item.getName();
                     si.category = categoryShort(item.getCategory());
-                    User seller = new com.bidvault.DATA.UserRepository().findById(item.getSellerId());
+                    User seller = new com.bidvault.repository.UserRepository().findById(item.getSellerId());
                     si.sellerName = seller != null
                             ? (seller.getFullName() != null && !seller.getFullName().isBlank() ? seller.getFullName() : seller.getUsername())
                             : item.getSellerId();
 
                     // Tìm auction tương ứng với item này
-                    com.bidvault.AUCTION_CORE.Auction auction =
+                    com.bidvault.domain.auction.Auction auction =
                             auctionRepo.findByItemId(item.getId());
 
                     if (auction == null) {
@@ -202,8 +202,8 @@ public class ManageItemsController implements DashboardController, ShellAware {
                         si.baseLabel   = "Khởi điểm: " + FMT.format((long) item.getStartPrice())
                                 + "đ · " + si.bidCount + " bid";
                         si.hasWinner   = auction.getCurrentWinnerId() != null
-                                && (auction.getStatus() == com.bidvault.AUCTION_CORE.AuctionStatus.FINISHED
-                                || auction.getStatus() == com.bidvault.AUCTION_CORE.AuctionStatus.PAID);
+                                && (auction.getStatus() == com.bidvault.domain.auction.AuctionStatus.FINISHED
+                                || auction.getStatus() == com.bidvault.domain.auction.AuctionStatus.PAID);
                         si.winnerName  = auction.getCurrentWinnerId();
 
                         // Map AuctionStatus → ItemStatus
@@ -769,7 +769,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
         if (item.auctionId == null) return;
         Task<Void> task = new Task<>() {
             @Override protected Void call() {
-                com.bidvault.AUCTION_CORE.Auction auction = auctionRepo.findById(item.auctionId);
+                com.bidvault.domain.auction.Auction auction = auctionRepo.findById(item.auctionId);
                 if (auction == null) throw new RuntimeException("Không tìm thấy phiên đấu giá");
                 auction.finish();          // RUNNING → FINISHED, giữ currentWinnerId
                 auctionRepo.update(auction);
@@ -795,7 +795,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
         if (item.auctionId == null) return;
         Task<Void> task = new Task<>() {
             @Override protected Void call() {
-                com.bidvault.AUCTION_CORE.Auction auction = auctionRepo.findById(item.auctionId);
+                com.bidvault.domain.auction.Auction auction = auctionRepo.findById(item.auctionId);
                 if (auction != null) {
                     auction.cancel();
                     auctionRepo.update(auction);
@@ -818,7 +818,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
         if (item.auctionId == null) return;
         Task<Void> task = new Task<>() {
             @Override protected Void call() {
-                com.bidvault.AUCTION_CORE.Auction auction = auctionRepo.findById(item.auctionId);
+                com.bidvault.domain.auction.Auction auction = auctionRepo.findById(item.auctionId);
                 if (auction != null) {
                     auction.cancel();
                     auctionRepo.update(auction);
@@ -877,7 +877,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
             @Override protected Void call() {
                 // Hủy phiên trước nếu đang chạy
                 if (item.auctionId != null) {
-                    com.bidvault.AUCTION_CORE.Auction auction =
+                    com.bidvault.domain.auction.Auction auction =
                             auctionRepo.findById(item.auctionId);
                     if (auction != null && auction.isActive()) {
                         auction.cancel();
@@ -900,7 +900,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
      */
     private void doEditInfo(SellerItem item) {
         // Lấy thông tin gốc từ DB (startPrice thật, không phải giá auction)
-        com.bidvault.ITEM_HIERACHY.Item dbItem = itemRepo.findById(item.itemId);
+        com.bidvault.domain.item.Item dbItem = itemRepo.findById(item.itemId);
         if (dbItem == null) { showAlert("Không tìm thấy sản phẩm trong cơ sở dữ liệu."); return; }
 
         String currentDesc = dbItem.getDescription() != null ? dbItem.getDescription() : "";
@@ -911,7 +911,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
         LocalDateTime curEndTime   = null;
         if (item.auctionId != null) {
             curStartTime = auctionRepo.getStartTime(item.auctionId);
-            com.bidvault.AUCTION_CORE.Auction auc = auctionRepo.findById(item.auctionId);
+            com.bidvault.domain.auction.Auction auc = auctionRepo.findById(item.auctionId);
             if (auc != null) curEndTime = auc.getEndTime();
         }
         final LocalDateTime finalCurStart = curStartTime;
@@ -1067,7 +1067,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
             Task<Void> task = new Task<>() {
                 @Override protected Void call() {
                     // Cập nhật thông tin item
-                    com.bidvault.ITEM_HIERACHY.Item it = itemRepo.findById(item.itemId);
+                    com.bidvault.domain.item.Item it = itemRepo.findById(item.itemId);
                     if (it == null) throw new RuntimeException("Không tìm thấy sản phẩm");
                     it.setName(newName);
                     it.setDescription(newDesc);
@@ -1235,9 +1235,9 @@ public class ManageItemsController implements DashboardController, ShellAware {
                 @Override protected Void call() throws Exception {
                     // Tạo item đúng subclass theo category
                     Item item = switch (cat) {
-                        case "Nghệ thuật" -> new com.bidvault.ITEM_HIERACHY.Art(
+                        case "Nghệ thuật" -> new com.bidvault.domain.item.Art(
                                 name, startPrice, brandVal);
-                        case "Xe" -> new com.bidvault.ITEM_HIERACHY.Vehicle(
+                        case "Xe" -> new com.bidvault.domain.item.Vehicle(
                                 name, startPrice, brandVal);
                         default -> new Electronics(
                                 name, startPrice, brandVal);
@@ -1526,10 +1526,10 @@ public class ManageItemsController implements DashboardController, ShellAware {
 
         javafx.concurrent.Task<Void> task = new javafx.concurrent.Task<>() {
             @Override protected Void call() throws Exception {
-                com.bidvault.ITEM_HIERACHY.Item item = switch (finalCat) {
-                    case "Art", "Nghệ thuật" -> new com.bidvault.ITEM_HIERACHY.Art(finalName, finalPrice, finalDesc.isBlank() ? "N/A" : finalDesc);
-                    case "Vehicle", "Xe cộ", "Xe" -> new com.bidvault.ITEM_HIERACHY.Vehicle(finalName, finalPrice, finalDesc.isBlank() ? "N/A" : finalDesc);
-                    default -> new com.bidvault.ITEM_HIERACHY.Electronics(finalName, finalPrice, finalDesc.isBlank() ? "N/A" : finalDesc);
+                com.bidvault.domain.item.Item item = switch (finalCat) {
+                    case "Art", "Nghệ thuật" -> new com.bidvault.domain.item.Art(finalName, finalPrice, finalDesc.isBlank() ? "N/A" : finalDesc);
+                    case "Vehicle", "Xe cộ", "Xe" -> new com.bidvault.domain.item.Vehicle(finalName, finalPrice, finalDesc.isBlank() ? "N/A" : finalDesc);
+                    default -> new com.bidvault.domain.item.Electronics(finalName, finalPrice, finalDesc.isBlank() ? "N/A" : finalDesc);
                 };
                 item.setSellerId(currentUser.getId());
                 item.setDescription(finalDesc);

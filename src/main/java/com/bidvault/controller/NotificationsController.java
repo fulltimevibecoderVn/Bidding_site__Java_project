@@ -1,6 +1,6 @@
 package com.bidvault.controller;
 
-import com.bidvault.USER_HIERACHY.User;
+import com.bidvault.domain.user.User;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;

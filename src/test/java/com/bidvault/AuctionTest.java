@@ -1,9 +1,9 @@
 package com.bidvault;
 
-import com.bidvault.AUCTION_CORE.Auction;
-import com.bidvault.AUCTION_CORE.AuctionStatus;
-import com.bidvault.EXCEPTIONS.AuctionClosedException;
-import com.bidvault.EXCEPTIONS.InvalidBidException;
+import com.bidvault.domain.auction.Auction;
+import com.bidvault.domain.auction.AuctionStatus;
+import com.bidvault.exception.AuctionClosedException;
+import com.bidvault.exception.InvalidBidException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
