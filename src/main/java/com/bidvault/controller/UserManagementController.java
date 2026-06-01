@@ -34,167 +34,119 @@ import java.util.Timer;
 import java.util.TimerTask;
 import java.util.stream.Collectors;
 
-/**
- * Controller — Admin quản lý người dùng hệ thống BidVault.
- *
- * <p>Tính năng:
- * <ul>
- *   <li>Thống kê nhanh: Tổng / Bidder / Seller / Bị khóa.</li>
- *   <li>Lọc theo tab: ALL | BIDDER | SELLER | BANNED | NEW.</li>
- *   <li>Mỗi card bấm mở/đóng panel chi tiết kèm nút hành động.</li>
- *   <li>Modal xác nhận (bottom sheet) trước khi Khóa / Mở khóa / Xóa.</li>
- *   <li>Đổi vai trò người dùng (Bidder ↔ Seller).</li>
- *   <li>Đồng hồ hệ thống cập nhật mỗi 60 giây.</li>
- * </ul>
- */
 public class UserManagementController implements DashboardController, ShellAware {
 
-    /* ══ FXML ══════════════════════════════════ */
-
-    /** Nhãn đồng hồ hệ thống. */
     @FXML private Label  lblClock;
-    /** Tổng số người dùng. */
+
     @FXML private Label  lblTotal;
-    /** Số Bidder. */
+
     @FXML private Label  lblBidders;
-    /** Số Seller. */
+
     @FXML private Label  lblSellers;
-    /** Số tài khoản bị khóa. */
+
     @FXML private Label  lblBanned;
-    /** Tab lọc Tất cả. */
+
     @FXML private Button tabAll;
-    /** Tab lọc Bidder. */
+
     @FXML private Button tabBidder;
-    /** Tab lọc Seller. */
+
     @FXML private Button tabSeller;
-    /** Tab lọc Bị khóa. */
+
     @FXML private Button tabBanned;
-    /** Tab lọc Mới. */
+
     @FXML private Button tabNew;
-    /** Container chứa các card người dùng. */
+
     @FXML private VBox   userContainer;
-    /** Trạng thái rỗng khi không có kết quả. */
+
     @FXML private VBox   emptyState;
-    /** Tab điều hướng Dashboard. */
+
     @FXML private VBox   navDash;
-    /** Tab điều hướng Users. */
+
     @FXML private VBox   navUsers;
-    /** Tab điều hướng Auctions. */
+
     @FXML private VBox   navAuctions;
-    /** Tab điều hướng Reports. */
+
     @FXML private VBox   navReports;
-    /** TableView người dùng (layout desktop). */
+
     @FXML private TableView<AdminUserRecord> userTable;
-    /** Cột Họ tên. */
+
     @FXML private TableColumn<AdminUserRecord, String> colUserName;
-    /** Cột Username. */
+
     @FXML private TableColumn<AdminUserRecord, String> colUsername;
-    /** Cột Email. */
+
     @FXML private TableColumn<AdminUserRecord, String> colEmail;
-    /** Cột Vai trò. */
+
     @FXML private TableColumn<AdminUserRecord, String> colRole;
-    /** Cột Trạng thái. */
+
     @FXML private TableColumn<AdminUserRecord, String> colStatus;
-    /** Cột nút hành động. */
+
     @FXML private TableColumn<AdminUserRecord, AdminUserRecord> colActions;
 
-    /** Overlay mờ phía sau modal xác nhận. */
     @FXML private StackPane modalOverlay;
-    /** Tiêu đề modal. */
+
     @FXML private Label     lblModalTitle;
-    /** Mô tả hành động trong modal. */
+
     @FXML private Label     lblModalSub;
-    /** Nút xác nhận trong modal. */
+
     @FXML private Button    btnModalConfirm;
 
-    /* ══ State ══════════════════════════════════ */
-
-    /** Người dùng admin đang đăng nhập. */
     private User    currentUser;
-    /** Bộ lọc tab đang áp dụng (ALL/BIDDER/SELLER/BANNED/NEW). */
+
     private String  activeFilter = "ALL";
-    /** Từ khóa tìm kiếm hiện tại (lowercase). */
+
     private String  searchKeyword = "";
-    /** Hành động chờ xác nhận từ modal. */
+
     private Runnable pendingAction;
-    /** Timer cập nhật đồng hồ. */
+
     private Timer   clockTimer;
-    /** Shell điều hướng chứa màn hình này. */
+
     private MainShellController shell;
-    /** Repository thao tác với dữ liệu người dùng. */
+
     private final com.bidvault.repository.UserRepository userRepo = new com.bidvault.repository.UserRepository();
 
-    /* ══ AdminUserRecord ══════════════════════ */
-
-    /**
-     * Trạng thái tài khoản người dùng.
-     */
     public enum UserStatus {
-        /** Tài khoản đang hoạt động bình thường. */
+
         ACTIVE,
-        /** Tài khoản bị khóa bởi admin. */
+
         BANNED,
-        /** Tài khoản mới đăng ký trong 24 giờ. */
+
         NEW
     }
 
-    /**
-     * Bản ghi dữ liệu người dùng dùng để hiển thị trong danh sách admin.
-     */
     public static class AdminUserRecord {
-        /** ID người dùng. */
+
         public String id;
-        /** Họ tên đầy đủ. */
+
         public String fullName;
-        /** Địa chỉ email. */
+
         public String email;
-        /** Tên đăng nhập. */
+
         public String username;
-        /** Vai trò (BIDDER/SELLER/ADMIN). */
+
         public Role       role;
-        /** Trạng thái tài khoản. */
+
         public UserStatus status;
-        /** Ngày tham gia. */
+
         public String joinDate;
-        /** Lần đăng nhập gần nhất. */
+
         public String lastLogin;
-        /** Số lượt bid đã đặt. */
+
         public int    bidCount;
-        /** Số lần thắng. */
+
         public int    winCount;
-        /** Số sản phẩm (Seller). */
+
         public int    itemCount;
-        /** Tổng doanh thu (Seller). */
+
         public String revenue;
-        /** Tổng chi tiêu (Bidder). */
+
         public String spending;
-        /** Lý do bị khóa (nếu có). */
+
         public String banReason;
-        /** Số lần vi phạm. */
+
         public int    violations;
-        /** Email đã xác thực hay chưa. */
+
         public boolean emailVerified;
 
-        /**
-         * Khởi tạo AdminUserRecord với đầy đủ thông tin.
-         *
-         * @param id            ID người dùng
-         * @param fullName      họ tên đầy đủ
-         * @param email         địa chỉ email
-         * @param username      tên đăng nhập
-         * @param role          vai trò
-         * @param status        trạng thái tài khoản
-         * @param joinDate      ngày tham gia
-         * @param lastLogin     lần đăng nhập gần nhất
-         * @param bidCount      số lượt bid
-         * @param winCount      số lần thắng
-         * @param itemCount     số sản phẩm
-         * @param revenue       doanh thu
-         * @param spending      chi tiêu
-         * @param banReason     lý do khóa
-         * @param violations    số lần vi phạm
-         * @param emailVerified đã xác thực email chưa
-         */
         public AdminUserRecord(String id, String fullName, String email, String username,
                                Role role, UserStatus status,
                                String joinDate, String lastLogin,
@@ -210,11 +162,6 @@ public class UserManagementController implements DashboardController, ShellAware
             this.violations = violations; this.emailVerified = emailVerified;
         }
 
-        /**
-         * Tính chữ viết tắt từ họ tên đầy đủ (ví dụ: "Nguyen Van A" → "NA").
-         *
-         * @return chuỗi 1–2 ký tự viết hoa
-         */
         public String getInitials() {
             if (fullName == null || fullName.isBlank()) return "?";
             String[] p = fullName.trim().split("\\s+");
@@ -223,32 +170,19 @@ public class UserManagementController implements DashboardController, ShellAware
         }
     }
 
-    /** Danh sách toàn bộ người dùng tải từ DB. */
     private List<AdminUserRecord> allUsers = new ArrayList<>();
 
-    /* ══ DashboardController ════════════════════ */
-
-    /**
-     * {@inheritDoc}
-     * Sau khi nhận user, tải dữ liệu người dùng từ DB.
-     */
     @Override
     public void setCurrentUser(User user) {
         this.currentUser = user;
         loadData();
     }
 
-    /** {@inheritDoc} */
     @Override
     public void setShell(MainShellController shell) {
         this.shell = shell;
     }
 
-    /* ══ initialize() ═══════════════════════════ */
-
-    /**
-     * Khởi tạo controller: cập nhật đồng hồ, cấu hình table và ẩn table view.
-     */
     @FXML
     public void initialize() {
         updateClock();
@@ -265,20 +199,11 @@ public class UserManagementController implements DashboardController, ShellAware
         }
     }
 
-    /**
-     * Tải lại danh sách người dùng từ DB.
-     */
     @FXML
     private void onReload() {
         loadData();
     }
 
-    /* ══ Load data ════════════════════════════════ */
-
-    /**
-     * Tải danh sách người dùng từ DB trên background thread,
-     * chuyển đổi sang {@link AdminUserRecord} và cập nhật UI.
-     */
     private void loadData() {
         Task<List<AdminUserRecord>> task = new Task<>() {
             @Override
@@ -318,18 +243,10 @@ public class UserManagementController implements DashboardController, ShellAware
         new Thread(task, "usermgmt-load").start();
     }
 
-    /* ══ Đồng hồ ═════════════════════════════════ */
-
-    /**
-     * Cập nhật nhãn giờ hiện tại.
-     */
     private void updateClock() {
         lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
     }
 
-    /**
-     * Khởi động Timer cập nhật đồng hồ mỗi 60 giây.
-     */
     private void startClock() {
         clockTimer = new Timer(true);
         clockTimer.scheduleAtFixedRate(new TimerTask() {
@@ -337,11 +254,6 @@ public class UserManagementController implements DashboardController, ShellAware
         }, 60_000, 60_000);
     }
 
-    /* ══ Stats ════════════════════════════════════ */
-
-    /**
-     * Tính và hiển thị số liệu thống kê tổng hợp lên header.
-     */
     private void refreshStats() {
         long total   = allUsers.size();
         long bidders = allUsers.stream().filter(u -> u.role == Role.BIDDER).count();
@@ -353,13 +265,6 @@ public class UserManagementController implements DashboardController, ShellAware
         lblBanned.setText(String.valueOf(banned));
     }
 
-    /* ══ Filter ══════════════════════════════════ */
-
-    /**
-     * Xử lý bấm tab lọc và cập nhật danh sách.
-     *
-     * @param e sự kiện action từ button tab
-     */
     @FXML
     private void onFilter(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
@@ -377,11 +282,6 @@ public class UserManagementController implements DashboardController, ShellAware
         renderList();
     }
 
-    /* ══ Render list ═════════════════════════════ */
-
-    /**
-     * Lọc danh sách người dùng và render vào container hoặc table.
-     */
     private void renderList() {
         List<AdminUserRecord> filtered = allUsers.stream()
             .filter(u -> searchKeyword.isBlank()
@@ -411,12 +311,6 @@ public class UserManagementController implements DashboardController, ShellAware
         }
     }
 
-    /**
-     * Xây dựng dòng HBox cho một người dùng trong danh sách đơn giản.
-     *
-     * @param rec bản ghi người dùng
-     * @return HBox dòng hoàn chỉnh
-     */
     private HBox buildUserRow(AdminUserRecord rec) {
         HBox row = new HBox(12);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -499,39 +393,18 @@ public class UserManagementController implements DashboardController, ShellAware
         return row;
     }
 
-    /**
-     * Trả về màu nền avatar theo vai trò.
-     *
-     * @param r vai trò
-     * @return mã màu CSS
-     */
     private String roleColor(Role r) {
         return switch (r) { case BIDDER -> "#2563eb"; case SELLER -> "#0f766e"; default -> "#7c3aed"; };
     }
 
-    /**
-     * Trả về màu nền badge vai trò.
-     *
-     * @param r vai trò
-     * @return mã màu CSS
-     */
     private String roleBg(Role r) {
         return switch (r) { case BIDDER -> "#dbeafe"; case SELLER -> "#ccfbf1"; default -> "#ede9fe"; };
     }
 
-    /**
-     * Trả về màu chữ badge vai trò.
-     *
-     * @param r vai trò
-     * @return mã màu CSS
-     */
     private String roleFg(Role r) {
         return switch (r) { case BIDDER -> "#1d4ed8"; case SELLER -> "#0f766e"; default -> "#6d28d9"; };
     }
 
-    /**
-     * Cấu hình các cột của TableView (chỉ dùng khi layout desktop có userTable).
-     */
     private void setupTable() {
         if (userTable == null) return;
         colUserName.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().fullName));
@@ -569,14 +442,6 @@ public class UserManagementController implements DashboardController, ShellAware
         });
     }
 
-    /* ══ Build user card (card view) ════════════ */
-
-    /**
-     * Xây dựng VBox card người dùng có thể mở rộng để xem chi tiết.
-     *
-     * @param rec bản ghi người dùng
-     * @return VBox card hoàn chỉnh
-     */
     private VBox buildUserCard(AdminUserRecord rec) {
         VBox card = new VBox(0);
         card.getStyleClass().add("user-card");
@@ -644,14 +509,6 @@ public class UserManagementController implements DashboardController, ShellAware
         return card;
     }
 
-    /* ══ Avatar ═══════════════════════════════ */
-
-    /**
-     * Xây dựng StackPane avatar cho bản ghi người dùng.
-     *
-     * @param rec bản ghi người dùng
-     * @return StackPane avatar hoàn chỉnh
-     */
     private StackPane buildAvatar(AdminUserRecord rec) {
         StackPane av = new StackPane();
         av.getStyleClass().addAll("avatar-box",
@@ -665,14 +522,6 @@ public class UserManagementController implements DashboardController, ShellAware
         return av;
     }
 
-    /* ══ Detail section ════════════════════════ */
-
-    /**
-     * Xây dựng VBox panel chi tiết có thể mở rộng cho một bản ghi người dùng.
-     *
-     * @param rec bản ghi người dùng
-     * @return VBox panel hoàn chỉnh
-     */
     private VBox buildDetailSection(AdminUserRecord rec) {
         VBox section = new VBox(0);
         section.getStyleClass().add("detail-section");
@@ -703,15 +552,6 @@ public class UserManagementController implements DashboardController, ShellAware
         return section;
     }
 
-    /**
-     * Thêm một dòng nhãn-giá trị vào VBox panel chi tiết.
-     *
-     * @param parent     container cha
-     * @param key        nhãn khóa
-     * @param value      giá trị
-     * @param valueStyle CSS class áp dụng cho nhãn giá trị
-     * @param isLast     dòng cuối cùng (không có đường kẻ dưới)
-     */
     private void addDetailRow(VBox parent, String key, String value,
                                String valueStyle, boolean isLast) {
         HBox row = new HBox();
@@ -729,15 +569,6 @@ public class UserManagementController implements DashboardController, ShellAware
         parent.getChildren().add(row);
     }
 
-    /* ══ Action row buttons ════════════════════ */
-
-    /**
-     * Xây dựng hàng nút hành động cho panel chi tiết của bản ghi người dùng.
-     * Nội dung nút thay đổi tùy theo trạng thái tài khoản (BANNED / active).
-     *
-     * @param rec bản ghi người dùng
-     * @return HBox chứa các nút hành động
-     */
     private HBox buildActionRow(AdminUserRecord rec) {
         HBox row = new HBox(6);
         row.getStyleClass().add("action-row");
@@ -790,13 +621,6 @@ public class UserManagementController implements DashboardController, ShellAware
         return row;
     }
 
-    /**
-     * Tạo một nút hành động với style nhất quán.
-     *
-     * @param text       văn bản hiển thị
-     * @param styleClass CSS class phụ của nút
-     * @return Button đã cấu hình
-     */
     private Button actBtn(String text, String styleClass) {
         Button btn = new Button(text);
         btn.getStyleClass().addAll("act-btn", styleClass);
@@ -804,13 +628,6 @@ public class UserManagementController implements DashboardController, ShellAware
         return btn;
     }
 
-    /* ══ Business actions ════════════════════════ */
-
-    /**
-     * Khóa tài khoản người dùng trên background thread và tải lại danh sách.
-     *
-     * @param rec bản ghi người dùng cần khóa
-     */
     private void doBan(AdminUserRecord rec) {
         Task<Void> t = new Task<>() {
             @Override protected Void call() {
@@ -822,11 +639,6 @@ public class UserManagementController implements DashboardController, ShellAware
         new Thread(t).start();
     }
 
-    /**
-     * Mở khóa tài khoản người dùng trên background thread và tải lại danh sách.
-     *
-     * @param rec bản ghi người dùng cần mở khóa
-     */
     private void doUnban(AdminUserRecord rec) {
         Task<Void> t = new Task<>() {
             @Override protected Void call() {
@@ -838,11 +650,6 @@ public class UserManagementController implements DashboardController, ShellAware
         new Thread(t).start();
     }
 
-    /**
-     * Xóa tài khoản người dùng khỏi DB trên background thread và tải lại danh sách.
-     *
-     * @param rec bản ghi người dùng cần xóa
-     */
     private void doDelete(AdminUserRecord rec) {
         Task<Void> t = new Task<>() {
             @Override protected Void call() {
@@ -854,12 +661,6 @@ public class UserManagementController implements DashboardController, ShellAware
         new Thread(t).start();
     }
 
-    /**
-     * Đổi vai trò người dùng (Bidder ↔ Seller) trong DB,
-     * cập nhật bộ nhớ và làm mới giao diện.
-     *
-     * @param rec bản ghi người dùng cần đổi vai trò
-     */
     private void doChangeRole(AdminUserRecord rec) {
         com.bidvault.domain.user.UserRole newRole =
                 (rec.role == Role.BIDDER) ? com.bidvault.domain.user.UserRole.SELLER
@@ -879,17 +680,6 @@ public class UserManagementController implements DashboardController, ShellAware
         new Thread(t).start();
     }
 
-    /* ══ Modal ════════════════════════════════════ */
-
-    /**
-     * Hiển thị modal xác nhận với tiêu đề, mô tả và style nút.
-     *
-     * @param title     tiêu đề modal
-     * @param sub       mô tả hành động
-     * @param type      loại modal ("danger" / "warn")
-     * @param btnText   văn bản nút xác nhận
-     * @param onConfirm hành động thực hiện khi xác nhận
-     */
     private void showModal(String title, String sub,
                             String type, String btnText,
                             Runnable onConfirm) {
@@ -907,43 +697,22 @@ public class UserManagementController implements DashboardController, ShellAware
         modalOverlay.setManaged(true);
     }
 
-    /**
-     * Xác nhận hành động trong modal và đóng modal.
-     */
     @FXML private void onModalConfirm() {
         hideModal();
         if (pendingAction != null) { pendingAction.run(); pendingAction = null; }
     }
 
-    /**
-     * Hủy và đóng modal mà không thực hiện hành động.
-     */
     @FXML private void onModalCancel() { hideModal(); }
 
-    /**
-     * Đóng modal khi người dùng bấm vào vùng nền overlay.
-     *
-     * @param e sự kiện chuột
-     */
     @FXML private void onOverlayClick(MouseEvent e) {
         if (e.getTarget() == modalOverlay) hideModal();
     }
 
-    /**
-     * Ẩn modal overlay.
-     */
     private void hideModal() {
         modalOverlay.setVisible(false);
         modalOverlay.setManaged(false);
     }
 
-    /* ══ Navigation ══════════════════════════════ */
-
-    /**
-     * Đặt tab điều hướng được chọn và xóa active khỏi các tab còn lại.
-     *
-     * @param active VBox tab được bấm
-     */
     private void setActiveNav(VBox active) {
         for (VBox n : new VBox[]{navDash, navUsers, navAuctions, navReports}) {
             n.getStyleClass().remove("nav-active");
@@ -951,18 +720,14 @@ public class UserManagementController implements DashboardController, ShellAware
         active.getStyleClass().add("nav-active");
     }
 
-    /** Đang ở trang UserManagement — không làm gì thêm. */
     @FXML private void onNavDash()     { setActiveNav(navDash); }
-    /** Đang ở trang Users — không làm gì thêm. */
+
     @FXML private void onNavUsers()    { setActiveNav(navUsers); }
-    /** Điều hướng sang trang quản lý phiên đấu giá. */
+
     @FXML private void onNavAuctions() { setActiveNav(navAuctions); navigateTo("/fxml/AdminAuctions.fxml"); }
-    /** Điều hướng sang trang báo cáo. */
+
     @FXML private void onNavReports()  { setActiveNav(navReports);  navigateTo("/fxml/Profile.fxml"); }
 
-    /**
-     * Mở hộp thoại tìm kiếm theo username hoặc họ tên.
-     */
     @FXML private void onSearch() {
         javafx.scene.control.TextInputDialog dialog =
                 new javafx.scene.control.TextInputDialog(searchKeyword);
@@ -975,14 +740,8 @@ public class UserManagementController implements DashboardController, ShellAware
         });
     }
 
-    /** Placeholder toggle sắp xếp (không dùng hiện tại). */
     @FXML private void onToggleSort()  { }
 
-    /**
-     * Điều hướng sang màn hình FXML chỉ định.
-     *
-     * @param path đường dẫn FXML
-     */
     private void navigateTo(String path) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(path));
@@ -999,85 +758,36 @@ public class UserManagementController implements DashboardController, ShellAware
         } catch (Exception ex) { ex.printStackTrace(); }
     }
 
-    /* ══ Label helpers ════════════════════════════ */
-
-    /**
-     * Tạo chip nhãn thống kê nhỏ.
-     *
-     * @param text nội dung chip
-     * @return Label chip
-     */
     private Label chip(String text) {
         Label l = new Label(text);
         l.getStyleClass().add("stat-chip");
         return l;
     }
 
-    /**
-     * Trả về tên hiển thị của vai trò.
-     *
-     * @param r vai trò
-     * @return chuỗi tên vai trò
-     */
     private String roleName(Role r) {
         return switch (r) { case BIDDER -> "Bidder"; case SELLER -> "Seller"; default -> "Admin"; };
     }
 
-    /**
-     * Trả về CSS class của badge vai trò.
-     *
-     * @param r vai trò
-     * @return CSS class
-     */
     private String rolePillStyle(Role r) {
         return switch (r) { case BIDDER -> "rp-bidder"; case SELLER -> "rp-seller"; default -> "rp-admin"; };
     }
 
-    /**
-     * Trả về CSS class nền avatar theo vai trò.
-     *
-     * @param r vai trò
-     * @return CSS class
-     */
     private String avatarBgStyle(Role r) {
         return switch (r) { case BIDDER -> "av-bidder"; case SELLER -> "av-seller"; default -> "av-admin"; };
     }
 
-    /**
-     * Trả về CSS class chữ avatar theo vai trò.
-     *
-     * @param r vai trò
-     * @return CSS class
-     */
     private String avatarLblStyle(Role r) {
         return switch (r) { case BIDDER -> "av-lbl-bidder"; case SELLER -> "av-lbl-seller"; default -> "av-lbl-admin"; };
     }
 
-    /**
-     * Trả về nhãn trạng thái tài khoản tiếng Việt.
-     *
-     * @param s trạng thái
-     * @return chuỗi nhãn
-     */
     private String statusText(UserStatus s) {
         return switch (s) { case ACTIVE -> "Hoạt động"; case BANNED -> "Đã khóa"; case NEW -> "Mới"; };
     }
 
-    /**
-     * Trả về CSS class badge trạng thái tài khoản.
-     *
-     * @param s trạng thái
-     * @return CSS class
-     */
     private String statusPillStyle(UserStatus s) {
         return switch (s) { case ACTIVE -> "sp-active"; case BANNED -> "sp-banned"; case NEW -> "sp-new"; };
     }
 
-    /**
-     * Hiển thị dialog thông tin chi tiết của một người dùng.
-     *
-     * @param rec bản ghi người dùng cần xem
-     */
     private void showProfile(AdminUserRecord rec) {
         String roleStr = rec.role == Role.SELLER ? "Seller"
                        : rec.role == Role.BIDDER ? "Bidder" : "Admin";
@@ -1121,14 +831,6 @@ public class UserManagementController implements DashboardController, ShellAware
         dialog.showAndWait();
     }
 
-    /**
-     * Thêm một dòng nhãn-giá trị vào GridPane của dialog hồ sơ.
-     *
-     * @param grid  GridPane đích
-     * @param row   chỉ số hàng
-     * @param key   nhãn khóa
-     * @param value giá trị
-     */
     private void addRow(javafx.scene.layout.GridPane grid, int row, String key, String value) {
         javafx.scene.control.Label k = new javafx.scene.control.Label(key + ":");
         k.setStyle("-fx-font-weight: bold; -fx-text-fill: #666;");
@@ -1138,9 +840,6 @@ public class UserManagementController implements DashboardController, ShellAware
         grid.add(v, 1, row);
     }
 
-    /**
-     * Tóm tắt thống kê hệ thống và hiển thị trong dialog (tính năng Dashboard nội bộ).
-     */
     private void showDashboard() {
         com.bidvault.repository.AuctionRepository aRepo = new com.bidvault.repository.AuctionRepository();
         com.bidvault.repository.UserRepository    uRepo = new com.bidvault.repository.UserRepository();
@@ -1194,9 +893,6 @@ public class UserManagementController implements DashboardController, ShellAware
         new Thread(task, "dashboard-stats").start();
     }
 
-    /**
-     * Thống kê chi tiết hệ thống và hiển thị trong dialog (tính năng Reports nội bộ).
-     */
     private void showReports() {
         com.bidvault.repository.AuctionRepository aRepo = new com.bidvault.repository.AuctionRepository();
         com.bidvault.repository.UserRepository    uRepo = new com.bidvault.repository.UserRepository();
@@ -1254,8 +950,5 @@ public class UserManagementController implements DashboardController, ShellAware
         new Thread(task, "reports-stats").start();
     }
 
-    /**
-     * Dọn dẹp clockTimer khi màn hình bị đóng.
-     */
     public void onClose() { if (clockTimer != null) clockTimer.cancel(); }
 }

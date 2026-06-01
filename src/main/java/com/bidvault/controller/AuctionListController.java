@@ -30,151 +30,108 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Controller — Màn hình danh sách đấu giá.
- *
- * <p>Tính năng:
- * <ul>
- *   <li>Tải danh sách phiên đấu giá từ server trên background thread.</li>
- *   <li>Lọc theo danh mục (Điện tử / Nghệ thuật / Xe) và trạng thái (Live / Watch).</li>
- *   <li>Sắp xếp theo mới nhất, kết thúc sớm nhất, giá và số bid.</li>
- *   <li>Tìm kiếm theo tên, người bán, danh mục.</li>
- *   <li>Điều hướng sang màn hình chi tiết sản phẩm (ItemDetail) khi bấm card.</li>
- *   <li>Chủ sản phẩm thấy nút Sửa và Xóa ngay trên card.</li>
- * </ul>
- */
 public class AuctionListController implements DashboardController, ShellAware {
 
-    /* ══ FXML ════════════════════════════════════ */
-
-    /** Nhãn đồng hồ hệ thống. */
     @FXML private Label  lblClock;
-    /** Tab lọc Tất cả. */
+
     @FXML private Button tabAll;
-    /** Tab lọc Live. */
+
     @FXML private Button tabLive;
-    /** Tab lọc Theo dõi. */
+
     @FXML private Button tabWatch;
-    /** Tab lọc Điện tử. */
+
     @FXML private Button tabElec;
-    /** Tab lọc Nghệ thuật. */
+
     @FXML private Button tabArt;
-    /** Tab lọc Xe. */
+
     @FXML private Button tabVeh;
-    /** Nút sắp xếp Mới nhất. */
+
     @FXML private Button sortNew;
-    /** Nút sắp xếp Kết thúc sớm. */
+
     @FXML private Button sortEnd;
-    /** Nút sắp xếp theo giá. */
+
     @FXML private Button sortPrice;
-    /** Nút sắp xếp theo số bid. */
+
     @FXML private Button sortBid;
-    /** Banner cảnh báo phiên kết thúc sớm. */
+
     @FXML private HBox   urgentBanner;
-    /** Nội dung banner cảnh báo. */
+
     @FXML private Label  lblUrgent;
-    /** VBox chứa danh sách card. */
+
     @FXML private VBox   cardContainer;
-    /** Trạng thái rỗng khi không có phiên. */
+
     @FXML private VBox   emptyState;
-    /** Tab điều hướng Trang chủ. */
+
     @FXML private VBox   navHome;
-    /** Tab điều hướng Đấu giá. */
+
     @FXML private VBox   navAuction;
-    /** Tab điều hướng Của tôi. */
+
     @FXML private VBox   navMine;
-    /** Tab điều hướng Hồ sơ. */
+
     @FXML private VBox   navProfile;
 
-    /* ══ State ════════════════════════════════════ */
-
-    /** Người dùng hiện tại. */
     private User   currentUser;
-    /** Shell điều hướng chứa màn hình này. */
+
     private MainShellController shell;
-    /** Bộ lọc danh mục/trạng thái đang áp dụng. */
+
     private String activeFilter  = "all";
-    /** Tiêu chí sắp xếp hiện tại. */
+
     private String activeSort    = "new";
-    /** Từ khóa tìm kiếm hiện tại (lowercase). */
+
     private String searchKeyword = "";
-    /** Service nghiệp vụ phiên đấu giá. */
+
     private final AuctionService    auctionService = AuctionService.getInstance();
-    /** Client giao tiếp với server. */
+
     private final ServerClient      serverClient   = ServerClient.getInstance();
-    /** Repository truy vấn item. */
+
     private final ItemRepository    itemRepo       = new ItemRepository();
-    /** Repository truy vấn phiên đấu giá. */
+
     private final AuctionRepository auctionRepo    = new AuctionRepository();
 
-    /* ══ Model nội bộ ════════════════════════════ */
-
-    /**
-     * DTO nội bộ ánh xạ từ {@link Auction} để render card.
-     */
     private static class AuctionItem {
-        /** ID phiên. */
+
         String id;
-        /** Tên sản phẩm. */
+
         String name;
-        /** Tên người bán. */
+
         String seller;
-        /** Danh mục (elec/art/veh/other). */
+
         String category;
-        /** CSS class trạng thái. */
+
         String statusStyle;
-        /** Nhãn trạng thái hiển thị. */
+
         String statusLabel;
-        /** Giá hiện tại định dạng chuỗi. */
+
         String price;
-        /** Giá hiện tại dạng số để sắp xếp. */
+
         long   priceValue;
-        /** Số lượt bid dạng chuỗi kèm đơn vị. */
+
         String bidCount;
-        /** Nhãn thời gian còn lại. */
+
         String timerLabel;
-        /** Từ khóa tìm kiếm mô tả. */
+
         String description;
-        /** Tỷ lệ thời gian đã trôi qua (0.0–1.0). */
+
         double timerRatio;
-        /** Đang theo dõi phiên này hay không. */
+
         boolean watching;
-        /** Người dùng đã đặt bid trong phiên này hay chưa. */
+
         boolean hasMyBid;
-        /** Số tiền bid của người dùng (nếu có). */
+
         String myBid;
-        /** Trạng thái bid của người dùng ("lead"/"behind"). */
+
         String myBidStatus;
-        /** Thời điểm kết thúc phiên. */
+
         LocalDateTime endTime;
-        /** Giá khởi điểm. */
+
         long startPriceValue;
-        /** ID người bán. */
+
         String sellerId;
-        /** ID sản phẩm. */
+
         String itemId;
-        /** Số lượt bid dạng số để sắp xếp. */
+
         int bidCountInt;
 
-        /**
-         * Khởi tạo AuctionItem với các trường cơ bản.
-         *
-         * @param id          ID phiên
-         * @param name        tên sản phẩm
-         * @param seller      tên người bán
-         * @param cat         danh mục (elec/art/veh/other)
-         * @param statusStyle CSS class trạng thái
-         * @param statusLabel nhãn trạng thái
-         * @param price       giá định dạng chuỗi
-         * @param priceValue  giá dạng số
-         * @param bidCnt      số lượt bid
-         * @param timer       nhãn thời gian còn lại
-         * @param timerRatio  tỷ lệ thời gian đã trôi qua
-         * @param watching    đang theo dõi hay không
-         * @param hasMyBid    có bid của người dùng hay không
-         * @param myBid       số tiền bid của người dùng
-         * @param myBidStatus trạng thái bid ("lead"/"behind")
-         */
         AuctionItem(String id, String name, String seller, String cat,
                     String statusStyle, String statusLabel,
                     String price, long priceValue, int bidCnt, String timer,
@@ -191,55 +148,33 @@ public class AuctionListController implements DashboardController, ShellAware {
         }
     }
 
-    /** Danh sách toàn bộ phiên đấu giá tải từ server. */
     private List<AuctionItem> allItems = new ArrayList<>();
 
-    /* ══ DashboardController ════════════════════ */
-
-    /** {@inheritDoc} */
     @Override
     public void setCurrentUser(User user) {
         this.currentUser = user;
     }
 
-    /** {@inheritDoc} */
     @Override
     public void setShell(MainShellController shell) {
         this.shell = shell;
     }
 
-    /* ══ initialize() ════════════════════════════ */
-
-    /**
-     * Khởi tạo controller: cập nhật đồng hồ và tải dữ liệu lần đầu.
-     */
     @FXML
     public void initialize() {
         updateClock();
         loadData();
     }
 
-    /**
-     * Tải lại danh sách phiên từ server.
-     */
     @FXML
     private void onReload() {
         loadData();
     }
 
-    /**
-     * Cập nhật nhãn giờ hiện tại.
-     */
     private void updateClock() {
         lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
     }
 
-    /* ══ Load data ════════════════════════════════ */
-
-    /**
-     * Tải danh sách phiên từ server trên background thread,
-     * sau đó chuyển đổi sang {@link AuctionItem} và render.
-     */
     private void loadData() {
         Task<List<Auction>> task = new Task<>() {
             @Override
@@ -269,12 +204,6 @@ public class AuctionListController implements DashboardController, ShellAware {
         new Thread(task, "auction-list-load").start();
     }
 
-    /**
-     * Chuyển đổi từ {@link Auction} DTO sang {@link AuctionItem} để render.
-     *
-     * @param a đối tượng Auction từ server
-     * @return AuctionItem tương ứng
-     */
     private AuctionItem toAuctionItem(Auction a) {
         String cat = "other";
         if (a.getCategory() == ItemCategory.ELECTRONICS) cat = "elec";
@@ -306,13 +235,6 @@ public class AuctionListController implements DashboardController, ShellAware {
         return ai;
     }
 
-    /* ══ Filter & Sort ════════════════════════════ */
-
-    /**
-     * Xử lý bấm tab lọc danh mục / trạng thái.
-     *
-     * @param e sự kiện action từ button tab
-     */
     @FXML
     private void onFilter(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
@@ -331,11 +253,6 @@ public class AuctionListController implements DashboardController, ShellAware {
         renderList();
     }
 
-    /**
-     * Xử lý bấm nút sắp xếp.
-     *
-     * @param e sự kiện action từ button sort
-     */
     @FXML
     private void onSort(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
@@ -352,11 +269,6 @@ public class AuctionListController implements DashboardController, ShellAware {
         renderList();
     }
 
-    /* ══ Render list ══════════════════════════════ */
-
-    /**
-     * Lọc, sắp xếp và render toàn bộ danh sách card phiên đấu giá.
-     */
     private void renderList() {
         List<AuctionItem> filtered = allItems.stream()
                 .filter(a -> switch (activeFilter) {
@@ -388,15 +300,6 @@ public class AuctionListController implements DashboardController, ShellAware {
         }
     }
 
-    /* ══ Build card ═══════════════════════════════ */
-
-    /**
-     * Xây dựng VBox card cho một phiên đấu giá.
-     * Chủ sản phẩm thấy thêm hàng nút Sửa và Xóa.
-     *
-     * @param item AuctionItem cần hiển thị
-     * @return VBox card hoàn chỉnh
-     */
     private VBox buildCard(AuctionItem item) {
         VBox card = new VBox(0);
         card.getStyleClass().add("auction-card");
@@ -526,14 +429,6 @@ public class AuctionListController implements DashboardController, ShellAware {
         return card;
     }
 
-    /* ══ Helpers nhãn danh mục ════════════════════ */
-
-    /**
-     * Trả về nhãn tiếng Việt của danh mục.
-     *
-     * @param cat mã danh mục (elec/art/veh)
-     * @return chuỗi nhãn
-     */
     private String catLabel(String cat) {
         return switch (cat) {
             case "elec" -> "Điện tử";
@@ -543,12 +438,6 @@ public class AuctionListController implements DashboardController, ShellAware {
         };
     }
 
-    /**
-     * Trả về CSS class tương ứng với danh mục.
-     *
-     * @param cat mã danh mục
-     * @return CSS class
-     */
     private String catStyle(String cat) {
         return switch (cat) {
             case "elec" -> "cat-elec";
@@ -558,13 +447,6 @@ public class AuctionListController implements DashboardController, ShellAware {
         };
     }
 
-    /* ══ Navigation bar ══════════════════════════ */
-
-    /**
-     * Đặt tab điều hướng được chọn và xóa active khỏi các tab còn lại.
-     *
-     * @param active VBox tab được bấm
-     */
     private void setActiveNav(VBox active) {
         for (VBox n : new VBox[]{navHome, navAuction, navMine, navProfile}) {
             n.getStyleClass().remove("nav-active");
@@ -572,25 +454,19 @@ public class AuctionListController implements DashboardController, ShellAware {
         active.getStyleClass().add("nav-active");
     }
 
-    /** Điều hướng về Dashboard. */
     @FXML private void onNavHome()    { setActiveNav(navHome);    navigateTo("/fxml/Dashboard.fxml"); }
-    /** Đang ở trang này. */
+
     @FXML private void onNavAuction() { setActiveNav(navAuction); }
-    /**
-     * Điều hướng đến trang Quản lý sản phẩm (Seller) hoặc Lịch sử bid (Bidder/Admin).
-     */
+
     @FXML private void onNavMine()    {
         setActiveNav(navMine);
         boolean isSeller = currentUser != null
                 && currentUser.getRole() == com.bidvault.domain.user.UserRole.SELLER;
         navigateTo(isSeller ? "/fxml/ManageItems.fxml" : "/fxml/MyBids.fxml");
     }
-    /** Điều hướng sang hồ sơ cá nhân. */
+
     @FXML private void onNavProfile() { setActiveNav(navProfile); navigateTo("/fxml/Profile.fxml"); }
 
-    /**
-     * Mở hộp thoại tìm kiếm theo tên hoặc danh mục.
-     */
     @FXML private void onSearch() {
         javafx.scene.control.TextInputDialog dialog =
                 new javafx.scene.control.TextInputDialog(searchKeyword);
@@ -603,28 +479,14 @@ public class AuctionListController implements DashboardController, ShellAware {
         });
     }
 
-    /** Placeholder toggle sắp xếp (không dùng hiện tại). */
     @FXML private void onToggleSort() { }
-    /** Khi bấm banner khẩn cấp, lọc chỉ hiển thị phiên đang live. */
+
     @FXML private void onUrgentBanner() { activeFilter = "live"; renderList(); }
 
-    /* ══ Mở chi tiết phiên ═══════════════════════ */
-
-    /**
-     * Điều hướng sang màn hình ItemDetail cho phiên được chọn.
-     *
-     * @param item phiên được bấm
-     */
     private void openBiddingRoom(AuctionItem item) {
         openItemDetail(item);
     }
 
-    /**
-     * Tải màn hình ItemDetail, điền dữ liệu phiên và lịch sử bid,
-     * sau đó hiển thị qua shell hoặc Stage.
-     *
-     * @param item phiên cần hiển thị chi tiết
-     */
     private void openItemDetail(AuctionItem item) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/ItemDetail.fxml"));
@@ -659,7 +521,6 @@ public class AuctionListController implements DashboardController, ShellAware {
                     ? ItemDetailController.AuctionState.LIVE
                     : ItemDetailController.AuctionState.OPEN;
 
-            // Tải lịch sử bid, sắp xếp theo thời gian để vẽ priceHistory
             java.util.List<com.bidvault.repository.AuctionRepository.BidHistoryEntry> bids =
                     auctionRepo.findBidsByAuction(item.id);
             String myUser = currentUser != null ? currentUser.getUsername() : "";
@@ -700,12 +561,6 @@ public class AuctionListController implements DashboardController, ShellAware {
         }
     }
 
-    /**
-     * Điều hướng trực tiếp vào BiddingRoom, bỏ qua màn hình ItemDetail.
-     * Phương thức dự phòng, không dùng trong luồng chính.
-     *
-     * @param item phiên cần mở
-     */
     private void openBiddingRoomDirect(AuctionItem item) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/BiddingRoom.fxml"));
@@ -735,7 +590,6 @@ public class AuctionListController implements DashboardController, ShellAware {
                     ? BiddingRoomController.RoomState.LIVE
                     : BiddingRoomController.RoomState.OPEN;
 
-            // Tải lịch sử bid, sắp xếp theo thời gian để build priceHistory
             java.util.List<com.bidvault.repository.AuctionRepository.BidHistoryEntry> bids =
                     auctionRepo.findBidsByAuction(item.id);
             String myUser = currentUser != null ? currentUser.getUsername() : "";
@@ -771,14 +625,6 @@ public class AuctionListController implements DashboardController, ShellAware {
         }
     }
 
-    /* ══ Dialog Sửa sản phẩm ════════════════════ */
-
-    /**
-     * Hiển thị dialog cho phép chủ sản phẩm sửa tên, giá khởi điểm
-     * và thời gian kết thúc phiên.
-     *
-     * @param item sản phẩm cần chỉnh sửa
-     */
     private void showEditDialog(AuctionItem item) {
         javafx.scene.control.Dialog<Object[]> dialog = new javafx.scene.control.Dialog<>();
         dialog.setTitle("Sửa sản phẩm");
@@ -894,11 +740,6 @@ public class AuctionListController implements DashboardController, ShellAware {
         });
     }
 
-    /**
-     * Hiển thị dialog xác nhận trước khi xóa sản phẩm và phiên đấu giá liên quan.
-     *
-     * @param item sản phẩm cần xóa
-     */
     private void showDeleteConfirm(AuctionItem item) {
         String msg = "Xoa \"" + item.name + "\"?"
                 + System.lineSeparator()
@@ -924,13 +765,6 @@ public class AuctionListController implements DashboardController, ShellAware {
         });
     }
 
-    /* ══ Navigation ════════════════════════════════ */
-
-    /**
-     * Điều hướng sang màn hình FXML chỉ định, truyền user và shell nếu cần.
-     *
-     * @param fxmlPath đường dẫn FXML (bắt đầu bằng "/fxml/")
-     */
     private void navigateTo(String fxmlPath) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));

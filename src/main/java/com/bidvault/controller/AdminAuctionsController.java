@@ -32,7 +32,6 @@ import java.util.stream.Collectors;
 
 public class AdminAuctionsController implements DashboardController, ShellAware {
 
-    /* ══ FXML — old mobile layout ══ */
     @FXML private Label  lblClock;
     @FXML private Label  lblLive, lblLiveSub, lblToday, lblRevenue;
     @FXML private Label  lblTotal;
@@ -47,32 +46,26 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
     @FXML private Label     lblModalTitle, lblModalSub;
     @FXML private Button    btnModalConfirm;
 
-    /* ══ FXML — new desktop AdminPanel.fxml ══ */
     @FXML private Button tabOverview, tabUsers, tabAuctions;
     @FXML private VBox   paneUsers, paneAuctions;
     @FXML private javafx.scene.control.ScrollPane paneOverview;
 
-    // Metric labels
     @FXML private Label lblTotalUsers, lblActiveAuctions, lblTotalRevenue, lblReportCount;
     @FXML private Label lblUserTrend, lblAuctionTrend, lblRevenueTrend;
     @FXML private Label lblRunningCount, lblOpenCount, lblFinishedCount, lblCanceledCount;
 
-    // Activity feed
     @FXML private VBox recentActivityList;
     @FXML private BarChart<String, Number> activityChart;
 
-    // User table
     @FXML private VBox userTableRows, emptyUsers;
     @FXML private javafx.scene.control.TextField txtUserSearch;
     @FXML private Button roleAll, roleBidder, roleSeller, roleAdmin;
     @FXML private Label  lblUserCount;
 
-    // Auction table
     @FXML private VBox auctionTableRows, emptyAuctions;
     @FXML private javafx.scene.control.TextField txtAuctionSearch;
     @FXML private Button statusAll, statusRunning, statusOpen, statusFinished, statusCanceled;
 
-    /* ══ State ══ */
     private User     currentUser;
     private MainShellController shell;
     private String   activeFilter = "ALL";
@@ -85,7 +78,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
     private final ItemRepository    itemRepo    = new ItemRepository();
     private final UserRepository    userRepo    = new UserRepository();
 
-    /** Format số tiền — dùng chung thay vì tạo mới mỗi lần */
     private static final java.text.DecimalFormat CURRENCY_FMT = new java.text.DecimalFormat("#,###");
 
     @Override
@@ -93,7 +85,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         this.shell = shell;
     }
 
-    /* ══ AuctionRecord ══ */
     public enum UIAuctionStatus { RUNNING, OPEN, FINISHED, CANCELED }
 
     public static class AuctionRecord {
@@ -129,7 +120,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
     private String activeUserRole    = "ALL";
     private String activeAuctionStatus = "ALL";
 
-    /* ══ DashboardController ══ */
     @Override
     public void setCurrentUser(User user) {
         this.currentUser = user;
@@ -146,7 +136,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
 
     @FXML private void onReload() { loadData(); }
 
-    /* ══ Tab switch (new desktop layout) ══ */
     @FXML private void onTabSwitch(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
         boolean isOverview  = clicked == tabOverview;
@@ -195,7 +184,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         renderDesktopAuctionTable();
     }
 
-    /* ══ Desktop render — User table ══ */
     private void renderDesktopUserTable() {
         if (userTableRows == null) return;
         String kw = txtUserSearch != null ? txtUserSearch.getText().trim().toLowerCase() : "";
@@ -229,7 +217,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         row.getStyleClass().add("table-row");
         row.setPadding(new javafx.geometry.Insets(10, 16, 10, 16));
 
-        // Avatar
         javafx.scene.layout.StackPane avatar = new javafx.scene.layout.StackPane();
         avatar.setMinSize(36, 36); avatar.setMaxSize(36, 36);
         avatar.getStyleClass().add("av-sm");
@@ -239,7 +226,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         init.getStyleClass().add("av-lbl-sm");
         avatar.getChildren().add(init);
 
-        // Info
         javafx.scene.layout.VBox info = new javafx.scene.layout.VBox(2);
         javafx.scene.layout.HBox.setHgrow(info, javafx.scene.layout.Priority.ALWAYS);
         Label lblName = new Label(name); lblName.getStyleClass().add("row-name");
@@ -248,7 +234,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         lblMeta.getStyleClass().add("row-meta");
         info.getChildren().addAll(lblName, lblMeta);
 
-        // Role badge
         String roleTxt = switch (u.getRole()) {
             case BIDDER -> "Bidder"; case SELLER -> "Seller"; case ADMIN -> "Admin";
         };
@@ -258,7 +243,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         Label rolePill = new Label(roleTxt);
         rolePill.getStyleClass().addAll("role-pill", roleStyle);
 
-        // Status
         Label status = new Label(u.isBanned() ? "Bị khóa" : "Hoạt động");
         status.getStyleClass().add(u.isBanned() ? "status-banned" : "status-active");
 
@@ -266,7 +250,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         return row;
     }
 
-    /* ══ Desktop render — Auction table ══ */
     private void renderDesktopAuctionTable() {
         if (auctionTableRows == null) return;
         String kw = txtAuctionSearch != null ? txtAuctionSearch.getText().trim().toLowerCase() : "";
@@ -296,11 +279,9 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         row.getStyleClass().add("table-row");
         row.setPadding(new javafx.geometry.Insets(10, 16, 10, 16));
 
-        // Category badge
         Label cat = new Label(catLabel(a.category));
         cat.getStyleClass().addAll("cat-badge", catStyle(a.category));
 
-        // Info
         javafx.scene.layout.VBox info = new javafx.scene.layout.VBox(2);
         javafx.scene.layout.HBox.setHgrow(info, javafx.scene.layout.Priority.ALWAYS);
         Label lblName = new Label(a.name); lblName.getStyleClass().add("row-name");
@@ -308,10 +289,8 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         lblMeta.getStyleClass().add("row-meta");
         info.getChildren().addAll(lblName, lblMeta);
 
-        // Price
         Label price = new Label(a.currentPrice); price.getStyleClass().add("row-price");
 
-        // Status
         Label statusPill = new Label(statusText(a.status));
         statusPill.getStyleClass().addAll("status-pill", statusStyle(a.status));
 
@@ -319,7 +298,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         return row;
     }
 
-    /* ══ Load data ══ */
     private void loadData() {
         Task<List<AuctionRecord>> task = new Task<>() {
             @Override
@@ -388,7 +366,7 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
             if (lblLive != null) refreshStats();
             if (cardContainer != null) renderList();
             refreshDesktopMetrics();
-            // Load danh sách user trên background thread rồi cập nhật UI
+
             new Thread(() -> {
                 List<User> users = userRepo.findAll();
                 javafx.application.Platform.runLater(() -> {
@@ -404,7 +382,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         new Thread(task, "admin-load").start();
     }
 
-    /* ══ Desktop metrics ══ */
     private void refreshDesktopMetrics() {
         if (lblTotalUsers == null) return;
         Platform.runLater(() -> {
@@ -413,7 +390,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
             long open     = allAuctions.stream().filter(a -> a.status == UIAuctionStatus.OPEN).count();
             long canceled = allAuctions.stream().filter(a -> a.status == UIAuctionStatus.CANCELED).count();
 
-            // Số user được cập nhật trong thread load-users riêng — không query DB ở đây
             if (lblActiveAuctions != null) lblActiveAuctions.setText(String.valueOf(running));
             if (lblRunningCount   != null) lblRunningCount.setText(String.valueOf(running));
             if (lblOpenCount      != null) lblOpenCount.setText(String.valueOf(open));
@@ -425,7 +401,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         });
     }
 
-    /** Tổng doanh thu từ các phiên đã kết thúc */
     private long calcRevenue() {
         return allAuctions.stream()
                 .filter(a -> a.status == UIAuctionStatus.FINISHED)
@@ -433,7 +408,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
                 .sum();
     }
 
-    /* ══ Clock ══ */
     private void updateClock() {
         if (lblClock != null)
             lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
@@ -445,7 +419,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         }, 60_000, 60_000);
     }
 
-    /* ══ Stats (mobile) ══ */
     private void refreshStats() {
         long live  = allAuctions.stream().filter(a -> a.status == UIAuctionStatus.RUNNING).count();
         long today = allAuctions.stream().filter(a -> a.status == UIAuctionStatus.FINISHED).count();
@@ -458,7 +431,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         if (lblTotal   != null) lblTotal.setText(String.valueOf(total));
     }
 
-    /* ══ Filter (mobile) ══ */
     @FXML private void onFilter(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
         for (Button b : new Button[]{tabAll, tabLive, tabOpen, tabFinished, tabCanceled}) {
@@ -490,7 +462,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         renderList();
     }
 
-    /* ══ Render list (mobile) ══ */
     private void renderList() {
         if (cardContainer == null) return;
         List<AuctionRecord> filtered = allAuctions.stream()
@@ -519,7 +490,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         for (AuctionRecord a : filtered) cardContainer.getChildren().add(buildCard(a));
     }
 
-    /* ══ Build card (mobile) ══ */
     private VBox buildCard(AuctionRecord auction) {
         VBox card = new VBox(0);
         card.setStyle("-fx-background-color: #ffffff; -fx-border-color: #d9e2ef; "
@@ -711,7 +681,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         new Thread(t).start();
     }
 
-    /* ══ Modal ══ */
     @FXML private void onModalConfirm() {
         if (modalOverlay != null) { modalOverlay.setVisible(false); modalOverlay.setManaged(false); }
         if (pendingAction != null) { pendingAction.run(); pendingAction = null; }
@@ -723,7 +692,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         if (e.getTarget() == modalOverlay) onModalCancel();
     }
 
-    /* ══ Navigation ══ */
     @FXML private void onSearch() { renderList(); }
     @FXML private void onToggleSort() {}
     @FXML private void onNavProfile()  { navigateTo("/fxml/Profile.fxml"); }
@@ -751,7 +719,6 @@ public class AdminAuctionsController implements DashboardController, ShellAware 
         } catch (Exception ex) { ex.printStackTrace(); }
     }
 
-    /* ══ Helpers ══ */
     private String catLabel(String cat) {
         return switch (cat) { case "elec" -> "Điện tử"; case "art" -> "Nghệ thuật"; case "veh" -> "Xe"; default -> cat; };
     }

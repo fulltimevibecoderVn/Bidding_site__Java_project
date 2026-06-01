@@ -2,10 +2,6 @@ package com.bidvault.dto;
 
 import java.text.DecimalFormat;
 
-/**
- * DTO {@code dto.BidRecord} — đại diện cho một lượt đặt giá của user trong lịch sử.
- *
- */
 public class BidRecord {
 
     private final String auctionId;

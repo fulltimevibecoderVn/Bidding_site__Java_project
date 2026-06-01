@@ -9,16 +9,6 @@ import java.time.LocalDateTime;
 import com.bidvault.domain.auction.AuctionStatus;
 import com.bidvault.domain.item.ItemCategory;
 
-/**
- * DTO {@code dto.Auction} — đối tượng truyền dữ liệu dùng trong tầng UI (JavaFX controllers).
- *
- * <p>Gộp dữ liệu từ {@code domain.auction.Auction} + {@code domain.item.Item}
- * thành một object gọn để các Controller dễ bind vào TableView, ListView, Card.</p>
- *
- * <p>Implements {@link Serializable} để truyền qua Socket từ Server → Client.</p>
- *
-
- */
 public class Auction implements Serializable {
 
     @Serial

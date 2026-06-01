@@ -28,173 +28,111 @@ import java.util.List;
 import com.bidvault.networking.ServerClient;
 import com.bidvault.networking.Response;
 
-/**
- * Controller cho màn hình hồ sơ người dùng (Profile.fxml).
- * Hiển thị thông tin cá nhân, thống kê hoạt động và lịch sử theo từng vai trò,
- * đồng thời cho phép cập nhật thông tin và đổi mật khẩu.
- */
 public class ProfileController implements DashboardController, ShellAware {
 
-    /** Nhãn hiển thị đồng hồ thời gian thực. */
     @FXML private Label lblClock;
 
-    /** Nhãn hiển thị chữ cái viết tắt trên avatar. */
     @FXML private Label lblInitials;
 
-    /** Nhãn hiển thị họ tên đầy đủ. */
     @FXML private Label lblFullName;
 
-    /** Nhãn hiển thị tên đăng nhập. */
     @FXML private Label lblUsername;
 
-    /** Nhãn badge hiển thị vai trò người dùng. */
     @FXML private Label lblRolePill;
 
-    /** Nhãn hiển thị địa chỉ email. */
     @FXML private Label lblEmail;
 
-    /** Nhãn hiển thị vai trò. */
     @FXML private Label lblRole;
 
-    /** Nhãn hiển thị trạng thái tài khoản (Hoạt động / Bị khóa). */
     @FXML private Label lblStatus;
 
-    /** Nhãn hiển thị mã định danh người dùng. */
     @FXML private Label lblId;
 
-    /** Nhãn giá trị thống kê ô 1. */
     @FXML private Label lblStat1Val;
 
-    /** Nhãn tiêu đề thống kê ô 1. */
     @FXML private Label lblStat1Key;
 
-    /** Nhãn giá trị thống kê ô 2. */
     @FXML private Label lblStat2Val;
 
-    /** Nhãn tiêu đề thống kê ô 2. */
     @FXML private Label lblStat2Key;
 
-    /** Nhãn giá trị thống kê ô 3. */
     @FXML private Label lblStat3Val;
 
-    /** Nhãn tiêu đề thống kê ô 3. */
     @FXML private Label lblStat3Key;
 
-    /** Nhãn giá trị thống kê ô 4. */
     @FXML private Label lblStat4Val;
 
-    /** Nhãn tiêu đề thống kê ô 4. */
     @FXML private Label lblStat4Key;
 
-    /** Container chứa danh sách hoạt động gần đây. */
     @FXML private VBox  activityList;
 
-    /** Nhãn hiển thị khi danh sách hoạt động trống. */
     @FXML private Label lblEmptyActivity;
 
-    /** Hình tròn avatar của người dùng. */
     @FXML private Circle avatarCircle;
 
-    /** Card hiển thị thông tin tài chính. */
     @FXML private VBox   balanceCard;
 
-    /** Nhãn tiêu đề thẻ tài chính. */
     @FXML private Label  lblFinanceLabel;
 
-    /** Nhãn giá trị thẻ tài chính. */
     @FXML private Label  lblFinanceVal;
 
-    /** Nhãn phụ thẻ tài chính. */
     @FXML private Label  lblFinanceSub;
 
-    /** Nhãn hiển thị lỗi trên form chỉnh sửa hồ sơ. */
     @FXML private Label  lblProfileError;
 
-    /** Trường chỉnh sửa họ tên. */
     @FXML private TextField txtEditFullName;
 
-    /** Trường chỉnh sửa tên đăng nhập. */
     @FXML private TextField txtEditUsername;
 
-    /** Trường chỉnh sửa email. */
     @FXML private TextField txtEditEmail;
 
-    /** Trường hiển thị vai trò (chỉ đọc). */
     @FXML private TextField txtEditRole;
 
-    /** Trường nhập mật khẩu cũ khi đổi mật khẩu. */
     @FXML private PasswordField txtOldPass;
 
-    /** Trường nhập mật khẩu mới. */
     @FXML private PasswordField txtNewPass;
 
-    /** Trường xác nhận mật khẩu mới. */
     @FXML private PasswordField txtConfirmPass;
 
-    /** Nút điều hướng về trang chủ (mobile nav). */
     @FXML private VBox  navHome;
 
-    /** Nút điều hướng đến danh sách đấu giá (mobile nav). */
     @FXML private VBox  navAuction;
 
-    /** Nút điều hướng đến bid của tôi (mobile nav). */
     @FXML private VBox  navMine;
 
-    /** Nút điều hướng đến hồ sơ (mobile nav). */
     @FXML private VBox  navProfile;
 
-    /** Người dùng hiện đang đăng nhập. */
     private User currentUser;
 
-    /** Tham chiếu đến shell chính để điều hướng. */
     private MainShellController shell;
 
-    /** Bộ định dạng số tiền theo dạng #,###. */
     private static final DecimalFormat FMT = new DecimalFormat("#,###");
 
-    /** Repository truy xuất dữ liệu phiên đấu giá. */
     private final AuctionRepository auctionRepo = new AuctionRepository();
 
-    /** Repository truy xuất dữ liệu sản phẩm. */
     private final ItemRepository    itemRepo    = new ItemRepository();
 
-    /** Repository truy xuất dữ liệu người dùng. */
     private final UserRepository    userRepo    = new UserRepository();
 
-    /**
-     * {@inheritDoc}
-     * Lưu người dùng và tải dữ liệu hồ sơ.
-     */
     @Override
     public void setCurrentUser(User user) {
         this.currentUser = user;
         loadProfile();
     }
 
-    /** {@inheritDoc} */
     @Override
     public void setShell(MainShellController shell) { this.shell = shell; }
 
-    /**
-     * Khởi tạo controller sau khi FXML được nạp và hiển thị giờ hiện tại.
-     */
     @FXML
     public void initialize() {
         if (lblClock != null) lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
     }
 
-    /**
-     * Xử lý sự kiện nhấn nút tải lại hồ sơ.
-     */
     @FXML
     private void onReload() {
         loadProfile();
     }
 
-    /**
-     * Tải toàn bộ dữ liệu hồ sơ.
-     * Điền thông tin cơ bản ngay lập tức, sau đó tải thống kê và lịch sử trên background thread.
-     */
     private void loadProfile() {
         if (currentUser == null) return;
 
@@ -219,17 +157,12 @@ public class ProfileController implements DashboardController, ShellAware {
         new Thread(task, "profile-load").start();
     }
 
-    /**
-     * Điền thông tin cơ bản của người dùng vào các widget UI.
-     * Bao gồm tên, username, email, id, vai trò và màu sắc theo vai trò.
-     */
     private void fillBasicInfo() {
         String name = currentUser.getFullName() != null
                 && !currentUser.getFullName().isBlank()
                 ? currentUser.getFullName()
                 : currentUser.getUsername();
 
-        // Tính chữ cái viết tắt từ ký tự đầu của họ và tên
         String[] parts = name.trim().split("\\s+");
         String initials = parts.length >= 2
                 ? "" + parts[0].charAt(0) + parts[parts.length - 1].charAt(0)
@@ -276,11 +209,6 @@ public class ProfileController implements DashboardController, ShellAware {
         }
     }
 
-    /**
-     * Truy vấn dữ liệu thống kê và lịch sử hoạt động từ database theo vai trò người dùng.
-     *
-     * @return {@link ProfileData} chứa toàn bộ dữ liệu thống kê và danh sách hoạt động
-     */
     private ProfileData buildProfileData() {
         ProfileData data = new ProfileData();
         String uid = currentUser.getId();
@@ -426,11 +354,6 @@ public class ProfileController implements DashboardController, ShellAware {
         return data;
     }
 
-    /**
-     * Điền dữ liệu thống kê vào 4 ô thống kê trên UI.
-     *
-     * @param data dữ liệu hồ sơ đã được tính toán
-     */
     private void fillStats(ProfileData data) {
         if (lblStat1Val != null) lblStat1Val.setText(String.valueOf(data.stat1));
         if (lblStat2Val != null) lblStat2Val.setText(String.valueOf(data.stat2));
@@ -442,12 +365,6 @@ public class ProfileController implements DashboardController, ShellAware {
         if (lblStat4Key != null) lblStat4Key.setText(data.stat4Key);
     }
 
-    /**
-     * Render danh sách hoạt động gần đây vào container {@link #activityList}.
-     * Mỗi mục hoạt động được xây dựng thành một hàng HBox bao gồm icon, tiêu đề, phụ đề và badge trạng thái.
-     *
-     * @param data dữ liệu hồ sơ chứa danh sách hoạt động
-     */
     private void fillActivity(ProfileData data) {
         activityList.getChildren().clear();
 
@@ -493,12 +410,6 @@ public class ProfileController implements DashboardController, ShellAware {
         }
     }
 
-    /**
-     * Tạo inline CSS style cho badge trạng thái hoạt động dựa trên CSS class name.
-     *
-     * @param statusStyle tên CSS class logic (act-status-live / act-status-win / mặc định)
-     * @return chuỗi CSS style đầy đủ cho badge trạng thái
-     */
     private String activityStatusStyle(String statusStyle) {
         String color = switch (statusStyle) {
             case "act-status-live" -> "#1d4ed8";
@@ -514,57 +425,31 @@ public class ProfileController implements DashboardController, ShellAware {
                 + color + "; -fx-font-size: 11; -fx-font-weight: bold; -fx-padding: 3 8;";
     }
 
-    /**
-     * Data object nội bộ chứa dữ liệu thống kê và danh sách hoạt động cho màn hình hồ sơ.
-     */
     private static class ProfileData {
 
-        /** Giá trị thống kê ô 1, 2, 4 (số nguyên). */
         int stat1, stat2, stat4;
 
-        /** Giá trị thống kê ô 3 (số tiền dạng long). */
         long stat3;
 
-        /** Tiêu đề các ô thống kê. */
         String stat1Key = "", stat2Key = "", stat3Key = "", stat4Key = "";
 
-        /** Danh sách các mục hoạt động gần đây. */
         java.util.List<ActivityItem> activities = new java.util.ArrayList<>();
     }
 
-    /**
-     * Đại diện cho một mục trong danh sách hoạt động gần đây.
-     */
     private static class ActivityItem {
 
-        /** Icon biểu tượng hiển thị bên trái mục. */
         final String icon;
 
-        /** Tiêu đề chính của mục hoạt động. */
         final String title;
 
-        /** Phụ đề bổ sung thông tin chi tiết. */
         final String subtitle;
 
-        /** Số tiền liên quan đến mục hoạt động. */
         final String amount;
 
-        /** Văn bản hiển thị trên badge trạng thái. */
         final String statusText;
 
-        /** Tên CSS class logic xác định màu badge trạng thái. */
         final String statusStyle;
 
-        /**
-         * Tạo một mục hoạt động với đầy đủ thông tin.
-         *
-         * @param icon        ký tự icon
-         * @param title       tiêu đề
-         * @param subtitle    phụ đề
-         * @param amount      số tiền
-         * @param statusText  văn bản trạng thái
-         * @param statusStyle tên CSS class trạng thái
-         */
         ActivityItem(String icon, String title, String subtitle,
                      String amount, String statusText, String statusStyle) {
             this.icon = icon; this.title = title; this.subtitle = subtitle;
@@ -573,9 +458,6 @@ public class ProfileController implements DashboardController, ShellAware {
         }
     }
 
-    /**
-     * Xử lý sự kiện nhấn nút quay lại, điều hướng đến màn hình phù hợp theo vai trò.
-     */
     @FXML private void onBack() {
         String fxml = switch (currentUser.getRole()) {
             case BIDDER -> "/fxml/Dashboard.fxml";
@@ -585,11 +467,6 @@ public class ProfileController implements DashboardController, ShellAware {
         navigateTo(fxml);
     }
 
-    /**
-     * Cập nhật trạng thái active cho nav button được chọn trong mobile nav.
-     *
-     * @param active nút nav cần đánh dấu active
-     */
     private void setActiveNav(VBox active) {
         for (VBox n : new VBox[]{navHome, navAuction, navMine, navProfile}) {
             if (n != null) n.getStyleClass().remove("nav-active");
@@ -597,23 +474,14 @@ public class ProfileController implements DashboardController, ShellAware {
         if (active != null) active.getStyleClass().add("nav-active");
     }
 
-    /** Xử lý điều hướng về trang chủ (mobile nav). */
     @FXML private void onNavHome()    { setActiveNav(navHome);    navigateTo(dashboardFxml()); }
 
-    /** Xử lý điều hướng đến danh sách đấu giá (mobile nav). */
     @FXML private void onNavAuction() { setActiveNav(navAuction); navigateTo("/fxml/AuctionList.fxml"); }
 
-    /** Xử lý điều hướng đến bid của tôi (mobile nav). */
     @FXML private void onNavMine()    { setActiveNav(navMine);    navigateTo(mineFxml()); }
 
-    /** Xử lý điều hướng đến hồ sơ (mobile nav - đang ở màn hình này). */
     @FXML private void onNavProfile() { setActiveNav(navProfile); }
 
-    /**
-     * Trả về đường dẫn FXML trang chủ phù hợp với vai trò hiện tại.
-     *
-     * @return đường dẫn FXML trang chủ
-     */
     private String dashboardFxml() {
         return switch (currentUser.getRole()) {
             case SELLER -> "/fxml/ManageItems.fxml";
@@ -622,11 +490,6 @@ public class ProfileController implements DashboardController, ShellAware {
         };
     }
 
-    /**
-     * Trả về đường dẫn FXML màn hình "của tôi" phù hợp với vai trò hiện tại.
-     *
-     * @return đường dẫn FXML màn hình quản lý riêng của người dùng
-     */
     private String mineFxml() {
         return switch (currentUser.getRole()) {
             case SELLER -> "/fxml/ManageItems.fxml";
@@ -635,10 +498,6 @@ public class ProfileController implements DashboardController, ShellAware {
         };
     }
 
-    /**
-     * Xử lý sự kiện xóa toàn bộ lịch sử hoạt động sau khi xác nhận từ người dùng.
-     * Bidder xóa lịch sử bid của mình; Seller xóa lịch sử bid trong các phiên của mình.
-     */
     @FXML
     private void onClearHistory() {
         if (currentUser == null) return;
@@ -673,9 +532,6 @@ public class ProfileController implements DashboardController, ShellAware {
         });
     }
 
-    /**
-     * Xử lý sự kiện đăng xuất: gọi logout, ngắt kết nối server và quay về màn hình đăng nhập.
-     */
     @FXML
     private void onLogout() {
         try {
@@ -688,12 +544,6 @@ public class ProfileController implements DashboardController, ShellAware {
         } catch (Exception ex) { ex.printStackTrace(); }
     }
 
-    /**
-     * Điều hướng đến màn hình khác theo đường dẫn FXML.
-     * Ưu tiên sử dụng shell nếu có; ngược lại tạo Scene mới.
-     *
-     * @param path đường dẫn tài nguyên FXML
-     */
     private void navigateTo(String path) {
         try {
             if (shell != null) {
@@ -710,11 +560,6 @@ public class ProfileController implements DashboardController, ShellAware {
         } catch (Exception ex) { ex.printStackTrace(); }
     }
 
-    /**
-     * Lấy tham chiếu đến cửa sổ hiện tại thông qua bất kỳ node FXML nào có sẵn.
-     *
-     * @return đối tượng {@link Stage} hiện tại, hoặc {@code null} nếu không tìm thấy
-     */
     private Stage getStage() {
         try {
             if (lblClock    != null && lblClock.getScene()    != null) return (Stage) lblClock.getScene().getWindow();
@@ -723,21 +568,10 @@ public class ProfileController implements DashboardController, ShellAware {
         return null;
     }
 
-    /**
-     * Xử lý sự kiện chuyển tab trên màn hình hồ sơ desktop.
-     * Placeholder để mở rộng show/hide các section theo tab được chọn.
-     *
-     * @param e sự kiện action từ nút tab
-     */
     @FXML
     private void onTabSwitch(javafx.event.ActionEvent e) {
     }
 
-    /**
-     * Xử lý sự kiện lưu thông tin hồ sơ đã chỉnh sửa.
-     * Xác thực dữ liệu đầu vào, gửi request cập nhật lên server trên background thread,
-     * sau đó cập nhật object trong bộ nhớ và refresh UI.
-     */
     @FXML private void onSave() {
         if (currentUser == null) return;
         showError(null);
@@ -754,7 +588,6 @@ public class ProfileController implements DashboardController, ShellAware {
         if (!newPassword.isBlank() && oldPassword.isBlank()) { showError("Vui lòng nhập mật khẩu cũ khi đổi mật khẩu"); return; }
         if (newPassword.isBlank() && !confirmPass.isBlank()) { showError("Vui lòng nhập mật khẩu mới"); return; }
 
-        // Kiểm tra mật khẩu xác nhận có khớp với mật khẩu mới không
         if (!newPassword.isBlank() && !newPassword.equals(confirmPass)) {
             showError("Mật khẩu xác nhận không khớp");
             return;
@@ -803,11 +636,6 @@ public class ProfileController implements DashboardController, ShellAware {
         new Thread(task, "profile-save").start();
     }
 
-    /**
-     * Hiển thị hoặc ẩn thông báo lỗi trên form chỉnh sửa hồ sơ.
-     *
-     * @param msg nội dung lỗi; nếu {@code null} hoặc blank thì ẩn nhãn
-     */
     private void showError(String msg) {
         if (lblProfileError == null) return;
         if (msg == null || msg.isBlank()) {

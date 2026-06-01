@@ -41,27 +41,21 @@ import java.util.stream.Collectors;
 
 public class ManageItemsController implements DashboardController, ShellAware {
 
-    /* ── FXML — header ──────────────────────── */
     @FXML private Label  lblClock;
     @FXML private Label  lblTotal, lblLiveCount, lblSoldCount, lblCancelCount;
     @FXML private Label  lblRevenue, lblPending;
 
-    /* ── FXML — filter ──────────────────────── */
     @FXML private Button tabAll, tabLive, tabOpen, tabFinished, tabDraft;
 
-    /* ── FXML — list ────────────────────────── */
     @FXML private VBox cardContainer;
     @FXML private VBox emptyState;
 
-    /* ── FXML — modal ───────────────────────── */
     @FXML private StackPane modalOverlay;
     @FXML private Label     lblModalTitle, lblModalSub;
     @FXML private Button    btnModalConfirm;
 
-    /* ── FXML — nav ─────────────────────────── */
     @FXML private VBox navDash, navItems, navHistory, navProfile;
 
-    /* ── FXML — new desktop ManageItems.fxml ── */
     @FXML private VBox   tableRows;
     @FXML private TextField txtSearch;
     @FXML private Button filterAll, filterRunning, filterOpen, filterFinished, filterCanceled;
@@ -78,7 +72,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
     @FXML private ComboBox<String> cmbCategory;
     @FXML private Label  lblItemError;
 
-    /* ── State ──────────────────────────────── */
     private User   currentUser;
     private MainShellController shell;
     private String activeFilter = "ALL";
@@ -91,7 +84,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
 
     private static final DecimalFormat FMT = new DecimalFormat("#,###");
 
-    /* ── Inner DTO cho UI ───────────────────── */
     public enum ItemStatus { RUNNING, OPEN, FINISHED, CANCELED, DRAFT }
 
     public static class SellerItem {
@@ -105,15 +97,11 @@ public class ManageItemsController implements DashboardController, ShellAware {
         public String winnerName;
         public double currentPriceRaw;
 
-        // auctionId null = DRAFT (chưa có phiên)
         public String auctionId;
     }
 
     private List<SellerItem> allItems = new ArrayList<>();
 
-    /* ══════════════════════════════════════════
-       DashboardController
-    ══════════════════════════════════════════ */
     @Override
     public void setCurrentUser(User user) {
         this.currentUser = user;
@@ -125,9 +113,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         this.shell = shell;
     }
 
-    /* ══════════════════════════════════════════
-       initialize()
-    ══════════════════════════════════════════ */
     @FXML
     public void initialize() {
         updateClock();
@@ -142,7 +127,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         loadData();
     }
 
-
     private void updateClock() {
         if (lblClock != null) lblClock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")));
     }
@@ -153,9 +137,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         }, 60_000, 60_000);
     }
 
-    /* ══════════════════════════════════════════
-       Load data từ DB
-    ══════════════════════════════════════════ */
     private void loadData() {
         if (currentUser == null) return;
 
@@ -178,12 +159,11 @@ public class ManageItemsController implements DashboardController, ShellAware {
                             ? (seller.getFullName() != null && !seller.getFullName().isBlank() ? seller.getFullName() : seller.getUsername())
                             : item.getSellerId();
 
-                    // Tìm auction tương ứng với item này
                     com.bidvault.domain.auction.Auction auction =
                             auctionRepo.findByItemId(item.getId());
 
                     if (auction == null) {
-                        // Chưa có phiên = DRAFT
+
                         si.id          = item.getId().substring(0, 8);
                         si.auctionId   = null;
                         si.status      = ItemStatus.OPEN;
@@ -206,7 +186,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
                                 || auction.getStatus() == com.bidvault.domain.auction.AuctionStatus.PAID);
                         si.winnerName  = auction.getCurrentWinnerId();
 
-                        // Map AuctionStatus → ItemStatus
                         si.status = switch (auction.getStatus()) {
                             case RUNNING  -> ItemStatus.RUNNING;
                             case OPEN     -> ItemStatus.OPEN;
@@ -214,7 +193,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
                             case CANCELED -> ItemStatus.CANCELED;
                         };
 
-                        // Timer
                         if (auction.getEndTime() != null && si.status == ItemStatus.RUNNING) {
                             java.time.Duration rem = java.time.Duration.between(
                                     java.time.LocalDateTime.now(), auction.getEndTime());
@@ -222,7 +200,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
                                 long h = rem.toHours();
                                 long m = rem.toMinutesPart();
                                 si.timerLabel = h > 0 ? h + "g " + m + "p" : m + "p";
-                                // ratio: % thời gian đã trôi qua so với 24h
+
                                 double totalSec = 24.0 * 3600;
                                 double remSec   = rem.toSeconds();
                                 si.timerRatio = Math.max(0, Math.min(1, 1.0 - remSec / totalSec));
@@ -267,7 +245,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         };
     }
 
-    /* ── Stats ──────────────────────────────── */
     private void refreshStats() {
         long total    = allItems.size();
         long live     = allItems.stream().filter(i -> i.status == ItemStatus.RUNNING).count();
@@ -287,9 +264,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         lblPending.setText(sold > 0 ? "Chờ thanh toán" : "");
     }
 
-    /* ══════════════════════════════════════════
-       Filter
-    ══════════════════════════════════════════ */
     @FXML
     private void onFilter(javafx.event.ActionEvent e) {
         Button clicked = (Button) e.getSource();
@@ -306,9 +280,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         renderList();
     }
 
-    /* ══════════════════════════════════════════
-       Render list
-    ══════════════════════════════════════════ */
     private void renderList() {
         List<SellerItem> filtered = allItems.stream()
                 .filter(i -> "ALL".equals(activeFilter) || i.status.name().equals(activeFilter))
@@ -347,7 +318,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
                 HBox actions = new HBox(4);
                 actions.setAlignment(Pos.CENTER_LEFT);
 
-                // ── Nút chỉnh sửa thông tin sản phẩm (RUNNING / OPEN / DRAFT) ──
                 if (item.status == ItemStatus.RUNNING
                         || item.status == ItemStatus.OPEN
                         || item.status == ItemStatus.DRAFT) {
@@ -357,7 +327,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
                     actions.getChildren().add(btnEdit);
                 }
 
-                // ── Nút chỉnh sửa thời gian kết thúc (RUNNING / OPEN) ──
                 if (item.status == ItemStatus.RUNNING || item.status == ItemStatus.OPEN) {
                     Button btnTime = makeActionBtn("🕐", "#f0fdf4", "#166534",
                             "Chỉnh sửa thời gian kết thúc");
@@ -365,7 +334,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
                     actions.getChildren().add(btnTime);
                 }
 
-                // ── Nút theo trạng thái ──
                 switch (item.status) {
                     case RUNNING -> {
                         String hint = item.bidCount > 0
@@ -410,7 +378,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
                     default -> {}
                 }
 
-                // ── Nút xóa (luôn có mặt) ──
                 Button btnDelete = makeActionBtn("🗑", "#fee2e2", "#b91c1c",
                         "Xóa sản phẩm và phiên đấu giá");
                 btnDelete.setOnAction(e -> showModal(
@@ -439,14 +406,10 @@ public class ManageItemsController implements DashboardController, ShellAware {
         }
     }
 
-    /* ══════════════════════════════════════════
-       Build card
-    ══════════════════════════════════════════ */
     private VBox buildCard(SellerItem item) {
         VBox card = new VBox(0);
         card.getStyleClass().add("item-card");
 
-        // ── Top row: badge | info | status + chevron ─────────────
         HBox topRow = new HBox(9);
         topRow.setAlignment(Pos.CENTER_LEFT);
         topRow.setPadding(new Insets(10, 12, 10, 12));
@@ -488,7 +451,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
 
         topRow.getChildren().addAll(thumb, info, statusPill);
 
-        // ── Nút dừng phiên — chỉ hiện khi đang RUNNING ──────────
         if (item.status == ItemStatus.RUNNING) {
             Button btnFinish = new Button("🏁 Kết thúc");
             btnFinish.setStyle("-fx-background-color: #fef3c7; -fx-text-fill: #92400e; "
@@ -519,17 +481,14 @@ public class ManageItemsController implements DashboardController, ShellAware {
         topRow.getChildren().add(chevron);
         card.getChildren().add(topRow);
 
-        // ── Timer bar ─────────────────────────────────────────────
         if (item.timerLabel != null && !item.timerLabel.isBlank()) {
             card.getChildren().add(buildTimerBar(item));
         }
 
-        // ── Meta row (bid count / winner) ─────────────────────────
         if (item.status == ItemStatus.RUNNING || item.status == ItemStatus.FINISHED) {
             card.getChildren().add(buildMetaRow(item));
         }
 
-        // ── Panel mở rộng: edit + xóa (bấm card để mở) ───────────
         VBox expSection = buildActionPanel(item);
         expSection.setVisible(false);
         expSection.setManaged(false);
@@ -585,23 +544,19 @@ public class ManageItemsController implements DashboardController, ShellAware {
         return row;
     }
 
-    /* ══════════════════════════════════════════
-       Action panel
-    ══════════════════════════════════════════ */
     private VBox buildActionPanel(SellerItem item) {
         VBox section = new VBox(6);
         section.getStyleClass().add("exp-section");
 
         switch (item.status) {
             case RUNNING -> {
-                // ── Chỉnh sửa sản phẩm ─────────────────────────
+
                 Button btnEdit = actionBtn("✏  Chỉnh sửa sản phẩm", "ab-create");
                 btnEdit.setOnAction(e -> { e.consume(); doEditInfo(item); });
 
                 Button btnEditTime = actionBtn("🕐  Chỉnh sửa thời gian kết thúc", "ab-create");
                 btnEditTime.setOnAction(e -> { e.consume(); doEditEndTime(item); });
 
-                // ── Kết thúc phiên (FINISHED — giữ người thắng) ─
                 String winnerHint = item.bidCount > 0
                         ? "Người thắng hiện tại: " + (item.winnerName != null ? item.winnerName : "—") + " · " + item.priceLabel
                         : "Chưa có lượt đặt giá nào.";
@@ -612,7 +567,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
                         "Phiên \"" + item.name + "\" sẽ kết thúc ngay.\n" + winnerHint,
                         () -> doFinish(item)); });
 
-                // ── Hủy phiên (CANCELED — không có người thắng) ─
                 Button btnCancel = actionBtn("⏹  Hủy phiên (không có người thắng)", "ab-delete");
                 btnCancel.setOnAction(e -> { e.consume(); showModal(
                         "Hủy phiên đấu giá?",
@@ -686,7 +640,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
             }
         }
 
-        // Căn chỉnh chiều rộng cho tất cả button
         section.getChildren().forEach(node -> {
             if (node instanceof Button btn) btn.setMaxWidth(Double.MAX_VALUE);
         });
@@ -694,15 +647,9 @@ public class ManageItemsController implements DashboardController, ShellAware {
         return section;
     }
 
-    /* ══════════════════════════════════════════
-       Business actions — gọi DB thật
-    ══════════════════════════════════════════ */
-
-    /** Mở dialog chỉnh sửa thời gian kết thúc phiên */
     private void doEditEndTime(SellerItem item) {
         if (item.auctionId == null) return;
 
-        // Tạo dialog đơn giản với DatePicker + TextField giờ/phút
         javafx.scene.control.Dialog<LocalDateTime> dialog = new javafx.scene.control.Dialog<>();
         dialog.setTitle("Chỉnh sửa thời gian kết thúc");
         dialog.setHeaderText("Phiên: " + item.name);
@@ -760,18 +707,13 @@ public class ManageItemsController implements DashboardController, ShellAware {
         });
     }
 
-    /**
-     * Kết thúc phiên RUNNING → FINISHED.
-     * Người đặt giá cao nhất hiện tại trở thành người thắng.
-     * Khác với doStop() (cancel — không có người thắng).
-     */
     private void doFinish(SellerItem item) {
         if (item.auctionId == null) return;
         Task<Void> task = new Task<>() {
             @Override protected Void call() {
                 com.bidvault.domain.auction.Auction auction = auctionRepo.findById(item.auctionId);
                 if (auction == null) throw new RuntimeException("Không tìm thấy phiên đấu giá");
-                auction.finish();          // RUNNING → FINISHED, giữ currentWinnerId
+                auction.finish();
                 auctionRepo.update(auction);
                 return null;
             }
@@ -780,7 +722,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
             String winnerMsg = item.bidCount > 0
                     ? " Người thắng: " + item.winnerName
                     : " Không có lượt đặt giá.";
-            // Thông báo khi kết thúc phiên từ màn hình quản lý
+
             MainShellController.pushNotification(
                     "🏁 Phiên \"" + item.name + "\" đã kết thúc." + winnerMsg);
             loadData();
@@ -790,7 +732,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         new Thread(task, "finish-auction").start();
     }
 
-    /** Dừng phiên RUNNING → CANCELED */
     private void doStop(SellerItem item) {
         if (item.auctionId == null) return;
         Task<Void> task = new Task<>() {
@@ -804,7 +745,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
             }
         };
         task.setOnSucceeded(e -> {
-            // Thông báo khi dừng phiên đang chạy
+
             MainShellController.pushNotification(
                     "❌ Phiên \"" + item.name + "\" đã bị dừng và hủy.");
             loadData();
@@ -813,7 +754,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         new Thread(task).start();
     }
 
-    /** Hủy phiên OPEN → xóa auction, item về DRAFT */
     private void doCancel(SellerItem item) {
         if (item.auctionId == null) return;
         Task<Void> task = new Task<>() {
@@ -827,7 +767,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
             }
         };
         task.setOnSucceeded(e -> {
-            // Thông báo khi hủy phiên đang ở OPEN
+
             MainShellController.pushNotification(
                     "❌ Phiên \"" + item.name + "\" đã bị hủy.");
             loadData();
@@ -836,7 +776,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         new Thread(task).start();
     }
 
-    /** Mở dialog chọn thời gian → tạo phiên đấu giá */
     private void doLaunch(SellerItem item) {
         showScheduleDialog(item.name, (startDT, endDT) -> {
             Task<Void> task = new Task<>() {
@@ -847,7 +786,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
                 }
             };
             task.setOnSucceeded(e -> {
-                // Thông báo khi tạo phiên đấu giá mới
+
                 MainShellController.pushNotification(
                         "🚀 Phiên đấu giá mới cho \"" + item.name + "\" đã được tạo.");
                 loadData();
@@ -858,7 +797,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         });
     }
 
-    /** Xóa item DRAFT khỏi DB */
     private void doDelete(SellerItem item) {
         Task<Void> task = new Task<>() {
             @Override protected Void call() {
@@ -871,11 +809,10 @@ public class ManageItemsController implements DashboardController, ShellAware {
         new Thread(task).start();
     }
 
-    /** Xóa item kèm auction (RUNNING/OPEN/FINISHED/CANCELED) */
     private void doDeleteWithAuction(SellerItem item) {
         Task<Void> task = new Task<>() {
             @Override protected Void call() {
-                // Hủy phiên trước nếu đang chạy
+
                 if (item.auctionId != null) {
                     com.bidvault.domain.auction.Auction auction =
                             auctionRepo.findById(item.auctionId);
@@ -894,19 +831,14 @@ public class ManageItemsController implements DashboardController, ShellAware {
         new Thread(task).start();
     }
 
-    /**
-     * Dialog tổng hợp chỉnh sửa sản phẩm: tên, giá khởi điểm, mô tả,
-     * thời gian bắt đầu (chỉ phiên OPEN) và thời gian kết thúc (RUNNING/OPEN).
-     */
     private void doEditInfo(SellerItem item) {
-        // Lấy thông tin gốc từ DB (startPrice thật, không phải giá auction)
+
         com.bidvault.domain.item.Item dbItem = itemRepo.findById(item.itemId);
         if (dbItem == null) { showAlert("Không tìm thấy sản phẩm trong cơ sở dữ liệu."); return; }
 
         String currentDesc = dbItem.getDescription() != null ? dbItem.getDescription() : "";
         long   startPrice  = (long) dbItem.getStartPrice();
 
-        // Đọc thời gian hiện tại của phiên từ DB
         LocalDateTime curStartTime = null;
         LocalDateTime curEndTime   = null;
         if (item.auctionId != null) {
@@ -928,19 +860,16 @@ public class ManageItemsController implements DashboardController, ShellAware {
         grid.setHgap(12); grid.setVgap(12);
         grid.setPadding(new Insets(16));
 
-        // ── Tên sản phẩm ──────────────────────────
         TextField tfName = new TextField(item.name);
         tfName.setPrefWidth(280);
         tfName.setPromptText("Tên sản phẩm");
 
-        // ── Giá khởi điểm ─────────────────────────
         TextField tfPrice = new TextField(String.valueOf(startPrice));
         tfPrice.setPromptText("VD: 500000");
         Label notePrice = new Label("Chỉ thay đổi được khi chưa có lượt đặt giá.");
         notePrice.setStyle("-fx-text-fill: #94a3b8; -fx-font-size: 11px;");
         if (item.bidCount > 0) tfPrice.setDisable(true);
 
-        // ── Mô tả ─────────────────────────────────
         TextArea tfDesc = new TextArea(currentDesc);
         tfDesc.setPrefRowCount(3);
         tfDesc.setWrapText(true);
@@ -953,7 +882,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         grid.add(notePrice,                    1, row++);
         grid.add(new Label("Mô tả:"),          0, row); grid.add(tfDesc,  1, row++);
 
-        // ── Thời gian bắt đầu (chỉ phiên OPEN) ───
         DatePicker dpStartDate = null; TextField tfStartH = null, tfStartM = null;
         if (item.auctionId != null && item.status == ItemStatus.OPEN) {
             LocalDate initDate = finalCurStart != null
@@ -974,7 +902,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
             grid.add(new Label("Bắt đầu:"), 0, row); grid.add(startRow, 1, row++);
         }
 
-        // ── Thời gian kết thúc (RUNNING hoặc OPEN) ──
         DatePicker dpEndDate = null; TextField tfEndH = null, tfEndM = null;
         if (item.auctionId != null
                 && (item.status == ItemStatus.RUNNING || item.status == ItemStatus.OPEN)) {
@@ -999,7 +926,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         dialog.getDialogPane().setContent(grid);
         dialog.getDialogPane().setMinWidth(480);
 
-        // Capture tham chiếu để dùng trong lambda (phải là effectively final)
         final DatePicker fDpStart = dpStartDate;
         final TextField  fTfSH   = tfStartH,  fTfSM = tfStartM;
         final DatePicker fDpEnd   = dpEndDate;
@@ -1007,7 +933,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
 
         dialog.setResultConverter(btn -> {
             if (btn != btnOk) return null;
-            // index 0=name, 1=price, 2=desc, 3=startDT(nullable), 4=endDT(nullable)
+
             String startDT = "";
             if (fDpStart != null && fTfSH != null && fTfSM != null) {
                 startDT = fDpStart.getValue() + "T"
@@ -1036,7 +962,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
 
             if (newName.isBlank()) { showAlert("Tên sản phẩm không được để trống."); return; }
 
-            // Parse start/end times nếu có
             LocalDateTime newStart = null, newEnd = null;
             try {
                 if (!startDTRaw.isBlank()) {
@@ -1066,7 +991,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
 
             Task<Void> task = new Task<>() {
                 @Override protected Void call() {
-                    // Cập nhật thông tin item
+
                     com.bidvault.domain.item.Item it = itemRepo.findById(item.itemId);
                     if (it == null) throw new RuntimeException("Không tìm thấy sản phẩm");
                     it.setName(newName);
@@ -1079,7 +1004,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
                     }
                     itemRepo.update(it);
 
-                    // Cập nhật thời gian nếu có phiên
                     if (item.auctionId != null) {
                         if (finalNewStart != null)
                             auctionRepo.updateStartTime(item.auctionId, finalNewStart);
@@ -1098,13 +1022,10 @@ public class ManageItemsController implements DashboardController, ShellAware {
         });
     }
 
-    /* ══════════════════════════════════════════
-       Thêm item mới (dialog đơn giản)
-    ══════════════════════════════════════════ */
     @FXML
 
     private void onAddItem() {
-        // Show FXML dialog overlay if available
+
         if (dialogOverlay != null) {
             if (lblDialogTitle  != null) lblDialogTitle.setText("Thêm sản phẩm đấu giá");
             if (btnDialogSubmit != null) btnDialogSubmit.setText("Tạo phiên đấu giá");
@@ -1121,12 +1042,12 @@ public class ManageItemsController implements DashboardController, ShellAware {
             dialogOverlay.setManaged(true);
             return;
         }
-        // Fallback: old Java Dialog
+
         onAddItemLegacy();
     }
 
     private void onAddItemLegacy() {
-        // Dialog nhập thông tin item mới
+
         Dialog<String[]> dialog = new Dialog<>();
         dialog.setTitle("Thêm sản phẩm mới");
         dialog.setHeaderText("Nhập thông tin sản phẩm");
@@ -1151,7 +1072,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         cbCat.getItems().addAll("Điện tử", "Nghệ thuật", "Xe");
         cbCat.setValue("Điện tử");
 
-        // Date/time fields
         DatePicker dpStart = new DatePicker(LocalDate.now());
         DatePicker dpEnd   = new DatePicker(LocalDate.now().plusDays(1));
         TextField  tfStartH = new TextField("08"); tfStartH.setPrefWidth(40); tfStartH.setPromptText("HH");
@@ -1177,14 +1097,13 @@ public class ManageItemsController implements DashboardController, ShellAware {
                         tfName.getText().trim(),
                         cbCat.getValue(),
                         tfPrice.getText().trim(),
-                        tfBrand.getText().trim(),      // index 3 = brand
-                        tfDesc.getText().trim()        // index 4 = description
+                        tfBrand.getText().trim(),
+                        tfDesc.getText().trim()
                 };
             }
             return null;
         });
 
-        // Mảng capture startTime/endTime từ bên trong lambda
         final LocalDateTime[] capturedStart = {LocalDateTime.now()};
         final LocalDateTime[] capturedEnd   = {LocalDateTime.now().plusHours(24)};
 
@@ -1192,15 +1111,14 @@ public class ManageItemsController implements DashboardController, ShellAware {
             String name  = result[0];
             String cat   = result[1];
             String price = result[2];
-            String brand = result[3];                          // Thương hiệu / hãng xe / tác giả
-            String desc  = result.length > 4 ? result[4] : ""; // Mô tả chi tiết
+            String brand = result[3];
+            String desc  = result.length > 4 ? result[4] : "";
 
             if (name.isBlank() || price.isBlank()) {
                 showAlert("Vui lòng nhập tên và giá sản phẩm.");
                 return;
             }
 
-            // Parse start/end time từ fields
             try {
                 int sH = Integer.parseInt(tfStartH.getText().trim());
                 int sM = Integer.parseInt(tfStartM.getText().trim());
@@ -1227,26 +1145,23 @@ public class ManageItemsController implements DashboardController, ShellAware {
 
             if (currentUser == null) { showAlert("Chưa đăng nhập."); return; }
 
-            // Ghép brand vào constructor (subclass dùng brand/artist/make)
-            // và lưu mô tả đầy đủ riêng qua setDescription()
             String brandVal = brand.isBlank() ? "N/A" : brand;
 
             Task<Void> task = new Task<>() {
                 @Override protected Void call() throws Exception {
-                    // Tạo item đúng subclass theo category
+
                     Item item = switch (cat) {
                         case "Nghệ thuật" -> new com.bidvault.domain.item.Art(name, startPrice);
                         case "Xe"         -> new com.bidvault.domain.item.Vehicle(name, startPrice);
                         default           -> new Electronics(name, startPrice);
                     };
                     item.setSellerId(currentUser.getId());
-                    // Lưu mô tả đầy đủ (ưu tiên desc, fallback về brand)
+
                     item.setDescription(desc.isBlank() ? brandVal : desc);
 
                     Item saved = itemRepo.save(item);
                     if (saved == null) throw new RuntimeException("Lưu sản phẩm thất bại");
 
-                    // Tạo phiên đấu giá (startTime/endTime đã được capture từ dialog)
                     Auction auction = auctionService.createAuction(
                             saved.getId(), capturedStart[0], capturedEnd[0]);
                     if (auction == null) throw new RuntimeException("Tạo phiên thất bại");
@@ -1265,7 +1180,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         });
     }
 
-    /* ── Modal confirm ──────────────────────── */
     private void showModal(String title, String sub, Runnable onConfirm) {
         lblModalTitle.setText(title);
         lblModalSub.setText(sub);
@@ -1274,10 +1188,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         modalOverlay.setManaged(true);
     }
 
-
-    /* ══════════════════════════════════════════
-       Dialog lên lịch phiên đấu giá
-    ══════════════════════════════════════════ */
     @FunctionalInterface
     interface ScheduleCallback {
         void onConfirm(LocalDateTime start, LocalDateTime end);
@@ -1314,7 +1224,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         startRow.setAlignment(Pos.CENTER_LEFT);
         endRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Nút shortcut
         HBox shortcuts = new HBox(8);
         shortcuts.setAlignment(Pos.CENTER_LEFT);
         for (int[] dur : new int[][]{{1},{6},{24},{72}}) {
@@ -1375,7 +1284,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         modalOverlay.setManaged(false);
     }
 
-    /* ── Alert helper ───────────────────────── */
     private void showAlert(String msg) {
         Platform.runLater(() -> {
             Alert alert = new Alert(Alert.AlertType.INFORMATION, msg, ButtonType.OK);
@@ -1384,7 +1292,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         });
     }
 
-    /* ── Action button helper (mobile card) ────────────────── */
     private Button actionBtn(String text, String style) {
         Button btn = new Button(text);
         btn.getStyleClass().addAll("action-btn", style);
@@ -1392,15 +1299,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         return btn;
     }
 
-    /**
-     * Tạo nút hành động nhỏ dùng trong cột Actions của TableView desktop.
-     * Tooltip hiển thị mô tả đầy đủ khi hover.
-     *
-     * @param icon     ký tự / emoji hiển thị trên nút
-     * @param bgColor  màu nền (hex CSS)
-     * @param fgColor  màu chữ (hex CSS)
-     * @param tooltip  mô tả hiển thị khi hover
-     */
     private Button makeActionBtn(String icon, String bgColor, String fgColor, String tooltip) {
         Button btn = new Button(icon);
         btn.setStyle("-fx-background-color: " + bgColor + "; -fx-text-fill: " + fgColor
@@ -1409,7 +1307,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         return btn;
     }
 
-    /* ── Navigation ─────────────────────────── */
     private void setActiveNav(VBox active) {
         for (VBox n : new VBox[]{navDash, navItems, navHistory, navProfile}) {
             n.getStyleClass().remove("nav-active");
@@ -1429,7 +1326,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
             if (ctrl instanceof DashboardController dc && currentUser != null) {
                 dc.setCurrentUser(currentUser);
             }
-            // Lấy Stage từ bất kỳ node nào có sẵn (lblClock có thể null nếu load từ Profile.fxml)
+
             Stage stage = null;
             if (lblClock != null && lblClock.getScene() != null)
                 stage = (Stage) lblClock.getScene().getWindow();
@@ -1447,7 +1344,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
         }
     }
 
-    /* ── Label helpers ──────────────────────── */
     private String catLabel(String cat) {
         return switch (cat) {
             case "elec" -> "Điện tử"; case "art" -> "NT"; case "veh" -> "Xe"; default -> "Khác";
@@ -1484,23 +1380,20 @@ public class ManageItemsController implements DashboardController, ShellAware {
 
     public void onClose() { if (clockTimer != null) clockTimer.cancel(); }
 
-    // ── Methods for new desktop ManageItems.fxml ──
-
     @FXML private void onSearch() {
         renderList();
     }
 
     @FXML
     private void onTabSwitch(javafx.event.ActionEvent e) {
-        // Tab switch trong Profile.fxml (Thông tin / Bảo mật / Hoạt động)
-        // Placeholder — mở rộng sau để show/hide từng section
+
     }
 
     @FXML private void onCloseDialog() {        if (dialogOverlay != null) { dialogOverlay.setVisible(false); dialogOverlay.setManaged(false); }
     }
 
     @FXML private void onDialogClick(javafx.scene.input.MouseEvent e) {
-        // Stop propagation so clicking inside dialog doesn't close it
+
     }
 
     @FXML private void onSubmitItem() {
@@ -1508,7 +1401,7 @@ public class ManageItemsController implements DashboardController, ShellAware {
             if (lblItemError != null) { lblItemError.setText("Vui lòng nhập tên sản phẩm"); lblItemError.setVisible(true); lblItemError.setManaged(true); }
             return;
         }
-        // Reuse existing onAddItem logic via dialog
+
         String name  = txtItemName.getText().trim();
         String desc  = txtDescription != null ? txtDescription.getText().trim() : "";
         String cat   = cmbCategory != null && cmbCategory.getValue() != null ? cmbCategory.getValue() : "Electronics";
@@ -1532,7 +1425,6 @@ public class ManageItemsController implements DashboardController, ShellAware {
                 item.setDescription(finalDesc);
                 itemRepo.save(item);
 
-                // Create auction
                 java.time.LocalDateTime start = readDateTime(dpStartDate, cmbStartHour, cmbStartMinute);
                 java.time.LocalDateTime end = readDateTime(dpEndDate, cmbEndHour, cmbEndMinute);
                 if (!end.isAfter(start)) throw new RuntimeException("Thời gian kết thúc phải sau thời gian bắt đầu");
@@ -1561,12 +1453,10 @@ public class ManageItemsController implements DashboardController, ShellAware {
         return LocalDateTime.of(date, LocalTime.of(hour, minute));
     }
 
-
-
     private void renderDesktopTable() {
         if (tableRows == null) return;
         tableRows.getChildren().clear();
-        // Render will be populated by loadData via renderList
+
     }
 
 }
