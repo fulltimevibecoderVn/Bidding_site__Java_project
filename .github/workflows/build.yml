@@ -12,9 +12,9 @@ name: Build & Test
 # ── Khi nào trigger ────────────────────────────────────────────
 on:
   push:
-    branches: [ main, dev, master, huuminh ]
+    branches: [ main, dev, master, huuminh, official ]
   pull_request:
-    branches: [ main, dev, master, huuminh ]
+    branches: [ main, dev, master, huuminh, official ]
 
 # ── Job chính ──────────────────────────────────────────────────
 jobs:
