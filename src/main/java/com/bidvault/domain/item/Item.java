@@ -14,8 +14,6 @@ public abstract class Item extends Entity {
 
     protected ItemCategory category;
 
-    protected String imageUrl;
-
     public Item(String id, String name, double startPrice) {
         super(id);
 
@@ -52,10 +50,6 @@ public abstract class Item extends Entity {
     public void setSellerId(String sellerId) { this.sellerId = sellerId; markUpdated(); }
 
     public ItemCategory getCategory() { return category; }
-
-    public String getImageUrl() { return imageUrl; }
-
-    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; markUpdated(); }
 
     @Override
     public String toString() {
