@@ -219,10 +219,12 @@ public class ProfileController implements DashboardController, ShellAware {
                 List<AuctionRepository.BidRecord> bids = auctionRepo.findBidsByUser(uid);
                 data.stat1 = bids.size();
                 data.stat2 = (int) bids.stream()
-                        .filter(b -> b.isLeading()
-                                && ("FINISHED".equals(b.status) || "PAID".equals(b.status)))
+                        .filter(b -> ("FINISHED".equals(b.status) || "PAID".equals(b.status))
+                                && b.myBid >= b.currentPrice)
                         .count();
                 data.stat3 = (long) bids.stream()
+                        .filter(b -> ("FINISHED".equals(b.status) || "PAID".equals(b.status))
+                                && b.myBid >= b.currentPrice)
                         .mapToDouble(b -> b.myBid).sum();
                 data.stat4 = (int) bids.stream()
                         .filter(b -> "RUNNING".equals(b.status)).count();
@@ -233,20 +235,21 @@ public class ProfileController implements DashboardController, ShellAware {
                 data.stat4Key = "Đang live";
 
                 for (AuctionRepository.BidRecord b : bids) {
+                    boolean won = b.myBid >= b.currentPrice;
                     String icon = switch (b.status) {
                         case "RUNNING"         -> "⏱";
-                        case "FINISHED","PAID" -> b.isLeading() ? "✓" : "✕";
+                        case "FINISHED","PAID" -> won ? "✓" : "✕";
                         default                -> "○";
                     };
                     String statusText = switch (b.status) {
                         case "RUNNING"         -> b.isLeading() ? "Dẫn đầu" : "Bị vượt";
-                        case "FINISHED","PAID" -> b.isLeading() ? "Đã thắng" : "Không thắng";
+                        case "FINISHED","PAID" -> won ? "Đã thắng" : "Không thắng";
                         case "CANCELED"        -> "Đã hủy";
                         default                -> b.status;
                     };
                     String statusStyle = switch (b.status) {
                         case "RUNNING"         -> b.isLeading() ? "act-status-live" : "act-status-lose";
-                        case "FINISHED","PAID" -> b.isLeading() ? "act-status-win"  : "act-status-lose";
+                        case "FINISHED","PAID" -> won ? "act-status-win" : "act-status-lose";
                         default                -> "act-status-lose";
                     };
                     data.activities.add(new ActivityItem(
