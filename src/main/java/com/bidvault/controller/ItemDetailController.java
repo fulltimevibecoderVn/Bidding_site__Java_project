@@ -1,5 +1,6 @@
 package com.bidvault.controller;
 
+
 import com.bidvault.domain.user.User;
 import com.bidvault.util.UI;
 import javafx.animation.KeyFrame;
