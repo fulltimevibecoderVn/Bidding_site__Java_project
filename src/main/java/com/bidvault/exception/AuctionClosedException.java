@@ -1,8 +1,8 @@
 package com.bidvault.exception;
 
-import com.bidvault.domain.auction.AuctionStatus;
-
 import java.io.Serial;
+
+import com.bidvault.domain.auction.AuctionStatus;
 
 /**
  * Ngoại lệ AuctionClosedException - ném ra khi cố đặt giá vào phiên không ở trạng thái RUNNING.
@@ -14,9 +14,7 @@ import java.io.Serial;
  *   <li>Phiên đã PAID (đã thanh toán)</li>
  *   <li>Phiên đã CANCELED (đã bị hủy)</li>
  * </ul>
- *
- * @author Nhóm sinh viên
- * @version 1.0
+
  * @see AuctionStatus
  */
 public class AuctionClosedException extends Exception {

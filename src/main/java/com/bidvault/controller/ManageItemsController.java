@@ -1235,12 +1235,9 @@ public class ManageItemsController implements DashboardController, ShellAware {
                 @Override protected Void call() throws Exception {
                     // Tạo item đúng subclass theo category
                     Item item = switch (cat) {
-                        case "Nghệ thuật" -> new com.bidvault.domain.item.Art(
-                                name, startPrice, brandVal);
-                        case "Xe" -> new com.bidvault.domain.item.Vehicle(
-                                name, startPrice, brandVal);
-                        default -> new Electronics(
-                                name, startPrice, brandVal);
+                        case "Nghệ thuật" -> new com.bidvault.domain.item.Art(name, startPrice);
+                        case "Xe"         -> new com.bidvault.domain.item.Vehicle(name, startPrice);
+                        default           -> new Electronics(name, startPrice);
                     };
                     item.setSellerId(currentUser.getId());
                     // Lưu mô tả đầy đủ (ưu tiên desc, fallback về brand)
@@ -1527,9 +1524,9 @@ public class ManageItemsController implements DashboardController, ShellAware {
         javafx.concurrent.Task<Void> task = new javafx.concurrent.Task<>() {
             @Override protected Void call() throws Exception {
                 com.bidvault.domain.item.Item item = switch (finalCat) {
-                    case "Art", "Nghệ thuật" -> new com.bidvault.domain.item.Art(finalName, finalPrice, finalDesc.isBlank() ? "N/A" : finalDesc);
-                    case "Vehicle", "Xe cộ", "Xe" -> new com.bidvault.domain.item.Vehicle(finalName, finalPrice, finalDesc.isBlank() ? "N/A" : finalDesc);
-                    default -> new com.bidvault.domain.item.Electronics(finalName, finalPrice, finalDesc.isBlank() ? "N/A" : finalDesc);
+                    case "Art", "Nghệ thuật"       -> new com.bidvault.domain.item.Art(finalName, finalPrice);
+                    case "Vehicle", "Xe cộ", "Xe"  -> new com.bidvault.domain.item.Vehicle(finalName, finalPrice);
+                    default                         -> new com.bidvault.domain.item.Electronics(finalName, finalPrice);
                 };
                 item.setSellerId(currentUser.getId());
                 item.setDescription(finalDesc);

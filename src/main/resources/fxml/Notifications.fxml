@@ -19,7 +19,6 @@
                     <Label fx:id="lblSummary" text="0 thông báo" />
                 </VBox>
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="btnMarkAllRead" mnemonicParsing="false" onAction="#onMarkAllRead" style="-fx-background-color: #2563eb; -fx-text-fill: white; -fx-padding: 8 12;" text="Đánh dấu tất cả đã đọc" />
                 <Button mnemonicParsing="false" onAction="#onRefresh" style="-fx-background-color: #eaf1fb; -fx-text-fill: #172033; -fx-padding: 8 12;" text="Tải lại" />
             </HBox>
         </VBox>

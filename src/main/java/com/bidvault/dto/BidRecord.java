@@ -5,8 +5,6 @@ import java.text.DecimalFormat;
 /**
  * DTO {@code dto.BidRecord} — đại diện cho một lượt đặt giá của user trong lịch sử.
  *
- * @author Nhóm sinh viên
- * @version 1.0
  */
 public class BidRecord {
 

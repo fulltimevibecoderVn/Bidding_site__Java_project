@@ -3,78 +3,61 @@ package com.bidvault.domain.item;
 /**
  * Lớp Vehicle — phương tiện di chuyển trong hệ thống đấu giá.
  *
- * @author Nhóm sinh viên
- * @version 1.0
+ * <p><b>OOP — Inheritance:</b> Kế thừa {@link Item}, ghi đè {@link #printInfo()}
+ * và {@link #getSpecificDetails()} theo đúng hợp đồng abstract của lớp cha.</p>
+ *
+ * <p><b>Ví dụ sản phẩm:</b> Honda Civic 2022, Toyota Camry 2021, xe máy Future, v.v.</p>
+ *
+ * <p><b>Lưu trữ DB:</b> Bảng {@code items}, category = "VEHICLE".
+ * Thông tin mô tả lưu vào cột {@code description}.</p>
  */
 public class Vehicle extends Item {
 
-    private String make;
-    private String model;
-    private int year;
-    private int mileage;
-    private String fuelType;
-
-    public Vehicle(String id, String name, double startPrice, String make) {
+    /**
+     * Constructor đầy đủ — dùng khi tái tạo từ DB hoặc tạo với ID chỉ định.
+     *
+     * @param id         UUID từ DB hoặc tự sinh
+     * @param name       Tên phương tiện — không được rỗng
+     * @param startPrice Giá khởi điểm — phải > 0
+     */
+    public Vehicle(String id, String name, double startPrice) {
         super(id, name, startPrice);
-        if (make == null || make.isBlank())
-            throw new IllegalArgumentException("Hãng sản xuất không được để trống!");
-        this.make     = make;
         this.category = ItemCategory.VEHICLE;
-        this.year     = 0;
-        this.mileage  = 0;
-        this.fuelType = "Chưa xác định";
     }
 
-    public Vehicle(String name, double startPrice, String make) {
-        this(null, name, startPrice, make);
+    /**
+     * Constructor rút gọn — tạo mới không có ID (Entity tự sinh UUID).
+     */
+    public Vehicle(String name, double startPrice) {
+        this(null, name, startPrice);
     }
 
+    /**
+     * In thông tin đầy đủ của phương tiện ra console.
+     * Override từ Item.printInfo() — OOP Polymorphism.
+     */
     @Override
     public void printInfo() {
         System.out.println("====== PHƯƠNG TIỆN ======");
         System.out.println("ID            : " + id);
         System.out.println("Tên           : " + name);
-        System.out.println("Hãng SX       : " + make);
-        System.out.println("Model         : " + model);
-        System.out.println("Năm SX        : " + (year == 0 ? "Chưa xác định" : year));
-        System.out.println("Số km đã đi   : " + mileage + " km");
-        System.out.println("Nhiên liệu    : " + fuelType);
         System.out.println("Giá khởi điểm : " + startPrice + " VNĐ");
         System.out.println("Mô tả         : " + description);
         System.out.println("=========================");
     }
 
+    /**
+     * Trả về chuỗi thông tin đặc thù của loại sản phẩm.
+     * Dùng bởi các tầng khác khi cần nhận dạng loại item.
+     */
     @Override
     public String getSpecificDetails() {
-        return "Make: " + make + " | Model: " + model
-                + " | Year: " + (year == 0 ? "Unknown" : year)
-                + " | Mileage: " + mileage + " km | Fuel: " + fuelType;
+        return "Category: Vehicle";
     }
 
-    public String getMake() { return make; }
-    public String getModel() { return model; }
-    public void setModel(String model) { this.model = model; markUpdated(); }
-    public int getYear() { return year; }
-
-    public void setYear(int year) {
-        if (year <= 0) throw new IllegalArgumentException("Năm sản xuất không hợp lệ!");
-        this.year = year;
-        markUpdated();
-    }
-
-    public int getMileage() { return mileage; }
-
-    public void setMileage(int mileage) {
-        if (mileage < 0) throw new IllegalArgumentException("Số km không được âm!");
-        this.mileage = mileage;
-        markUpdated();
-    }
-
-    public String getFuelType() { return fuelType; }
-    public void setFuelType(String fuelType) { this.fuelType = fuelType; markUpdated(); }
-
+    /** @return Chuỗi tóm tắt Vehicle{id, name}. */
     @Override
     public String toString() {
-        return "Vehicle{id='" + id + "', name='" + name + "', make='" + make + "'}";
+        return "Vehicle{id='" + id + "', name='" + name + "'}";
     }
 }

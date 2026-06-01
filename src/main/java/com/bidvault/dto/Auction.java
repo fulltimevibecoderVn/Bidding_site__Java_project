@@ -1,13 +1,13 @@
 package com.bidvault.dto;
 
-import com.bidvault.domain.auction.AuctionStatus;
-import com.bidvault.domain.item.ItemCategory;
-
 import java.io.Serial;
 import java.io.Serializable;
 import java.text.DecimalFormat;
-import java.time.LocalDateTime;
 import java.time.Duration;
+import java.time.LocalDateTime;
+
+import com.bidvault.domain.auction.AuctionStatus;
+import com.bidvault.domain.item.ItemCategory;
 
 /**
  * DTO {@code dto.Auction} — đối tượng truyền dữ liệu dùng trong tầng UI (JavaFX controllers).
@@ -17,8 +17,7 @@ import java.time.Duration;
  *
  * <p>Implements {@link Serializable} để truyền qua Socket từ Server → Client.</p>
  *
- * @author Nhóm sinh viên
- * @version 1.0
+
  */
 public class Auction implements Serializable {
 

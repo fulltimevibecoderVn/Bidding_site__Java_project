@@ -24,162 +24,248 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
- * Controller cho màn hình shell chính (MainShell.fxml).
- * Quản lý thanh điều hướng sidebar, topbar và vùng nội dung trung tâm.
- * Đóng vai trò là điểm trung chuyển giữa các màn hình con trong ứng dụng.
+ * Controller cho màn hình shell chính (MainShell.fxml) — "khung" chứa toàn bộ ứng dụng.
+ *
+ * <p><b>Vai trò:</b> MainShell là layout tổng, gồm:
+ * <ul>
+ *   <li>Sidebar (thanh điều hướng trái) với các nút nav</li>
+ *   <li>Topbar (thanh trên) với tên user, avatar, nút thông báo</li>
+ *   <li>contentPane (StackPane trung tâm) — nơi tải các màn hình con</li>
+ * </ul>
+ * </p>
+ *
+ * <p><b>Shell Pattern (SPA-like):</b> Không reload toàn bộ window khi chuyển trang.
+ * Chỉ thay đổi nội dung trong contentPane → hiệu ứng mượt như Single Page App.
+ * Shell giữ nguyên sidebar, topbar; chỉ contentPane thay đổi.</p>
+ *
+ * <p><b>Role-based Navigation:</b>
+ * <ul>
+ *   <li>BIDDER: navAuctions, navHistory, navNotif, navAccount</li>
+ *   <li>SELLER: + navSeller (quản lý sản phẩm)</li>
+ *   <li>ADMIN: navAdminUsers, navAdminAuctions (ẩn navAuctions, navHistory)</li>
+ * </ul>
+ * </p>
+ *
+ * <p><b>Global Push Listener:</b> Shell đăng ký 1 globalMsgListener với ServerClient.
+ * Nhận tất cả Message push từ server và tạo thông báo theo role:
+ * <ul>
+ *   <li>SELLER: thông báo khi có người đặt giá vào phiên của mình</li>
+ *   <li>BIDDER: thông báo khi đang dẫn đầu hoặc bị vượt giá</li>
+ *   <li>ADMIN: thông báo tất cả bid và thay đổi profile</li>
+ * </ul>
+ * </p>
+ *
+ * <p><b>NOTIF_LIST:</b> Danh sách static — dùng chung toàn app, tối đa 50 mục.
+ * NotificationsController đọc từ đây để hiển thị.</p>
  */
 public class MainShellController {
 
+    // ═══════════════════════════════════════════════════════
+    // Static Notification Store — chia sẻ toàn app
+    // ═══════════════════════════════════════════════════════
+
     /**
-     * Danh sách thông báo in-memory dùng chung toàn ứng dụng (tối đa 50 mục).
+     * Danh sách thông báo in-memory dùng chung toàn ứng dụng.
+     * Static: tất cả controller đều truy cập cùng 1 list này.
+     * Tối đa 50 mục — cũ nhất bị xóa khi vượt giới hạn.
      */
     public static final List<NotifItem> NOTIF_LIST = new ArrayList<>();
 
     /**
-     * Đại diện cho một thông báo hệ thống.
+     * DTO thông báo — lưu nội dung, thời gian và trạng thái đọc.
+     *
+     * <p>Static inner class để NotificationsController có thể import
+     * MainShellController.NotifItem mà không cần file riêng.</p>
      */
     public static class NotifItem {
 
-        /** Nội dung thông báo. */
+        /** Nội dung thông báo — hiển thị trong NotificationsController. */
         public final String message;
 
-        /** Thời gian tạo thông báo (định dạng HH:mm). */
+        /** Thời gian tạo thông báo dạng "HH:mm" (ví dụ: "14:30"). */
         public final String time;
 
-        /** Trạng thái đã đọc hay chưa. */
+        /** Trạng thái đọc — false khi mới tạo, true sau khi user xem. */
         public boolean read;
 
         /**
-         * Tạo thông báo mới với thời gian hiện tại và trạng thái chưa đọc.
+         * Tạo NotifItem mới với thời gian hiện tại và trạng thái chưa đọc.
          *
-         * @param message nội dung thông báo
+         * @param message Nội dung thông báo
          */
         public NotifItem(String message) {
             this.message = message;
+            // LocalTime.now().format(): lấy giờ hiện tại dạng "HH:mm" (vd: "14:30")
             this.time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
-            this.read = false;
+            this.read = false; // Mới tạo → chưa đọc
         }
     }
 
     /**
-     * Đẩy thông báo mới vào đầu danh sách {@link #NOTIF_LIST}.
-     * Danh sách bị giới hạn tối đa 50 mục; mục cũ nhất sẽ bị xóa nếu vượt giới hạn.
-     * Phương thức này an toàn để gọi từ bất kỳ thread nào.
+     * Thêm thông báo mới vào đầu danh sách (mới nhất lên đầu).
      *
-     * @param message nội dung thông báo cần đẩy vào
+     * <p>Thread-safe về list operations nhưng NOTIF_LIST bản thân không synchronized.
+     * Trong thực tế, pushNotification() được gọi từ Platform.runLater()
+     * → luôn trên JavaFX thread → an toàn.</p>
+     *
+     * @param message Nội dung thông báo cần thêm
      */
     public static void pushNotification(String message) {
-        NOTIF_LIST.add(0, new NotifItem(message));
+        NOTIF_LIST.add(0, new NotifItem(message)); // add(0,...) = thêm vào đầu list
+        // Giới hạn 50 mục — xóa mục cuối (cũ nhất) nếu vượt
         if (NOTIF_LIST.size() > 50) NOTIF_LIST.remove(NOTIF_LIST.size() - 1);
     }
 
-    /** Vùng hiển thị nội dung màn hình con. */
+    // ═══════════════════════════════════════════════════════
+    // FXML Fields — Layout Components
+    // ═══════════════════════════════════════════════════════
+
+    /**
+     * Vùng nội dung trung tâm — nơi load các màn hình con.
+     * StackPane: chứa nhiều node chồng lên nhau, chỉ node trên cùng visible.
+     * loadScreen() gọi setAll() để thay thế toàn bộ content.
+     */
     @FXML private StackPane contentPane;
 
-    /** Nhãn hiển thị tên người dùng trên topbar. */
+    /** Nhãn tên người dùng trên topbar (fullName hoặc username). */
     @FXML private Label lblUserName;
 
-    /** Nhãn hiển thị chữ cái đầu của tên người dùng trên topbar. */
+    /** Nhãn chữ cái đầu tên — dùng làm avatar chữ (ví dụ: "N" cho "Nguyễn Văn An"). */
     @FXML private Label lblUserInitial;
 
-    /** Nhãn hiển thị vai trò của người dùng trên topbar. */
+    /** Nhãn vai trò người dùng (BIDDER / SELLER / ADMIN). */
     @FXML private Label lblUserRole;
 
-    /** Nhãn tiêu đề trang hiện tại trên topbar. */
+    /** Nhãn tiêu đề trang hiện đang hiển thị. */
     @FXML private Label lblPageTitle;
 
-    /** Nút điều hướng đến màn hình danh sách phiên đấu giá. */
-    @FXML private Button navAuctions;
+    // Sidebar navigation buttons — mỗi nút tương ứng 1 màn hình
+    @FXML private Button navAuctions;      // Danh sách phiên đấu giá (BIDDER/SELLER)
+    @FXML private Button navHistory;       // Lịch sử bid của Bidder
+    @FXML private Button navNotif;         // Thông báo
+    @FXML private Button navAccount;       // Tài khoản cá nhân
+    @FXML private Button navSeller;        // Quản lý sản phẩm (SELLER/ADMIN)
+    @FXML private Button navAdminUsers;    // Quản lý người dùng (ADMIN)
+    @FXML private Button navAdminAuctions; // Quản lý phiên đấu giá (ADMIN)
+    @FXML private Button navAdminMod;      // Kiểm duyệt (ADMIN — chưa implement)
+    @FXML private Button navAdminReports;  // Báo cáo (ADMIN — chưa implement)
 
-    /** Nút điều hướng đến màn hình lịch sử bid. */
-    @FXML private Button navHistory;
+    // ═══════════════════════════════════════════════════════
+    // State
+    // ═══════════════════════════════════════════════════════
 
-    /** Nút điều hướng đến màn hình thông báo. */
-    @FXML private Button navNotif;
-
-    /** Nút điều hướng đến màn hình tài khoản. */
-    @FXML private Button navAccount;
-
-    /** Nút điều hướng đến màn hình quản lý bán hàng (chỉ Seller/Admin). */
-    @FXML private Button navSeller;
-
-    /** Nút điều hướng đến màn hình quản lý người dùng (chỉ Admin). */
-    @FXML private Button navAdminUsers;
-
-    /** Nút điều hướng đến màn hình quản lý phiên đấu giá (chỉ Admin). */
-    @FXML private Button navAdminAuctions;
-
-    /** Nút điều hướng mô đun kiểm duyệt (chỉ Admin). */
-    @FXML private Button navAdminMod;
-
-    /** Nút điều hướng mô đun báo cáo (chỉ Admin). */
-    @FXML private Button navAdminReports;
-
-    /** Người dùng hiện đang đăng nhập. */
+    /** Người dùng đang đăng nhập — được set sau khi LoginController thành công. */
     private User currentUser;
 
     /**
-     * Cache lưu người dẫn đầu (winner ID) của từng phiên đấu giá.
-     * Dùng để phát hiện khi bidder bị vượt giá (outbid).
-     * Key = auctionId, Value = winnerId lần push trước.
+     * Cache lưu ID người dẫn đầu (winner) của từng phiên đấu giá theo thời gian thực.
+     * Key = auctionId, Value = winnerId của lần push gần nhất.
+     *
+     * <p>Dùng để phát hiện "outbid" — khi Bidder từng dẫn đầu nhưng bị người khác vượt.
+     * ConcurrentHashMap vì push-listener thread (không phải UI thread) ghi vào đây.</p>
      */
     private final Map<String, String> lastWinnerCache = new ConcurrentHashMap<>();
 
     /**
-     * Listener nhận Message push từ server theo thời gian thực.
-     * Được đăng ký khi người dùng đăng nhập và hủy khi đăng xuất.
+     * Listener nhận tất cả Message push từ server.
+     * Lưu tham chiếu để có thể removeMessageListener() khi đăng xuất — tránh memory leak.
      */
     private Consumer<Message> globalMsgListener;
 
+    // ═══════════════════════════════════════════════════════
+    // Initialization
+    // ═══════════════════════════════════════════════════════
+
     /**
-     * Thiết lập người dùng hiện tại, cập nhật topbar và tải màn hình mặc định.
+     * Khởi tạo controller — gán hover effects cho tất cả nav buttons.
      *
-     * @param user người dùng đã đăng nhập thành công
+     * <p>Phải khai báo sau @FXML fields (JavaFX inject trước khi gọi initialize()).
+     * Các button null-safe với null check ở đầu vòng lặp.</p>
+     */
+    @FXML
+    public void initialize() {
+        // Mảng tất cả nav buttons — dùng để áp dụng hover effect hàng loạt
+        Button[] allNav = {
+            navAuctions, navHistory, navNotif, navAccount,
+            navSeller, navAdminUsers, navAdminAuctions, navAdminMod, navAdminReports
+        };
+        for (Button b : allNav) {
+            if (b == null) continue; // Skip button không có trong FXML (ADMIN-only buttons)
+            b.setStyle(NAV_NORMAL);  // Style mặc định (không active)
+
+            // Hover effect: thay style khi chuột vào/ra
+            // Kiểm tra không override active style (chứa "#1d4ed8")
+            b.setOnMouseEntered(e -> { if (!b.getStyle().contains("#1d4ed8")) b.setStyle(NAV_HOVER); });
+            b.setOnMouseExited(e ->  { if (!b.getStyle().contains("#1d4ed8")) b.setStyle(NAV_NORMAL); });
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // Setup cho User đăng nhập
+    // ═══════════════════════════════════════════════════════
+
+    /**
+     * Thiết lập shell cho user đã đăng nhập — được gọi từ LoginController.navigateToShell().
+     *
+     * <p><b>Luồng setup:</b>
+     * <ol>
+     *   <li>Lưu currentUser</li>
+     *   <li>Hủy globalMsgListener cũ (nếu đã đăng nhập trước) → đăng ký mới</li>
+     *   <li>Cập nhật topbar (tên, avatar, role)</li>
+     *   <li>Hiện/ẩn nav buttons theo role</li>
+     *   <li>Load màn hình mặc định (Dashboard cho BIDDER/SELLER, AdminPanel cho ADMIN)</li>
+     * </ol>
+     * </p>
+     *
+     * @param user User đã được xác thực từ server
      */
     public void setCurrentUser(User user) {
         this.currentUser = user;
 
-        // Hủy listener cũ (nếu có) trước khi đăng ký mới
+        // [1] Hủy listener cũ trước khi đăng ký mới — tránh listener tích lũy
         if (globalMsgListener != null) {
             ServerClient.getInstance().removeMessageListener(globalMsgListener);
         }
-        lastWinnerCache.clear();
+        lastWinnerCache.clear(); // Reset cache khi đổi user (đăng nhập lại)
 
-        // Đăng ký listener nhận push từ server để xử lý thông báo theo vai trò
+        // [2] Tạo global listener xử lý tất cả Message push theo role
         globalMsgListener = msg -> {
+            // Xử lý BID_UPDATE — ai đó vừa đặt giá trong hệ thống
             if (msg.getType() == MessageType.BID_UPDATE
                     && msg.getPayload() instanceof com.bidvault.dto.Auction auction) {
 
                 String bidderName = msg.getSenderId() != null ? msg.getSenderId() : "Ai đó";
-                String priceStr   = String.format("%,.0f₫", auction.getCurrentPriceRaw());
-                String itemName   = auction.getItemName();
-                String newWinner  = auction.getCurrentWinnerId();
+                String priceStr   = String.format("%,.0f₫", auction.getCurrentPriceRaw()); // Định dạng số tiền
+                String itemName   = auction.getItemName();     // Tên sản phẩm đang đấu giá
+                String newWinner  = auction.getCurrentWinnerId(); // Người dẫn đầu mới
 
                 if (currentUser.getRole() == UserRole.SELLER
                         && currentUser.getId().equals(auction.getSellerId())) {
-                    // Seller: thông báo khi có người đặt giá vào phiên của mình
+                    // SELLER: thông báo khi có người đặt giá VÀO PHIÊN CỦA MÌNH
                     Platform.runLater(() -> pushNotification(
                             "💰 " + bidderName + " vừa đặt " + priceStr
                                     + " trong phiên [" + itemName + "]"));
 
                 } else if (currentUser.getRole() == UserRole.ADMIN) {
-                    // Admin: thông báo tất cả bid trong hệ thống
+                    // ADMIN: nhận TỔNG HỢP tất cả bid trong hệ thống (không lọc)
                     Platform.runLater(() -> pushNotification(
                             "💰 " + bidderName + " vừa đặt " + priceStr
                                     + " trong phiên [" + itemName + "]"));
 
                 } else if (currentUser.getRole() == UserRole.BIDDER) {
-                    // Bidder: phát hiện dẫn đầu hoặc bị vượt giá
-                    String myId      = currentUser.getId();
-                    String prevWinner = lastWinnerCache.get(auction.getAuctionId());
-                    lastWinnerCache.put(auction.getAuctionId(),
-                            newWinner != null ? newWinner : "");
+                    // BIDDER: phát hiện trạng thái dẫn đầu của bản thân
+                    String myId       = currentUser.getId();
+                    String prevWinner = lastWinnerCache.get(auction.getAuctionId()); // Winner lần trước
+                    // Cập nhật cache với winner mới nhất
+                    lastWinnerCache.put(auction.getAuctionId(), newWinner != null ? newWinner : "");
 
                     if (newWinner != null && newWinner.equals(myId)) {
+                        // Tôi vừa trở thành người dẫn đầu
                         Platform.runLater(() -> pushNotification(
                                 "🥇 Bạn đang dẫn đầu phiên [" + itemName + "]!"));
                     } else if (prevWinner != null && prevWinner.equals(myId)
                             && newWinner != null && !newWinner.equals(myId)) {
+                        // Tôi từng dẫn đầu (prevWinner) nhưng giờ người khác dẫn (newWinner != myId)
                         Platform.runLater(() -> pushNotification(
                                 "⚡ Bạn bị vượt giá trong phiên [" + itemName + "]!"));
                     }
@@ -187,182 +273,216 @@ public class MainShellController {
 
             } else if (msg.getType() == MessageType.PROFILE_UPDATED
                     && currentUser.getRole() == UserRole.ADMIN) {
-                // Admin: thông báo khi bất kỳ người dùng nào thay đổi thông tin cá nhân
+                // ADMIN: thông báo khi bất kỳ user nào cập nhật thông tin cá nhân
                 String who = msg.getSenderId() != null ? msg.getSenderId() : "Ai đó";
                 Platform.runLater(() -> pushNotification(
                         "👤 " + who + " đã thay đổi thông tin cá nhân"));
             }
         };
-        ServerClient.getInstance().addMessageListener(globalMsgListener);
+        ServerClient.getInstance().addMessageListener(globalMsgListener); // Đăng ký listener
 
-        if (lblUserName != null)
+        // [3] Cập nhật topbar với thông tin user
+        if (lblUserName != null) {
+            // Ưu tiên fullName, fallback về username nếu fullName trống
             lblUserName.setText(user.getFullName() != null && !user.getFullName().isBlank()
                     ? user.getFullName() : user.getUsername());
-        if (lblUserRole != null)
-            lblUserRole.setText(user.getRole().name());
+        }
+        if (lblUserRole != null) {
+            lblUserRole.setText(user.getRole().name()); // "BIDDER", "SELLER", hoặc "ADMIN"
+        }
         if (lblUserInitial != null) {
+            // Lấy chữ cái đầu của tên để làm avatar chữ (ví dụ: "N" cho "Nguyễn Văn An")
             String name = user.getFullName() != null && !user.getFullName().isBlank()
                     ? user.getFullName() : user.getUsername();
-            lblUserInitial.setText(String.valueOf(name.charAt(0)).toUpperCase());
+            lblUserInitial.setText(String.valueOf(name.charAt(0)).toUpperCase()); // Viết hoa
         }
 
+        // [4] Hiện nav buttons theo role
         if (user.getRole() == UserRole.SELLER || user.getRole() == UserRole.ADMIN) {
+            // SELLER và ADMIN đều thấy navSeller (quản lý sản phẩm)
             if (navSeller != null) { navSeller.setVisible(true); navSeller.setManaged(true); }
         }
-
         if (user.getRole() == UserRole.ADMIN) {
+            // ADMIN: ẩn các nav của Bidder (không cần xem đấu giá như bidder)
             if (navAuctions != null) { navAuctions.setVisible(false); navAuctions.setManaged(false); }
-            if (navHistory != null) { navHistory.setVisible(false); navHistory.setManaged(false); }
+            if (navHistory  != null) { navHistory.setVisible(false);  navHistory.setManaged(false); }
+            // Hiện nav ADMIN-specific
             if (navAdminUsers    != null) { navAdminUsers.setVisible(true);    navAdminUsers.setManaged(true); }
             if (navAdminAuctions != null) { navAdminAuctions.setVisible(true); navAdminAuctions.setManaged(true); }
-            if (navAdminMod      != null) { navAdminMod.setVisible(false);      navAdminMod.setManaged(false); }
-            if (navAdminReports  != null) { navAdminReports.setVisible(false);  navAdminReports.setManaged(false); }
+            // Ẩn nav ADMIN chưa implement
+            if (navAdminMod     != null) { navAdminMod.setVisible(false);     navAdminMod.setManaged(false); }
+            if (navAdminReports != null) { navAdminReports.setVisible(false);  navAdminReports.setManaged(false); }
         }
 
+        // [5] Load màn hình mặc định theo role
         if (user.getRole() == UserRole.ADMIN) {
-            loadScreen("/fxml/AdminPanel.fxml");
+            loadScreen("/fxml/AdminPanel.fxml"); // Admin → quản lý người dùng
             setActive(navAdminUsers);
             if (lblPageTitle != null) lblPageTitle.setText("Người dùng");
         } else {
-            loadScreen("/fxml/Dashboard.fxml");
+            loadScreen("/fxml/Dashboard.fxml"); // BIDDER/SELLER → dashboard phiên đấu giá
             setActive(navAuctions);
             if (lblPageTitle != null) lblPageTitle.setText("Phiên đấu giá");
         }
     }
 
-    /** Xử lý điều hướng đến màn hình danh sách phiên đấu giá. */
-    @FXML private void onNavAuctions()    { setActive(navAuctions);    setTitle("Phiên đấu giá");   loadScreen("/fxml/Dashboard.fxml"); }
+    // ═══════════════════════════════════════════════════════
+    // Navigation Event Handlers
+    // ═══════════════════════════════════════════════════════
 
-    /** Xử lý điều hướng đến màn hình lịch sử bid. */
-    @FXML private void onNavHistory()     { setActive(navHistory);     setTitle("Lịch sử bid");     loadScreen("/fxml/History.fxml"); }
+    /** Chuyển sang màn hình danh sách phiên đấu giá. */
+    @FXML private void onNavAuctions()    { setActive(navAuctions);    setTitle("Phiên đấu giá");  loadScreen("/fxml/Dashboard.fxml"); }
 
-    /** Xử lý điều hướng đến màn hình thông báo. */
-    @FXML private void onNavNotif()       { setActive(navNotif); setTitle("Thông báo"); loadScreen("/fxml/Notifications.fxml"); }
+    /** Chuyển sang màn hình lịch sử bid. */
+    @FXML private void onNavHistory()     { setActive(navHistory);     setTitle("Lịch sử bid");    loadScreen("/fxml/History.fxml"); }
 
-    /** Xử lý điều hướng đến màn hình tài khoản cá nhân. */
-    @FXML private void onNavAccount()     { setActive(navAccount);     setTitle("Tài khoản");       loadScreen("/fxml/Profile.fxml"); }
+    /** Chuyển sang màn hình thông báo. */
+    @FXML private void onNavNotif()       { setActive(navNotif);       setTitle("Thông báo");      loadScreen("/fxml/Notifications.fxml"); }
 
-    /** Xử lý điều hướng đến màn hình quản lý bán hàng. */
-    @FXML private void onNavSeller()      { setActive(navSeller);      setTitle("Quản lý bán");     loadScreen("/fxml/ManageItems.fxml"); }
+    /** Chuyển sang màn hình tài khoản cá nhân. */
+    @FXML private void onNavAccount()     { setActive(navAccount);     setTitle("Tài khoản");      loadScreen("/fxml/Profile.fxml"); }
 
-    /** Xử lý điều hướng đến màn hình quản lý người dùng (Admin). */
-    @FXML private void onNavAdminUsers()  { setActive(navAdminUsers);  setTitle("Người dùng");      loadScreen("/fxml/AdminPanel.fxml"); }
+    /** Chuyển sang màn hình quản lý sản phẩm (SELLER/ADMIN). */
+    @FXML private void onNavSeller()      { setActive(navSeller);      setTitle("Quản lý bán");    loadScreen("/fxml/ManageItems.fxml"); }
 
-    /** Xử lý điều hướng đến màn hình quản lý phiên đấu giá (Admin). */
+    /** Chuyển sang màn hình quản lý người dùng (ADMIN). */
+    @FXML private void onNavAdminUsers()  { setActive(navAdminUsers);  setTitle("Người dùng");     loadScreen("/fxml/AdminPanel.fxml"); }
+
+    /** Chuyển sang màn hình quản lý phiên đấu giá (ADMIN). */
     @FXML private void onNavAdminAuctions(){ setActive(navAdminAuctions); setTitle("Phiên đấu giá"); loadScreen("/fxml/AdminAuctions.fxml"); }
 
-    /** Xử lý điều hướng đến mô đun kiểm duyệt (Admin). */
-    @FXML private void onNavAdminMod()    { setActive(navAdminUsers);  setTitle("Người dùng");      loadScreen("/fxml/AdminPanel.fxml"); }
+    /** Kiểm duyệt (ADMIN — hiện tạm dùng lại AdminPanel). */
+    @FXML private void onNavAdminMod()    { setActive(navAdminUsers);  setTitle("Người dùng");     loadScreen("/fxml/AdminPanel.fxml"); }
 
-    /** Xử lý điều hướng đến mô đun báo cáo (Admin). */
-    @FXML private void onNavAdminReports(){ setActive(navAdminUsers);  setTitle("Người dùng");      loadScreen("/fxml/AdminPanel.fxml"); }
+    /** Báo cáo (ADMIN — hiện tạm dùng lại AdminPanel). */
+    @FXML private void onNavAdminReports(){ setActive(navAdminUsers);  setTitle("Người dùng");     loadScreen("/fxml/AdminPanel.fxml"); }
 
-    /** Xử lý mở màn hình thông báo từ topbar. */
-    @FXML private void onOpenNotif()   { setActive(navNotif); setTitle("Thông báo"); loadScreen("/fxml/Notifications.fxml"); }
+    /** Mở thông báo từ topbar bell icon. */
+    @FXML private void onOpenNotif()      { setActive(navNotif);       setTitle("Thông báo");      loadScreen("/fxml/Notifications.fxml"); }
 
-    /** Xử lý mở màn hình tài khoản từ topbar. */
-    @FXML private void onOpenProfile() { setActive(navAccount); setTitle("Tài khoản"); loadScreen("/fxml/Profile.fxml"); }
+    /** Mở tài khoản từ topbar avatar. */
+    @FXML private void onOpenProfile()    { setActive(navAccount);     setTitle("Tài khoản");      loadScreen("/fxml/Profile.fxml"); }
 
     /**
-     * Xử lý sự kiện đăng xuất: gọi logout, ngắt kết nối server và quay về màn hình đăng nhập.
+     * Đăng xuất: hủy listener, ngắt kết nối server, quay về Login.
      */
-    @FXML private void onLogout() {
+    @FXML
+    private void onLogout() {
         try {
-            // Hủy đăng ký listener trước khi đăng xuất
+            // Hủy global listener để tránh memory leak
             if (globalMsgListener != null) {
                 ServerClient.getInstance().removeMessageListener(globalMsgListener);
-                globalMsgListener = null;
+                globalMsgListener = null; // GC có thể thu hồi
             }
-            lastWinnerCache.clear();
-            if (currentUser != null) currentUser.logout();
+            lastWinnerCache.clear(); // Xóa cache
+
+            if (currentUser != null) currentUser.logout(); // Cập nhật trạng thái User (isLoggedIn=false)
+
+            // Ngắt kết nối server (đóng socket, push listener)
             ServerClient.getInstance().disconnect();
+
+            // Quay về màn hình Login
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Login.fxml"));
             Parent root = loader.load();
-            Stage stage = (Stage) contentPane.getScene().getWindow();
+            Stage stage = (Stage) contentPane.getScene().getWindow(); // Lấy stage từ contentPane
             stage.setScene(new Scene(root, 900, 620));
             stage.setMinWidth(900);
             stage.setMinHeight(620);
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
+    // ═══════════════════════════════════════════════════════
+    // Screen Loading
+    // ═══════════════════════════════════════════════════════
+
     /**
-     * Trả về vùng nội dung trung tâm để các controller khác có thể thao tác trực tiếp.
-     *
-     * @return {@link StackPane} chứa màn hình con đang hiển thị
+     * @return StackPane contentPane — để controller con có thể thêm node trực tiếp
      */
     public StackPane getContentPane() { return contentPane; }
 
     /**
-     * Tải và hiển thị màn hình con theo đường dẫn FXML.
-     * Tự động truyền {@code currentUser} và tham chiếu shell cho controller con nếu phù hợp.
+     * Tải màn hình con vào contentPane.
      *
-     * @param fxmlPath đường dẫn tài nguyên FXML (ví dụ: {@code "/fxml/Dashboard.fxml"})
+     * <p><b>Dependency Injection:</b>
+     * <ul>
+     *   <li>Nếu controller con implement {@link DashboardController}: gọi setCurrentUser()</li>
+     *   <li>Nếu controller con implement {@link ShellAware}: gọi setShell(this)
+     *       — cho phép controller con điều hướng qua shell</li>
+     * </ul>
+     * </p>
+     *
+     * <p>{@code contentPane.getChildren().setAll(screen)}: xóa nội dung cũ và thêm mới.
+     * setAll = clear() + addAll() trong 1 lần gọi.</p>
+     *
+     * @param fxmlPath Đường dẫn classpath đến FXML (ví dụ: "/fxml/Dashboard.fxml")
      */
     public void loadScreen(String fxmlPath) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
-            Node screen = loader.load();
-            Object ctrl = loader.getController();
+            Node screen = loader.load(); // Load FXML và tạo controller
+            Object ctrl = loader.getController(); // Lấy controller instance
+
+            // Inject currentUser nếu controller cần (implement DashboardController)
             if (ctrl instanceof DashboardController dc) dc.setCurrentUser(currentUser);
+
+            // Inject shell reference nếu controller cần navigate (implement ShellAware)
             if (ctrl instanceof ShellAware sa) sa.setShell(this);
+
+            // Thay thế nội dung contentPane bằng màn hình mới
             contentPane.getChildren().setAll(screen);
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    /** CSS style cho nút điều hướng ở trạng thái bình thường. */
+    // ═══════════════════════════════════════════════════════
+    // Navigation Styling (CSS inline)
+    // ═══════════════════════════════════════════════════════
+
+    /** CSS cho nav button ở trạng thái bình thường (màu xám, background transparent). */
     private static final String NAV_NORMAL =
             "-fx-background-color: transparent; -fx-text-fill: #94a3b8; -fx-padding: 10 12;" +
             " -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px; -fx-alignment: CENTER_LEFT;";
 
-    /** CSS style cho nút điều hướng khi hover. */
+    /** CSS cho nav button khi hover (background tối hơn một chút). */
     private static final String NAV_HOVER =
             "-fx-background-color: #1e293b; -fx-text-fill: #e2e8f0; -fx-padding: 10 12;" +
             " -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px; -fx-alignment: CENTER_LEFT;";
 
-    /** CSS style cho nút điều hướng khi đang active. */
+    /** CSS cho nav button đang active/selected (background xanh nổi bật). */
     private static final String NAV_ACTIVE =
             "-fx-background-color: #1d4ed8; -fx-text-fill: #ffffff; -fx-padding: 10 12;" +
             " -fx-background-radius: 8; -fx-cursor: hand; -fx-font-size: 13px; -fx-font-weight: bold; -fx-alignment: CENTER_LEFT;";
 
     /**
-     * Khởi tạo controller sau khi FXML được nạp.
-     * Gán hiệu ứng hover cho tất cả các nút điều hướng trong sidebar.
-     */
-    @FXML
-    public void initialize() {
-        Button[] allNav = { navAuctions, navHistory, navNotif, navAccount,
-                navSeller, navAdminUsers, navAdminAuctions, navAdminMod, navAdminReports };
-        for (Button b : allNav) {
-            if (b == null) continue;
-            b.setStyle(NAV_NORMAL);
-            b.setOnMouseEntered(e -> { if (!b.getStyle().contains("#1d4ed8")) b.setStyle(NAV_HOVER); });
-            b.setOnMouseExited(e -> { if (!b.getStyle().contains("#1d4ed8")) b.setStyle(NAV_NORMAL); });
-        }
-    }
-
-    /**
      * Cập nhật tiêu đề trang trên topbar.
      *
-     * @param title tiêu đề cần hiển thị
+     * @param title Tiêu đề mới (ví dụ: "Phiên đấu giá", "Tài khoản")
      */
     private void setTitle(String title) {
         if (lblPageTitle != null) lblPageTitle.setText(title);
     }
 
     /**
-     * Đặt nút được chọn thành trạng thái active và reset tất cả các nút còn lại.
+     * Đặt 1 nav button thành active, reset tất cả button còn lại về normal.
      *
-     * @param active nút cần được đánh dấu là active
+     * <p>Chỉ 1 button active tại mỗi thời điểm — tương ứng trang đang hiển thị.</p>
+     *
+     * @param active Button cần active (null-safe — kiểm tra null trước khi setStyle)
      */
     private void setActive(Button active) {
-        Button[] all = { navAuctions, navHistory, navNotif, navAccount,
-                navSeller, navAdminUsers, navAdminAuctions, navAdminMod, navAdminReports };
+        Button[] all = {
+            navAuctions, navHistory, navNotif, navAccount,
+            navSeller, navAdminUsers, navAdminAuctions, navAdminMod, navAdminReports
+        };
+        // Reset tất cả về normal style
         for (Button b : all) {
             if (b == null) continue;
             b.setStyle(NAV_NORMAL);
         }
+        // Set active style cho button được chọn
         if (active != null) active.setStyle(NAV_ACTIVE);
     }
 }

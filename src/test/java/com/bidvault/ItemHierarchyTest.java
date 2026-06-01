@@ -1,24 +1,20 @@
 package com.bidvault;
 
 import com.bidvault.domain.item.*;
-import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit test cho Item Hierarchy.
- * Test: Electronics, Art, Vehicle kế thừa từ Item
+ * Unit test cho Item Hierarchy — kiểm tra OOP Inheritance và Polymorphism.
  */
 class ItemHierarchyTest {
-
-    // ── Electronics ──────────────────────────────────────────────
 
     @Test
     @DisplayName("Tạo Electronics với thông tin đúng")
     void electronicsCreatedCorrectly() {
-        Electronics e = new Electronics("Laptop Dell XPS", 15_000_000, "Dell");
+        Electronics e = new Electronics("Laptop Dell XPS", 15_000_000);
         assertEquals("Laptop Dell XPS", e.getName());
         assertEquals(15_000_000, e.getStartPrice());
         assertEquals(ItemCategory.ELECTRONICS, e.getCategory());
@@ -28,16 +24,14 @@ class ItemHierarchyTest {
     @Test
     @DisplayName("Electronics printInfo không ném exception")
     void electronicsPrintInfoWorks() {
-        Electronics e = new Electronics("iPhone 15", 25_000_000, "Apple");
+        Electronics e = new Electronics("iPhone 15", 25_000_000);
         assertDoesNotThrow(() -> e.printInfo());
     }
-
-    // ── Art ──────────────────────────────────────────────────────
 
     @Test
     @DisplayName("Tạo Art với thông tin đúng")
     void artCreatedCorrectly() {
-        Art a = new Art("Tranh Sơn Mài", 5_000_000, "Nguyen Van A");
+        Art a = new Art("Tranh Sơn Mài", 5_000_000);
         assertEquals("Tranh Sơn Mài", a.getName());
         assertEquals(5_000_000, a.getStartPrice());
         assertEquals(ItemCategory.ART, a.getCategory());
@@ -46,30 +40,26 @@ class ItemHierarchyTest {
     @Test
     @DisplayName("Art printInfo không ném exception")
     void artPrintInfoWorks() {
-        Art a = new Art("Tượng Gốm", 3_000_000, "Unknown");
+        Art a = new Art("Tượng Gốm", 3_000_000);
         assertDoesNotThrow(() -> a.printInfo());
     }
-
-    // ── Vehicle ──────────────────────────────────────────────────
 
     @Test
     @DisplayName("Tạo Vehicle với thông tin đúng")
     void vehicleCreatedCorrectly() {
-        Vehicle v = new Vehicle("Honda Wave", 18_000_000, "Honda");
+        Vehicle v = new Vehicle("Honda Wave", 18_000_000);
         assertEquals("Honda Wave", v.getName());
         assertEquals(18_000_000, v.getStartPrice());
         assertEquals(ItemCategory.VEHICLE, v.getCategory());
     }
 
-    // ── Polymorphism ─────────────────────────────────────────────
-
     @Test
     @DisplayName("Đa hình: cả 3 loại đều là Item")
     void allAreItems() {
         Item[] items = {
-            new Electronics("PC", 10_000_000, "Asus"),
-            new Art("Painting", 2_000_000, "Artist"),
-            new Vehicle("Car", 500_000_000, "Toyota")
+            new Electronics("PC", 10_000_000),
+            new Art("Painting", 2_000_000),
+            new Vehicle("Car", 500_000_000)
         };
         for (Item item : items) {
             assertNotNull(item.getId());
@@ -81,17 +71,15 @@ class ItemHierarchyTest {
     @Test
     @DisplayName("Mỗi loại có category khác nhau")
     void eachTypeHasCorrectCategory() {
-        assertEquals(ItemCategory.ELECTRONICS, new Electronics("X", 1, "B").getCategory());
-        assertEquals(ItemCategory.ART,         new Art("X", 1, "B").getCategory());
-        assertEquals(ItemCategory.VEHICLE,     new Vehicle("X", 1, "B").getCategory());
+        assertEquals(ItemCategory.ELECTRONICS, new Electronics("X", 1).getCategory());
+        assertEquals(ItemCategory.ART,         new Art("X", 1).getCategory());
+        assertEquals(ItemCategory.VEHICLE,     new Vehicle("X", 1).getCategory());
     }
-
-    // ── Setter ───────────────────────────────────────────────────
 
     @Test
     @DisplayName("setSellerId lưu đúng giá trị")
     void setSellerIdWorks() {
-        Electronics e = new Electronics("Test", 1_000_000, "Brand");
+        Electronics e = new Electronics("Test", 1_000_000);
         e.setSellerId("seller-123");
         assertEquals("seller-123", e.getSellerId());
     }
@@ -99,7 +87,7 @@ class ItemHierarchyTest {
     @Test
     @DisplayName("setDescription lưu đúng giá trị")
     void setDescriptionWorks() {
-        Electronics e = new Electronics("Test", 1_000_000, "Brand");
+        Electronics e = new Electronics("Test", 1_000_000);
         e.setDescription("Mô tả sản phẩm");
         assertEquals("Mô tả sản phẩm", e.getDescription());
     }
@@ -107,7 +95,7 @@ class ItemHierarchyTest {
     @Test
     @DisplayName("setName cập nhật tên mới")
     void setNameWorks() {
-        Electronics e = new Electronics("Ten cu", 1_000_000, "Brand");
+        Electronics e = new Electronics("Ten cu", 1_000_000);
         e.setName("Ten moi");
         assertEquals("Ten moi", e.getName());
     }
@@ -115,26 +103,17 @@ class ItemHierarchyTest {
     @Test
     @DisplayName("setStartPrice cập nhật giá mới")
     void setStartPriceWorks() {
-        Electronics e = new Electronics("Test", 1_000_000, "Brand");
+        Electronics e = new Electronics("Test", 1_000_000);
         e.setStartPrice(2_000_000);
         assertEquals(2_000_000, e.getStartPrice());
     }
 
-    // ── Factory (ItemFactory) ────────────────────────────────────
-
     @Test
     @DisplayName("ItemFactory tạo đúng loại item theo category")
     void itemFactoryCreatesCorrectType() {
-        Map<String, Object> pElec = new HashMap<>(); pElec.put("brand", "Dell");
-        Map<String, Object> pArt  = new HashMap<>(); pArt.put("artist", "Artist");
-        Map<String, Object> pVeh  = new HashMap<>(); pVeh.put("make", "Honda");
-
-        Item elec = com.bidvault.domain.item.ItemFactory
-                .createItem(ItemCategory.ELECTRONICS, "Laptop", 10_000_000, pElec);
-        Item art  = com.bidvault.domain.item.ItemFactory
-                .createItem(ItemCategory.ART, "Tranh", 5_000_000, pArt);
-        Item veh  = com.bidvault.domain.item.ItemFactory
-                .createItem(ItemCategory.VEHICLE, "Xe", 100_000_000, pVeh);
+        Item elec = ItemFactory.createItem(ItemCategory.ELECTRONICS, "Laptop", 10_000_000, null);
+        Item art  = ItemFactory.createItem(ItemCategory.ART,         "Tranh",  5_000_000,  null);
+        Item veh  = ItemFactory.createItem(ItemCategory.VEHICLE,     "Xe",     100_000_000, null);
 
         assertInstanceOf(Electronics.class, elec);
         assertInstanceOf(Art.class,         art);

@@ -5,10 +5,7 @@ import java.time.LocalDateTime;
 
 /**
  * Lớp AutoBid — cấu hình đặt giá tự động của một Bidder trong một phiên đấu giá.
- *
- * @author Nhóm sinh viên
- * @version 1.0
- * @see AuctionManager#processAutoBids(String, double)
+
  */
 public class AutoBid implements Serializable {
 

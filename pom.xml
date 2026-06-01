@@ -126,13 +126,13 @@
             </plugin>
 
             <!-- Exec plugin: chạy Server không cần JavaFX -->
-            <!-- Dùng: mvn compile exec:java -Dexec.mainClass="com.bidvault.NETWORKING.AuctionServer" -->
+            <!-- Dùng: mvn compile exec:java -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
                 <configuration>
-                    <mainClass>com.bidvault.NETWORKING.AuctionServer</mainClass>
+                    <mainClass>com.bidvault.networking.AuctionServer</mainClass>
                 </configuration>
             </plugin>
 
